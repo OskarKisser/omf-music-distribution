@@ -47,7 +47,7 @@ function openFileDownload(url: string) {
   else window.open(u.toString(), "_blank", "noopener,noreferrer");
 }
 
-const VARIANT_LABEL = { full: "Полная", light: "Лёгкая, до 20 МБ" } as const;
+const VARIANT_LABEL = { full: "Полная", light: "Лёгкая, до 50 МБ" } as const;
 
 /** Слот загрузки одной версии ролика. */
 function ResultSlot({

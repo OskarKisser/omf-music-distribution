@@ -149,24 +149,38 @@ export async function sendTelegramBotDocumentByUrl(options: {
 }
 
 /**
- * sendVideo по ссылке: Telegram сам скачивает ролик (до 20 МБ) и присылает его как видео.
- * Ждём дольше обычного: ответ приходит только после загрузки.
+ * sendVideo файлом: скачиваем ролик по ссылке и загружаем в Telegram сами.
+ * Так проходит до 50 МБ (по ссылке Telegram берёт только до 20 МБ).
  */
-export async function sendTelegramBotVideoByUrl(options: {
+export async function sendTelegramBotVideoFromUrl(options: {
   chatId: number | string;
   videoUrl: string;
+  filename?: string;
   caption?: string;
 }): Promise<SendTelegramBotMessageResult> {
-  return callBotApi(
-    "sendVideo",
-    {
-      chat_id: options.chatId,
-      video: options.videoUrl,
-      supports_streaming: true,
-      width: 1080,
-      height: 1920,
-      ...(options.caption ? { caption: options.caption, parse_mode: "HTML" } : {})
-    },
-    90_000
-  );
+  const token = process.env.TELEGRAM_BOT_TOKEN;
+  if (!token) return { ok: false, error: "TELEGRAM_BOT_TOKEN is not set" };
+  try {
+    const file = await fetch(options.videoUrl, { cache: "no-store", redirect: "manual" });
+    if (!file.ok) return { ok: false, error: `storage ${file.status}` };
+    const form = new FormData();
+    form.set("chat_id", String(options.chatId));
+    form.set("video", await file.blob(), options.filename ?? "promo.mp4");
+    form.set("supports_streaming", "true");
+    form.set("width", "1080");
+    form.set("height", "1920");
+    if (options.caption) {
+      form.set("caption", options.caption);
+      form.set("parse_mode", "HTML");
+    }
+    const res = await fetch(`https://api.telegram.org/bot${token}/sendVideo`, {
+      method: "POST",
+      body: form,
+      signal: AbortSignal.timeout(120_000)
+    });
+    const data = (await res.json().catch(() => ({}))) as { ok?: boolean; description?: string };
+    return data.ok ? { ok: true } : { ok: false, error: data.description ?? `Telegram API HTTP ${res.status}` };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : String(e) };
+  }
 }

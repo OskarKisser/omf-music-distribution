@@ -124,8 +124,8 @@ export async function uploadAdminPromoResult(
   onProgress?: (percent: number) => void
 ): Promise<AdminPromoResult> {
   if (!/\.mp4$/i.test(file.name) && file.type !== "video/mp4") throw new Error("Нужен файл MP4.");
-  if (variant === "light" && file.size > 20 * 1024 * 1024) {
-    throw new Error("Лёгкая версия должна быть до 20 МБ: больше бот отправить не сможет.");
+  if (variant === "light" && file.size > 50 * 1024 * 1024) {
+    throw new Error("Лёгкая версия должна быть до 50 МБ: больше бот отправить не сможет.");
   }
   const { upload } = await import("@vercel/blob/client");
   const auth = await getAdminApiAuthHeaders();

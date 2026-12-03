@@ -238,10 +238,10 @@ export function promoNextStatus(current: PromoStatus, action: PromoAdminAction):
 export type PromoResultVariant = "full" | "light";
 
 /**
- * Готовые ролики. Лёгкую версию бот отправляет ссылкой, а Telegram скачивает по ссылке
- * не больше 20 МБ, поэтому у неё свой лимит.
+ * Готовые ролики. Лёгкую версию бот отправляет файлом, а боту Telegram принимает
+ * не больше 50 МБ, поэтому у неё свой лимит.
  */
-export const PROMO_RESULT_LIMITS = { full: 500 * 1024 * 1024, light: 20 * 1024 * 1024 } as const;
+export const PROMO_RESULT_LIMITS = { full: 500 * 1024 * 1024, light: 50 * 1024 * 1024 } as const;
 
 /** Через сколько дней после «Готов» или «Отменён» удаляем файлы заказа. */
 export const PROMO_KEEP_FILES_DAYS = 30;
