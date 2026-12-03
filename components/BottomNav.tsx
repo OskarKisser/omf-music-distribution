@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import type { LucideIcon } from "lucide-react";
-import { Disc3, Shield, CircleHelp, Link2, Megaphone } from "lucide-react";
+import { Disc3, Shield, Clapperboard, Link2, Megaphone } from "lucide-react";
 import { isAdminUi, isAdminUiByWebSession } from "@/lib/admin";
 import { hapticMap } from "@/lib/haptic-map";
 import { useHideOnScrollDown } from "@/lib/hooks/useHideOnScrollDown";
@@ -21,6 +21,7 @@ function isTabActive(pathname: string, path: string): boolean {
   if (path === "/library") {
     return pathname === "/library" || pathname === "/";
   }
+  if (path === "/promo") return pathname === "/promo" || pathname.startsWith("/promo/");
   return pathname === path;
 }
 
@@ -44,14 +45,15 @@ const BottomNavInner = memo(function BottomNavInner() {
       { path: "/library", icon: Disc3, label: "Релизы" },
       { path: "/multi-links", icon: Link2, label: "Ссылки" },
       { path: "/pitching", icon: Megaphone, label: "Питчинг" },
-      { path: "/requirements", icon: CircleHelp, label: "Помощь" },
+      // «Помощь» — в настройках; её место в меню занял заказ промо-роликов.
+      { path: "/promo", icon: Clapperboard, label: "Промо" },
       ...(showAdminTab ? [{ path: "/admin", icon: Shield, label: "Модерация" }] : [])
     ],
     [showAdminTab]
   );
 
   // Вход и мастер релиза — без меню: в мастере оно перекрывает «Дальше» и уводит посреди заполнения.
-  if (pathname === "/login" || pathname?.startsWith("/create")) {
+  if (pathname === "/login" || pathname?.startsWith("/create") || pathname === "/promo/new") {
     return null;
   }
 

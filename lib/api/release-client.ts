@@ -25,7 +25,7 @@ type ApiBody = { ok?: boolean; error?: string } & Record<string, unknown>;
  */
 export async function releaseApiRequest<T extends ApiBody>(
   path: string,
-  init?: { method?: "GET" | "POST" | "DELETE"; body?: unknown; keepalive?: boolean }
+  init?: { method?: "GET" | "POST" | "PATCH" | "DELETE"; body?: unknown; keepalive?: boolean }
 ): Promise<T> {
   const doFetch = () =>
     fetch(path, {

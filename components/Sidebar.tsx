@@ -12,6 +12,7 @@ import {
   Clock3,
   Link2,
   Megaphone,
+  Clapperboard,
   ChevronDown
 } from "lucide-react";
 import { useLogout } from "@/lib/hooks/useWebAuth";
@@ -69,6 +70,7 @@ export function Sidebar() {
 
   const navItems = useMemo(
     () => [
+      { path: "/promo", icon: Clapperboard, label: "Промо" },
       { path: "/requirements", icon: CircleHelp, label: "Помощь" },
       ...(showAdminTab ? [{ path: "/admin", icon: Shield, label: "Модерация" }] : [])
     ],

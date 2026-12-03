@@ -50,10 +50,11 @@ export function shareSmartLink(url: string, text: string): void {
 }
 
 /** Открывает личку с пользователем: в TMA через `openTelegramLink`, иначе обычной ссылкой t.me. */
-export function openTelegramChat(username: string): void {
+export function openTelegramChat(username: string, text?: string): void {
   const handle = username.trim().replace(/^@/, "");
   if (!handle || typeof window === "undefined") return;
-  const url = `https://t.me/${encodeURIComponent(handle)}`;
+  // `?text=` подставляет заготовленное сообщение в поле ввода (личка с пользователем или ботом).
+  const url = `https://t.me/${encodeURIComponent(handle)}${text ? `?text=${encodeURIComponent(text)}` : ""}`;
 
   const webApp = getTelegramWebApp();
   if (webApp?.openTelegramLink) {

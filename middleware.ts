@@ -13,7 +13,8 @@ function isTelegramMiniAppShellPath(p: string): boolean {
     "settings",
     "dashboard",
     "admin",
-    "requirements"
+    "requirements",
+    "promo"
   ];
   return roots.some((r) => p === `/${r}` || p.startsWith(`/${r}/`));
 }
