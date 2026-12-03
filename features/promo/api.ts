@@ -40,8 +40,13 @@ export type PromoOrder = PromoOrderRow & {
   price_mode: "per_video" | "per_order" | null;
   created_at: string;
   submitted_at: string | null;
+  ready_at?: string | null;
+  files_purged_at?: string | null;
   promo_snippets?: PromoSnippetRow[];
+  promo_results?: PromoResult[];
 };
+
+export type PromoResult = { snippet_idx: number; variant: "full" | "light"; url: string; bytes: number };
 
 export type PromoPatch = Partial<{
   style: PromoStyle | null;

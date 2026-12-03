@@ -19,7 +19,7 @@ export async function GET(request: NextRequest): Promise<Response> {
   const filter = await promoOwnerFilter(ctx.admin, ctx.actor);
   const { data, error } = await ctx.admin
     .from("promo_orders")
-    .select(`${PROMO_ORDER_SELECT}, promo_snippets(idx, start_sec, end_sec)`)
+    .select(`${PROMO_ORDER_SELECT}, promo_snippets(idx, start_sec, end_sec), promo_results(snippet_idx, variant, url, bytes)`)
     .or(filter)
     .order("created_at", { ascending: false })
     .limit(50);
@@ -27,7 +27,10 @@ export async function GET(request: NextRequest): Promise<Response> {
     console.error("[promo/orders] list:", error.message);
     return NextResponse.json({ ok: false, error: "Не удалось загрузить заказы." }, { status: 500 });
   }
-  const rows = (data ?? []) as Array<{ status: string }>;
+  // Готовые ролики клиент видит только после «Готов», пока админ загружает — не показываем.
+  const rows = ((data ?? []) as Array<{ status: string; promo_results?: unknown[] }>).map((r) =>
+    r.status === "ready" ? r : { ...r, promo_results: [] }
+  );
   return NextResponse.json({
     ok: true,
     draft: rows.find((r) => r.status === "draft") ?? null,

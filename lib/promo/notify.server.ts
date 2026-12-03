@@ -1,5 +1,10 @@
 import { getExpectedAdminTelegramId } from "@/lib/admin";
-import { escapeHtml, sendTelegramBotMessage, type InlineKeyboard } from "@/lib/telegram-bot.server";
+import {
+  escapeHtml,
+  sendTelegramBotMessage,
+  sendTelegramBotVideoByUrl,
+  type InlineKeyboard
+} from "@/lib/telegram-bot.server";
 import {
   formatMinSec,
   promoTagText,
@@ -21,7 +26,9 @@ function adminChatId(): string | null {
 
 /** Адрес экрана в Mini App для кнопки бота; null — origin не https (локальная разработка). */
 export function promoWebAppUrl(appOrigin: string | null | undefined, path: string): string | null {
-  const origin = (appOrigin ?? "").trim().replace(/\/+$/, "");
+  // В проде берём адрес из настроек Vercel, а не из заголовков запроса.
+  const prod = process.env.VERCEL_PROJECT_PRODUCTION_URL?.trim();
+  const origin = (prod ? `https://${prod}` : (appOrigin ?? "")).trim().replace(/\/+$/, "");
   return /^https:\/\/[^/]+$/.test(origin) ? `${origin}${path}` : null;
 }
 
@@ -92,6 +99,9 @@ export function buildPromoStatusText(
   if (status === "in_progress") {
     return `✅ <b>Оплата получена</b>\n\nЗаказ промо #${order.id}, ${what}. Делаем ролики и пришлём их сюда, как только будут готовы.`;
   }
+  if (status === "ready") {
+    return `🎬 <b>Ролики готовы</b>\n\nЗаказ промо #${order.id}, ${what}. Полные и лёгкие версии можно скачать во вкладке «Промо».`;
+  }
   if (status === "cancelled") {
     return `Заказ промо #${order.id}, ${what}, отменён.\n\nЕсли это ошибка, напишите менеджеру.`;
   }
@@ -122,4 +132,37 @@ export async function notifyClientPromoStatus(
     console.error("[promo] notify client:", e instanceof Error ? e.message : e);
     return false;
   }
+}
+
+/**
+ * «Готов»: бот присылает лёгкие версии роликов, затем сообщение с кнопкой «Мои заказы».
+ * Возвращает отрезки, ролики которых ушли. Ошибки не пробрасываются.
+ */
+export async function deliverPromoResults(
+  order: Pick<PromoOrderRow, "id" | "artist" | "title" | "telegram_id">,
+  snippets: PromoSnippetRow[],
+  lightUrls: Map<number, string>,
+  appOrigin?: string | null
+): Promise<{ sentIdx: number[]; notified: boolean }> {
+  const chatId = order.telegram_id == null ? null : String(order.telegram_id);
+  if (!chatId || !/^\d+$/.test(chatId)) return { sentIdx: [], notified: false };
+  const sorted = [...snippets].sort((a, b) => a.idx - b.idx);
+  const sentIdx: number[] = [];
+  for (const [n, s] of sorted.entries()) {
+    const url = lightUrls.get(s.idx);
+    if (!url) continue;
+    try {
+      const r = await sendTelegramBotVideoByUrl({
+        chatId,
+        videoUrl: url,
+        caption: `Ролик ${n + 1} из ${sorted.length} · ${formatMinSec(s.start_sec)}–${formatMinSec(s.end_sec)}`
+      });
+      if (r.ok) sentIdx.push(s.idx);
+      else console.error("[promo] send video:", r.error);
+    } catch (e) {
+      console.error("[promo] send video:", e instanceof Error ? e.message : e);
+    }
+  }
+  const notified = await notifyClientPromoStatus(order, "ready", appOrigin);
+  return { sentIdx, notified };
 }
