@@ -5,12 +5,13 @@ import Link from "next/link";
 import { hapticMap } from "@/lib/haptic-map";
 import { cn } from "@/lib/utils";
 
-export type AdminTab = "queue" | "links" | "pitching" | "history" | "catalog";
+export type AdminTab = "queue" | "links" | "pitching" | "promo" | "history" | "catalog";
 
 const TABS: { key: AdminTab; label: string; href: string }[] = [
   { key: "queue", label: "Очередь", href: "/admin" },
   { key: "links", label: "Ссылки", href: "/admin?view=links" },
   { key: "pitching", label: "Питчинг", href: "/admin/pitching" },
+  { key: "promo", label: "Промо", href: "/admin/promo" },
   { key: "history", label: "История", href: "/admin/history" },
   { key: "catalog", label: "Каталог", href: "/admin/catalog" }
 ];

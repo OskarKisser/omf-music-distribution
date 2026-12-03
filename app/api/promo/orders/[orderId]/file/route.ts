@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { del, head } from "@vercel/blob";
 import { z } from "zod";
+import { isPromoBlobUrl } from "@/lib/promo/blob-url";
 import { readImageSize } from "@/lib/promo/image-size";
 import { PROMO_LIMITS, isPromoUploadPathname, promoFileExt } from "@/lib/promo/order";
 import { PROMO_ORDER_SELECT, loadOwnedPromoOrder, requirePromoActor } from "@/lib/promo/owner.server";
@@ -27,16 +28,6 @@ const bodySchema = z.discriminatedUnion("kind", [
     durationSec: z.number().positive().max(3 * 60 * 60)
   })
 ]);
-
-/** Принимаем только https-адреса публичного хранилища Vercel Blob. */
-function isBlobStoreUrl(raw: string): boolean {
-  try {
-    const u = new URL(raw);
-    return u.protocol === "https:" && u.hostname.toLowerCase().endsWith(".public.blob.vercel-storage.com");
-  } catch {
-    return false;
-  }
-}
 
 /** Первые байты обложки (там размер картинки), без скачивания всего файла. */
 async function fetchHeadBytes(url: string): Promise<Uint8Array | null> {
@@ -82,7 +73,7 @@ export async function POST(request: NextRequest, { params }: Params): Promise<Re
   if (!parsed.success) return NextResponse.json({ ok: false, error: "Некорректные данные файла." }, { status: 400 });
   const body = parsed.data;
 
-  if (!isBlobStoreUrl(body.url)) {
+  if (!isPromoBlobUrl(body.url)) {
     return NextResponse.json({ ok: false, error: "Файл не относится к этому заказу." }, { status: 403 });
   }
   // Дальше работаем только с адресом, который вернуло хранилище, а не с присланным клиентом.
@@ -92,7 +83,7 @@ export async function POST(request: NextRequest, { params }: Params): Promise<Re
   } catch {
     return NextResponse.json({ ok: false, error: "Файл не найден в хранилище. Загрузите ещё раз." }, { status: 400 });
   }
-  if (!isBlobStoreUrl(meta.url)) {
+  if (!isPromoBlobUrl(meta.url)) {
     return NextResponse.json({ ok: false, error: "Файл не относится к этому заказу." }, { status: 403 });
   }
   const fileUrl = meta.url;
