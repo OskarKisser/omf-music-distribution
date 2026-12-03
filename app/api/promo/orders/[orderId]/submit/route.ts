@@ -73,6 +73,10 @@ export async function POST(request: NextRequest, { params }: Params): Promise<Re
     .eq("order_id", order.id)
     .order("idx", { ascending: true });
 
-  await notifyAdminNewPromoOrder(updated as typeof order, (finalSnippets ?? snippets) as PromoSnippetRow[]);
+  await notifyAdminNewPromoOrder(
+    updated as typeof order,
+    (finalSnippets ?? snippets) as PromoSnippetRow[],
+    request.nextUrl.origin
+  );
   return NextResponse.json({ ok: true, order: updated, managerUsername: settings.manager_username });
 }

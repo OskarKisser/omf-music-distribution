@@ -222,3 +222,15 @@ export function buildPromoOrderJson(order: PromoOrderRow, snippets: PromoSnippet
 export function promoOrderPrice(priceRub: number, mode: "per_video" | "per_order", snippetCount: number): number {
   return mode === "per_video" ? priceRub * Math.max(1, snippetCount) : priceRub;
 }
+
+export type PromoAdminAction = "paid" | "cancel";
+
+/**
+ * Куда переводит заказ действие админа, или null, если из текущего статуса так нельзя.
+ * «Оплачено» — только из ожидания оплаты; «Отменить» — пока ролики не готовы.
+ */
+export function promoNextStatus(current: PromoStatus, action: PromoAdminAction): PromoStatus | null {
+  if (action === "paid") return current === "awaiting_payment" ? "in_progress" : null;
+  if (action === "cancel") return current === "awaiting_payment" || current === "in_progress" ? "cancelled" : null;
+  return null;
+}

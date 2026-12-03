@@ -33,7 +33,9 @@ export type PromoCatalog = {
 
 export type PromoOrder = PromoOrderRow & {
   cover_filename: string | null;
+  cover_bytes?: number | null;
   track_filename: string | null;
+  track_bytes?: number | null;
   price_rub: number | null;
   price_mode: "per_video" | "per_order" | null;
   created_at: string;

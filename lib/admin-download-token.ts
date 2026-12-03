@@ -4,9 +4,9 @@ import crypto from "crypto";
 export const ADMIN_DOWNLOAD_TTL_SECONDS = 120;
 export const ADMIN_DOWNLOAD_PARAM = "dl";
 
-/** Разрешённые пути: только скачивание файлов релиза (GET) из админ API. */
+/** Разрешённые пути: скачивание файлов релиза и архива заказа промо (GET) из админ API. */
 const ALLOWED_PATH =
-  /^\/api\/admin\/releases\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/(bundle|download)$/i;
+  /^\/api\/admin\/(releases\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/(bundle|download)|promo\/orders\/\d{1,12}\/bundle)$/i;
 
 function secret(): string | null {
   const base = process.env.TELEGRAM_BOT_TOKEN?.trim();
