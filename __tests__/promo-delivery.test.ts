@@ -15,7 +15,7 @@ vi.mock("../lib/admin", () => ({ getExpectedAdminTelegramId: () => 999 }));
 vi.mock("../lib/telegram-bot.server", () => ({
   escapeHtml: (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"),
   sendTelegramBotMessage: (o: unknown) => callBot("sendMessage", o),
-  sendTelegramBotVideoByUrl: (o: unknown) => callBot("sendVideo", o)
+  sendTelegramBotVideoFromUrl: (o: unknown) => callBot("sendVideo", o)
 }));
 vi.mock("@vercel/blob", () => ({
   head: (...a: unknown[]) => blobHead(...a),
@@ -79,17 +79,17 @@ describe("POST /api/admin/promo/orders/:id/results", () => {
 
   it("сохраняет ролик с размером из хранилища", async () => {
     const db = admin();
-    blobHead.mockResolvedValue({ url: body.url, pathname: "promo/42/result-0-light-AbC.mp4", contentType: "video/mp4", size: 5_000_000 });
+    blobHead.mockResolvedValue({ url: body.url, pathname: "promo/42/result-0-light-AbC.mp4", contentType: "video/mp4", size: 40 * 1024 * 1024 });
     const { POST } = await import("@/app/api/admin/promo/orders/[orderId]/results/route");
     const r = await POST(post("/api/admin/promo/orders/42/results", body), params);
     expect(r.status).toBe(200);
     const up = db.calls.find((c) => c.table === "promo_results" && c.op === "upsert");
-    expect(up?.payload).toMatchObject({ order_id: 42, snippet_idx: 0, variant: "light", bytes: 5_000_000 });
+    expect(up?.payload).toMatchObject({ order_id: 42, snippet_idx: 0, variant: "light", bytes: 40 * 1024 * 1024 });
   });
 
-  it("лёгкая версия больше 20 МБ — отказ и файл удаляется", async () => {
+  it("лёгкая версия больше 50 МБ — отказ и файл удаляется", async () => {
     admin();
-    blobHead.mockResolvedValue({ url: body.url, pathname: "promo/42/result-0-light-AbC.mp4", contentType: "video/mp4", size: 25 * 1024 * 1024 });
+    blobHead.mockResolvedValue({ url: body.url, pathname: "promo/42/result-0-light-AbC.mp4", contentType: "video/mp4", size: 51 * 1024 * 1024 });
     const { POST } = await import("@/app/api/admin/promo/orders/[orderId]/results/route");
     expect((await POST(post("/api/admin/promo/orders/42/results", body), params)).status).toBe(400);
     expect(blobDel).toHaveBeenCalledWith(body.url);

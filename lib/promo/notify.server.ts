@@ -2,7 +2,7 @@ import { getExpectedAdminTelegramId } from "@/lib/admin";
 import {
   escapeHtml,
   sendTelegramBotMessage,
-  sendTelegramBotVideoByUrl,
+  sendTelegramBotVideoFromUrl,
   type InlineKeyboard
 } from "@/lib/telegram-bot.server";
 import {
@@ -152,9 +152,10 @@ export async function deliverPromoResults(
     const url = lightUrls.get(s.idx);
     if (!url) continue;
     try {
-      const r = await sendTelegramBotVideoByUrl({
+      const r = await sendTelegramBotVideoFromUrl({
         chatId,
         videoUrl: url,
+        filename: `promo-${order.id}-${n + 1}.mp4`,
         caption: `Ролик ${n + 1} из ${sorted.length} · ${formatMinSec(s.start_sec)}–${formatMinSec(s.end_sec)}`
       });
       if (r.ok) sentIdx.push(s.idx);
