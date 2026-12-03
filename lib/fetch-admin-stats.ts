@@ -1,25 +1,8 @@
-import { TELEGRAM_INIT_DATA_HEADER } from "@/lib/api/get-telegram-init-data-from-request";
-import { createSupabaseBrowser } from "@/lib/supabase";
-import { getTelegramWebApp } from "@/lib/telegram";
+import { getAdminApiAuthHeaders } from "@/lib/admin";
 import type { AdminStatsResponse } from "@/types/admin";
 
 export async function fetchAdminStats(): Promise<AdminStatsResponse> {
-  const initData = getTelegramWebApp()?.initData;
-  const headers = new Headers();
-  headers.set("Accept", "application/json");
-  if (initData) {
-    headers.set(TELEGRAM_INIT_DATA_HEADER, initData);
-  }
-  try {
-    const {
-      data: { session }
-    } = await createSupabaseBrowser().auth.getSession();
-    if (session?.access_token) {
-      headers.set("Authorization", `Bearer ${session.access_token}`);
-    }
-  } catch {
-    // no-op
-  }
+  const headers = new Headers({ Accept: "application/json", ...(await getAdminApiAuthHeaders()) });
 
   const res = await fetch("/api/admin/stats", {
     method: "GET",

@@ -20,12 +20,12 @@ const paramsSchema = z.object({ releaseId: z.string().uuid() });
  */
 export async function POST(
   request: NextRequest,
-  routeContext: { params: { releaseId: string } }
+  routeContext: { params: Promise<{ releaseId: string }> }
 ): Promise<Response> {
   const guard = await requireAdminSupabaseClient(request, getTelegramAuthContextFromRequest(request));
   if (!guard.ok) return guard.response;
 
-  const parsed = paramsSchema.safeParse(routeContext.params);
+  const parsed = paramsSchema.safeParse((await routeContext.params));
   if (!parsed.success) {
     return NextResponse.json({ ok: false, error: "Некорректный ID релиза." }, { status: 400 });
   }

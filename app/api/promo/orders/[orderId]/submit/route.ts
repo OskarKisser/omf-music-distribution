@@ -8,7 +8,7 @@ import { loadPromoSettings } from "@/lib/promo/settings.server";
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
-type Params = { params: { orderId: string } };
+type Params = { params: Promise<{ orderId: string }> };
 
 /**
  * «Оформить»: проверяет заказ целиком, фиксирует цену и переводит в «Ожидает оплаты».
@@ -17,7 +17,7 @@ type Params = { params: { orderId: string } };
 export async function POST(request: NextRequest, { params }: Params): Promise<Response> {
   const ctx = await requirePromoActor(request);
   if (!ctx.ok) return ctx.response;
-  const loaded = await loadOwnedPromoOrder(ctx, params.orderId);
+  const loaded = await loadOwnedPromoOrder(ctx, (await params).orderId);
   if (!loaded.ok) return loaded.response;
   const order = loaded.order;
   if (order.status !== "draft") {

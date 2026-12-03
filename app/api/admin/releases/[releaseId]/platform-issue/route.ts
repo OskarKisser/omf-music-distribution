@@ -70,9 +70,9 @@ async function readBody(request: NextRequest): Promise<unknown> {
 /** Площадка сняла вышедший релиз: отмечаем, артист видит «Обновляем на площадках», бот пишет ему. */
 export async function POST(
   request: NextRequest,
-  routeContext: { params: { releaseId: string } }
+  routeContext: { params: Promise<{ releaseId: string }> }
 ): Promise<Response> {
-  const loaded = await loadRelease(request, routeContext.params);
+  const loaded = await loadRelease(request, (await routeContext.params));
   if (!loaded.ok) return loaded.response;
   const { row } = loaded;
 
@@ -111,9 +111,9 @@ export async function POST(
 /** Релиз вернулся на площадки: снимаем отметку, бот пишет артисту. */
 export async function DELETE(
   request: NextRequest,
-  routeContext: { params: { releaseId: string } }
+  routeContext: { params: Promise<{ releaseId: string }> }
 ): Promise<Response> {
-  const loaded = await loadRelease(request, routeContext.params);
+  const loaded = await loadRelease(request, (await routeContext.params));
   if (!loaded.ok) return loaded.response;
   const { row } = loaded;
 

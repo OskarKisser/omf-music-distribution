@@ -9,13 +9,13 @@ export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 export const maxDuration = 300;
 
-type Params = { params: { orderId: string } };
+type Params = { params: Promise<{ orderId: string }> };
 
 /** «Готов»: все ролики загружены → статус, бот присылает клиенту лёгкие версии. */
 export async function POST(request: NextRequest, { params }: Params): Promise<Response> {
   const guard = await requirePromoAdmin(request);
   if (!guard.ok) return guard.response;
-  const id = parsePromoOrderId(params.orderId);
+  const id = parsePromoOrderId((await params).orderId);
   if (!id) return NextResponse.json({ ok: false, error: "Некорректный номер заказа." }, { status: 400 });
 
   const [orderRes, snippetsRes, resultsRes] = await Promise.all([

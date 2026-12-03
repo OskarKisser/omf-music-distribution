@@ -65,8 +65,8 @@ async function json(request: NextRequest): Promise<unknown> {
  * Ссылка на загрузку новой обложки: файл идёт из браузера прямо в Storage,
  * мимо Vercel (тело запроса там до 4,5 МБ, а обложки бывают до 35 МБ).
  */
-export async function POST(request: NextRequest, ctx: { params: { releaseId: string } }): Promise<Response> {
-  const loaded = await load(request, ctx.params);
+export async function POST(request: NextRequest, ctx: { params: Promise<{ releaseId: string }> }): Promise<Response> {
+  const loaded = await load(request, (await ctx.params));
   if (!loaded.ok) return loaded.response;
 
   const body = ticketSchema.safeParse(await json(request));
@@ -87,8 +87,8 @@ export async function POST(request: NextRequest, ctx: { params: { releaseId: str
 }
 
 /** Файл загружен: ставим новую обложку релизу (с меткой версии, чтобы кэш не показывал старую). */
-export async function PATCH(request: NextRequest, ctx: { params: { releaseId: string } }): Promise<Response> {
-  const loaded = await load(request, ctx.params);
+export async function PATCH(request: NextRequest, ctx: { params: Promise<{ releaseId: string }> }): Promise<Response> {
+  const loaded = await load(request, (await ctx.params));
   if (!loaded.ok) return loaded.response;
   const { row, supabase } = loaded;
 

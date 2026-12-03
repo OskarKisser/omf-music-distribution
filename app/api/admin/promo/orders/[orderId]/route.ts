@@ -7,13 +7,13 @@ import { PROMO_ORDER_SELECT } from "@/lib/promo/owner.server";
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
-type Params = { params: { orderId: string } };
+type Params = { params: Promise<{ orderId: string }> };
 
 /** Карточка заказа для админа: параметры, отрезки, готовые ролики и order.json. */
 export async function GET(request: NextRequest, { params }: Params): Promise<Response> {
   const guard = await requirePromoAdmin(request);
   if (!guard.ok) return guard.response;
-  const id = parsePromoOrderId(params.orderId);
+  const id = parsePromoOrderId((await params).orderId);
   if (!id) return NextResponse.json({ ok: false, error: "Некорректный номер заказа." }, { status: 400 });
 
   const [orderRes, snippetsRes, resultsRes] = await Promise.all([

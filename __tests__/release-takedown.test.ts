@@ -96,7 +96,7 @@ describe("POST /api/admin/releases/[id]/takedown", () => {
   it("переводит в removed и пишет артисту", async () => {
     useRow({ id: ID, status: "ready", title: "Лето", telegram_id: "123" });
     const { POST } = await import("@/app/api/admin/releases/[releaseId]/takedown/route");
-    const res = await POST(post(url), { params: { releaseId: ID } });
+    const res = await POST(post(url), { params: Promise.resolve({ releaseId: ID }) });
     expect(res.status).toBe(200);
     expect(db.calls.find((c) => c.op === "update")?.payload).toEqual({ status: "removed" });
     expect(String(notifyArtist.mock.calls[0][1])).toContain("удалён с площадок");
@@ -105,7 +105,7 @@ describe("POST /api/admin/releases/[id]/takedown", () => {
   it("уже удалён — ничего не делает", async () => {
     useRow({ id: ID, status: "removed" });
     const { POST } = await import("@/app/api/admin/releases/[releaseId]/takedown/route");
-    const res = await POST(post(url), { params: { releaseId: ID } });
+    const res = await POST(post(url), { params: Promise.resolve({ releaseId: ID }) });
     expect(await res.json()).toMatchObject({ alreadyRemoved: true });
     expect(notifyArtist).not.toHaveBeenCalled();
   });
@@ -113,6 +113,6 @@ describe("POST /api/admin/releases/[id]/takedown", () => {
   it("409 для черновика", async () => {
     useRow({ id: ID, status: "draft" });
     const { POST } = await import("@/app/api/admin/releases/[releaseId]/takedown/route");
-    expect((await POST(post(url), { params: { releaseId: ID } })).status).toBe(409);
+    expect((await POST(post(url), { params: Promise.resolve({ releaseId: ID }) })).status).toBe(409);
   });
 });

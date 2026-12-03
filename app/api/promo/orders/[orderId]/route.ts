@@ -14,12 +14,12 @@ import { PROMO_ORDER_SELECT, loadOwnedPromoOrder, requirePromoActor } from "@/li
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
-type Params = { params: { orderId: string } };
+type Params = { params: Promise<{ orderId: string }> };
 
 export async function GET(request: NextRequest, { params }: Params): Promise<Response> {
   const ctx = await requirePromoActor(request);
   if (!ctx.ok) return ctx.response;
-  const loaded = await loadOwnedPromoOrder(ctx, params.orderId);
+  const loaded = await loadOwnedPromoOrder(ctx, (await params).orderId);
   if (!loaded.ok) return loaded.response;
 
   const { data: snippets } = await ctx.admin
@@ -54,7 +54,7 @@ const patchSchema = z
 export async function PATCH(request: NextRequest, { params }: Params): Promise<Response> {
   const ctx = await requirePromoActor(request);
   if (!ctx.ok) return ctx.response;
-  const loaded = await loadOwnedPromoOrder(ctx, params.orderId);
+  const loaded = await loadOwnedPromoOrder(ctx, (await params).orderId);
   if (!loaded.ok) return loaded.response;
   const order = loaded.order;
   if (order.status !== "draft") {

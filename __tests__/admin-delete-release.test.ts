@@ -43,7 +43,7 @@ function useDb(row: Record<string, unknown> | null, opts: { deleteError?: string
 function del(id: string) {
   return [
     new NextRequest(`http://localhost/api/admin/releases/${id}`, { method: "DELETE" }),
-    { params: { releaseId: id } }
+    { params: Promise.resolve({ releaseId: id }) }
   ] as const;
 }
 

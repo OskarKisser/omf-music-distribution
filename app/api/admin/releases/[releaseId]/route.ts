@@ -22,7 +22,7 @@ const paramsSchema = z.object({
 
 async function handleGetAdminRelease(
   request: NextRequest,
-  routeContext: { params: { releaseId: string } }
+  routeContext: { params: Promise<{ releaseId: string }> }
 ): Promise<Response> {
   const guard = await requireAdminSupabaseClient(
     request,
@@ -30,7 +30,7 @@ async function handleGetAdminRelease(
   );
   if (!guard.ok) return guard.response;
 
-  const parsed = paramsSchema.safeParse(routeContext.params);
+  const parsed = paramsSchema.safeParse((await routeContext.params));
   if (!parsed.success) {
     return NextResponse.json({ ok: false, error: "Некорректный ID релиза." }, { status: 400 });
   }
@@ -90,7 +90,7 @@ async function handleGetAdminRelease(
 
 export async function GET(
   request: NextRequest,
-  routeContext: { params: { releaseId: string } }
+  routeContext: { params: Promise<{ releaseId: string }> }
 ): Promise<Response> {
   return handleGetAdminRelease(request, routeContext);
 }
@@ -101,7 +101,7 @@ export async function GET(
  */
 async function handleDeleteAdminRelease(
   request: NextRequest,
-  routeContext: { params: { releaseId: string } }
+  routeContext: { params: Promise<{ releaseId: string }> }
 ): Promise<Response> {
   const guard = await requireAdminSupabaseClient(
     request,
@@ -109,7 +109,7 @@ async function handleDeleteAdminRelease(
   );
   if (!guard.ok) return guard.response;
 
-  const parsed = paramsSchema.safeParse(routeContext.params);
+  const parsed = paramsSchema.safeParse((await routeContext.params));
   if (!parsed.success) {
     return NextResponse.json({ ok: false, error: "Некорректный ID релиза." }, { status: 400 });
   }
@@ -164,7 +164,7 @@ async function handleDeleteAdminRelease(
 
 export async function DELETE(
   request: NextRequest,
-  routeContext: { params: { releaseId: string } }
+  routeContext: { params: Promise<{ releaseId: string }> }
 ): Promise<Response> {
   return handleDeleteAdminRelease(request, routeContext);
 }
@@ -181,7 +181,7 @@ const patchBodySchema = z.object({
  */
 async function handlePatchAdminRelease(
   request: NextRequest,
-  routeContext: { params: { releaseId: string } }
+  routeContext: { params: Promise<{ releaseId: string }> }
 ): Promise<Response> {
   const guard = await requireAdminSupabaseClient(
     request,
@@ -189,7 +189,7 @@ async function handlePatchAdminRelease(
   );
   if (!guard.ok) return guard.response;
 
-  const parsedParams = paramsSchema.safeParse(routeContext.params);
+  const parsedParams = paramsSchema.safeParse((await routeContext.params));
   if (!parsedParams.success) {
     return NextResponse.json({ ok: false, error: "Некорректный ID релиза." }, { status: 400 });
   }
@@ -240,7 +240,7 @@ async function handlePatchAdminRelease(
 
 export async function PATCH(
   request: NextRequest,
-  routeContext: { params: { releaseId: string } }
+  routeContext: { params: Promise<{ releaseId: string }> }
 ): Promise<Response> {
   return handlePatchAdminRelease(request, routeContext);
 }

@@ -9,7 +9,7 @@ import { parsePromoOrderId, requirePromoAdmin } from "@/lib/promo/admin-guard.se
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
-type Params = { params: { orderId: string } };
+type Params = { params: Promise<{ orderId: string }> };
 
 const bodySchema = z.object({
   snippet_idx: z.number().int().min(0).max(2),
@@ -21,7 +21,7 @@ const bodySchema = z.object({
 export async function POST(request: NextRequest, { params }: Params): Promise<Response> {
   const guard = await requirePromoAdmin(request);
   if (!guard.ok) return guard.response;
-  const id = parsePromoOrderId(params.orderId);
+  const id = parsePromoOrderId((await params).orderId);
   if (!id) return NextResponse.json({ ok: false, error: "Некорректный номер заказа." }, { status: 400 });
 
   const parsed = bodySchema.safeParse(await request.json().catch(() => null));

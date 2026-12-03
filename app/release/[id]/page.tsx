@@ -8,9 +8,9 @@ const APP_NAME = "omf mini app";
 export async function generateMetadata({
   params
 }: {
-  params: { id: string };
+  params: Promise<{ id: string }>;
 }): Promise<Metadata> {
-  const id = params.id;
+  const { id } = await params;
   if (!z.string().uuid().safeParse(id).success) {
     return { title: `Релиз | ${APP_NAME}` };
   }

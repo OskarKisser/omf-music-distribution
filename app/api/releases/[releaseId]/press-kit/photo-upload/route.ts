@@ -25,8 +25,8 @@ const bodySchema = z.object({
  * Ссылка на загрузку фото артиста в приватный бакет. Файл идёт из браузера прямо в Storage,
  * мимо Vercel (лимит тела запроса там 4,5 МБ). Размер и тип дополнительно режет сам бакет.
  */
-async function handlePost(request: NextRequest, ctx: { params: { releaseId: string } }): Promise<Response> {
-  const params = paramsSchema.safeParse(ctx.params);
+async function handlePost(request: NextRequest, ctx: { params: Promise<{ releaseId: string }> }): Promise<Response> {
+  const params = paramsSchema.safeParse((await ctx.params));
   if (!params.success) return jsonError(400, "Некорректный ID релиза.");
   const { releaseId } = params.data;
 

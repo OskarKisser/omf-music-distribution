@@ -9,7 +9,7 @@ import { parsePromoOrderId, requirePromoAdmin } from "@/lib/promo/admin-guard.se
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
-type Params = { params: { exampleId: string } };
+type Params = { params: Promise<{ exampleId: string }> };
 
 const patchSchema = z
   .object({
@@ -24,7 +24,7 @@ const patchSchema = z
 export async function PATCH(request: NextRequest, { params }: Params): Promise<Response> {
   const guard = await requirePromoAdmin(request);
   if (!guard.ok) return guard.response;
-  const id = parsePromoOrderId(params.exampleId);
+  const id = parsePromoOrderId((await params).exampleId);
   if (!id) return NextResponse.json({ ok: false, error: "Некорректный пример." }, { status: 400 });
   const parsed = patchSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ ok: false, error: "Некорректные данные." }, { status: 400 });
@@ -43,7 +43,7 @@ export async function PATCH(request: NextRequest, { params }: Params): Promise<R
 export async function DELETE(request: NextRequest, { params }: Params): Promise<Response> {
   const guard = await requirePromoAdmin(request);
   if (!guard.ok) return guard.response;
-  const id = parsePromoOrderId(params.exampleId);
+  const id = parsePromoOrderId((await params).exampleId);
   if (!id) return NextResponse.json({ ok: false, error: "Некорректный пример." }, { status: 400 });
   const { data, error } = await guard.supabase
     .from("promo_examples")

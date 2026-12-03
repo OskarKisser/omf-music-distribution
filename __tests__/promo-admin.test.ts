@@ -59,7 +59,7 @@ const statusReq = (action: string) =>
     method: "POST",
     body: JSON.stringify({ action })
   });
-const params = { params: { orderId: "42" } };
+const params = { params: Promise.resolve({ orderId: "42" }) };
 
 describe("promoNextStatus", () => {
   it("разрешает только допустимые переходы", async () => {

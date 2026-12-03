@@ -28,7 +28,7 @@ const paramsSchema = z.object({
 
 async function handleDownload(
   request: NextRequest,
-  context: { params: { releaseId: string } }
+  context: { params: Promise<{ releaseId: string }> }
 ): Promise<Response> {
   const guard = await requireAdminSupabaseClient(
     request,
@@ -36,7 +36,7 @@ async function handleDownload(
   );
   if (!guard.ok) return guard.response;
 
-  const parsedParams = paramsSchema.safeParse(context.params);
+  const parsedParams = paramsSchema.safeParse((await context.params));
   if (!parsedParams.success) {
     return NextResponse.json({ ok: false, error: "Некорректный ID релиза." }, { status: 400 });
   }
@@ -250,7 +250,7 @@ async function handleDownload(
 
 export async function GET(
   request: NextRequest,
-  routeContext: { params: { releaseId: string } }
+  routeContext: { params: Promise<{ releaseId: string }> }
 ): Promise<Response> {
   return handleDownload(request, routeContext);
 }

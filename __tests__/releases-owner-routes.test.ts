@@ -327,7 +327,7 @@ describe("GET /api/releases/[releaseId]", () => {
     useDb((call) => ok(call.table === "releases" ? ownRow() : [{ index: 0, title: "Song" }]));
     const { GET } = await import("@/app/api/releases/[releaseId]/route");
     const res = await GET(new NextRequest(`http://localhost/api/releases/${RELEASE_ID}?tracks=1`), {
-      params: { releaseId: RELEASE_ID }
+      params: Promise.resolve({ releaseId: RELEASE_ID })
     });
     expect(res.status).toBe(200);
     const json = (await res.json()) as { record: { id: string }; tracks: unknown[] };
@@ -340,11 +340,11 @@ describe("GET /api/releases/[releaseId]", () => {
     useDb(() => ok(ownRow()));
     const { GET } = await import("@/app/api/releases/[releaseId]/route");
     const denied = await GET(new NextRequest(`http://localhost/api/releases/${RELEASE_ID}`), {
-      params: { releaseId: RELEASE_ID }
+      params: Promise.resolve({ releaseId: RELEASE_ID })
     });
     expect(denied.status).toBe(403);
     const bad = await GET(new NextRequest("http://localhost/api/releases/abc"), {
-      params: { releaseId: "abc" }
+      params: Promise.resolve({ releaseId: "abc" })
     });
     expect(bad.status).toBe(400);
   });

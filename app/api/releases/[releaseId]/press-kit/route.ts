@@ -44,16 +44,16 @@ async function loadOpenRelease(request: NextRequest, releaseIdRaw: string) {
 }
 
 /** Пресс-релиз владельца: текст, превью фото, дата обновления. */
-async function handleGet(request: NextRequest, ctx: { params: { releaseId: string } }): Promise<Response> {
-  const open = await loadOpenRelease(request, ctx.params.releaseId);
+async function handleGet(request: NextRequest, ctx: { params: Promise<{ releaseId: string }> }): Promise<Response> {
+  const open = await loadOpenRelease(request, (await ctx.params).releaseId);
   if (!open.ok) return open.response;
   const kit = await loadPressKit(open.admin, open.releaseId);
   return NextResponse.json({ ok: true, kit });
 }
 
 /** Сохранить текст и/или фото. Фото клиент сначала грузит по ссылке из `photo-upload`. */
-async function handlePost(request: NextRequest, ctx: { params: { releaseId: string } }): Promise<Response> {
-  const open = await loadOpenRelease(request, ctx.params.releaseId);
+async function handlePost(request: NextRequest, ctx: { params: Promise<{ releaseId: string }> }): Promise<Response> {
+  const open = await loadOpenRelease(request, (await ctx.params).releaseId);
   if (!open.ok) return open.response;
   const { admin, releaseId, row } = open;
 

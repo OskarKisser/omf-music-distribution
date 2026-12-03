@@ -13,7 +13,7 @@ export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 export const maxDuration = 300;
 
-type Params = { params: { orderId: string } };
+type Params = { params: Promise<{ orderId: string }> };
 
 /** Файл из хранилища потоком: wav до 150 МБ не держим в памяти целиком. */
 async function openStream(url: string): Promise<Readable> {
@@ -29,7 +29,7 @@ async function openStream(url: string): Promise<Readable> {
 export async function GET(request: NextRequest, { params }: Params): Promise<Response> {
   const guard = await requirePromoAdmin(request);
   if (!guard.ok) return guard.response;
-  const id = parsePromoOrderId(params.orderId);
+  const id = parsePromoOrderId((await params).orderId);
   if (!id) return NextResponse.json({ ok: false, error: "Некорректный номер заказа." }, { status: 400 });
 
   const [orderRes, snippetsRes] = await Promise.all([

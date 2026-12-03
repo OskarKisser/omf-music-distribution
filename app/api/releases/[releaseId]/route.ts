@@ -14,9 +14,9 @@ const paramsSchema = z.object({ releaseId: z.string().uuid() });
  */
 async function handleGetOwnRelease(
   request: NextRequest,
-  routeContext: { params: { releaseId: string } }
+  routeContext: { params: Promise<{ releaseId: string }> }
 ): Promise<Response> {
-  const parsed = paramsSchema.safeParse(routeContext.params);
+  const parsed = paramsSchema.safeParse((await routeContext.params));
   if (!parsed.success) {
     return jsonError(400, "Некорректный ID релиза.");
   }

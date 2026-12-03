@@ -174,7 +174,7 @@ describe("PATCH /api/admin/releases/[releaseId] — перенос даты", ()
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body)
       }),
-      { params: { releaseId: ID } }
+      { params: Promise.resolve({ releaseId: ID }) }
     ] as const;
 
   it("сохраняет дату и по флагу пишет артисту", async () => {
