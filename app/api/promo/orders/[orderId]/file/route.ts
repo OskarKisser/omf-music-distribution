@@ -28,10 +28,20 @@ const bodySchema = z.discriminatedUnion("kind", [
   })
 ]);
 
+/** Принимаем только https-адреса публичного хранилища Vercel Blob. */
+function isBlobStoreUrl(raw: string): boolean {
+  try {
+    const u = new URL(raw);
+    return u.protocol === "https:" && u.hostname.toLowerCase().endsWith(".public.blob.vercel-storage.com");
+  } catch {
+    return false;
+  }
+}
+
 /** Первые байты обложки (там размер картинки), без скачивания всего файла. */
 async function fetchHeadBytes(url: string): Promise<Uint8Array | null> {
   try {
-    const res = await fetch(url, { headers: { Range: "bytes=0-262143" }, cache: "no-store" });
+    const res = await fetch(url, { headers: { Range: "bytes=0-262143" }, cache: "no-store", redirect: "manual" });
     if (!res.ok) return null;
     return new Uint8Array(await res.arrayBuffer());
   } catch {
@@ -72,32 +82,40 @@ export async function POST(request: NextRequest, { params }: Params): Promise<Re
   if (!parsed.success) return NextResponse.json({ ok: false, error: "Некорректные данные файла." }, { status: 400 });
   const body = parsed.data;
 
-  let meta: { pathname: string; size: number; contentType: string };
+  if (!isBlobStoreUrl(body.url)) {
+    return NextResponse.json({ ok: false, error: "Файл не относится к этому заказу." }, { status: 403 });
+  }
+  // Дальше работаем только с адресом, который вернуло хранилище, а не с присланным клиентом.
+  let meta: { url: string; pathname: string; size: number; contentType: string };
   try {
     meta = await head(body.url);
   } catch {
     return NextResponse.json({ ok: false, error: "Файл не найден в хранилище. Загрузите ещё раз." }, { status: 400 });
   }
+  if (!isBlobStoreUrl(meta.url)) {
+    return NextResponse.json({ ok: false, error: "Файл не относится к этому заказу." }, { status: 403 });
+  }
+  const fileUrl = meta.url;
   if (!isPromoUploadPathname(meta.pathname, order.id, body.kind)) {
     return NextResponse.json({ ok: false, error: "Файл не относится к этому заказу." }, { status: 403 });
   }
   const mime = meta.contentType.split(";")[0].trim().toLowerCase();
   if (!promoFileExt(body.kind, mime)) {
-    await dropBlob(body.url);
+    await dropBlob(fileUrl);
     const want = body.kind === "cover" ? "JPG или PNG" : "WAV или MP3";
     return NextResponse.json({ ok: false, error: `Нужен файл ${want}.` }, { status: 400 });
   }
 
   let patch: Record<string, unknown>;
   if (body.kind === "cover") {
-    const bytes = await fetchHeadBytes(body.url);
+    const bytes = await fetchHeadBytes(fileUrl);
     const size = (bytes && readImageSize(bytes)) ?? (body.width && body.height ? { width: body.width, height: body.height } : null);
     if (!size) {
-      await dropBlob(body.url);
+      await dropBlob(fileUrl);
       return NextResponse.json({ ok: false, error: "Не удалось прочитать обложку. Попробуйте другой файл." }, { status: 400 });
     }
     if (size.width !== size.height || size.width < PROMO_LIMITS.minCoverPx) {
-      await dropBlob(body.url);
+      await dropBlob(fileUrl);
       return NextResponse.json(
         {
           ok: false,
@@ -107,7 +125,7 @@ export async function POST(request: NextRequest, { params }: Params): Promise<Re
       );
     }
     patch = {
-      cover_url: body.url,
+      cover_url: fileUrl,
       cover_filename: body.filename,
       cover_mime: mime,
       cover_bytes: meta.size,
@@ -116,7 +134,7 @@ export async function POST(request: NextRequest, { params }: Params): Promise<Re
     };
   } else {
     patch = {
-      track_url: body.url,
+      track_url: fileUrl,
       track_filename: body.filename,
       track_mime: mime,
       track_bytes: meta.size,
@@ -138,7 +156,7 @@ export async function POST(request: NextRequest, { params }: Params): Promise<Re
 
   // Прежний файл этого вида больше не нужен.
   const previous = body.kind === "cover" ? order.cover_url : order.track_url;
-  if (previous && previous !== body.url) await dropBlob(previous);
+  if (previous && previous !== fileUrl) await dropBlob(previous);
 
   return NextResponse.json({ ok: true, order: updated });
 }

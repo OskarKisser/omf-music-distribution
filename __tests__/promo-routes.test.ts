@@ -93,9 +93,19 @@ describe("POST /api/promo/orders/:id/file", () => {
     expect(r.status).toBe(409);
   });
 
+  it("403 адрес не из хранилища Blob, head не вызываем", async () => {
+    mockDb(ORDER);
+    const { POST } = await import("@/app/api/promo/orders/[orderId]/file/route");
+    const r = await POST(post({ kind: "cover", url: "http://169.254.169.254/promo/7/cover-a.png", filename: "c.png" }), {
+      params: { orderId: "7" }
+    });
+    expect(r.status).toBe(403);
+    expect(head).not.toHaveBeenCalled();
+  });
+
   it("403 файл из другого заказа", async () => {
     mockDb(ORDER);
-    head.mockResolvedValue({ pathname: "promo/8/cover-Xy9.png", size: 10, contentType: "image/png" });
+    head.mockResolvedValue({ url: COVER_URL, pathname: "promo/8/cover-Xy9.png", size: 10, contentType: "image/png" });
     const { POST } = await import("@/app/api/promo/orders/[orderId]/file/route");
     const r = await POST(post({ kind: "cover", url: COVER_URL, filename: "c.png" }), { params: { orderId: "7" } });
     expect(r.status).toBe(403);
@@ -103,7 +113,7 @@ describe("POST /api/promo/orders/:id/file", () => {
 
   it("обложку не квадрат отклоняет и удаляет из хранилища", async () => {
     mockDb(ORDER);
-    head.mockResolvedValue({ pathname: "promo/7/cover-Xy9.png", size: 10, contentType: "image/png" });
+    head.mockResolvedValue({ url: COVER_URL, pathname: "promo/7/cover-Xy9.png", size: 10, contentType: "image/png" });
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(pngBytes(3000, 2000), { status: 206 })));
     const { POST } = await import("@/app/api/promo/orders/[orderId]/file/route");
     const r = await POST(post({ kind: "cover", url: COVER_URL, filename: "c.png" }), { params: { orderId: "7" } });
@@ -114,7 +124,7 @@ describe("POST /api/promo/orders/:id/file", () => {
 
   it("квадратную обложку сохраняет с размером из байтов файла, а не от клиента", async () => {
     const db = mockDb({ ...ORDER, cover_url: "https://s.public.blob.vercel-storage.com/promo/7/cover-Old.jpg" });
-    head.mockResolvedValue({ pathname: "promo/7/cover-Xy9.png", size: 5_000_000, contentType: "image/png" });
+    head.mockResolvedValue({ url: COVER_URL, pathname: "promo/7/cover-Xy9.png", size: 5_000_000, contentType: "image/png" });
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(pngBytes(3000, 3000), { status: 206 })));
     const { POST } = await import("@/app/api/promo/orders/[orderId]/file/route");
     const r = await POST(post({ kind: "cover", url: COVER_URL, filename: "Обложка.png", width: 10, height: 10 }), {
@@ -136,7 +146,7 @@ describe("POST /api/promo/orders/:id/file", () => {
   it("трек: тип из хранилища, длительность от клиента", async () => {
     const db = mockDb(ORDER);
     const url = "https://s.public.blob.vercel-storage.com/promo/7/track-Q1.wav";
-    head.mockResolvedValue({ pathname: "promo/7/track-Q1.wav", size: 120_000_000, contentType: "audio/wav" });
+    head.mockResolvedValue({ url, pathname: "promo/7/track-Q1.wav", size: 120_000_000, contentType: "audio/wav" });
     const { POST } = await import("@/app/api/promo/orders/[orderId]/file/route");
     const r = await POST(post({ kind: "track", url, filename: "mix.wav", durationSec: 201.333 }), {
       params: { orderId: "7" }
