@@ -78,7 +78,7 @@ function req(path: string, body?: unknown) {
   });
 }
 
-const routeCtx = { params: { releaseId: RELEASE_ID } };
+const routeCtx = { params: Promise.resolve({ releaseId: RELEASE_ID }) };
 
 beforeEach(() => {
   resolveReleaseActor.mockReset();

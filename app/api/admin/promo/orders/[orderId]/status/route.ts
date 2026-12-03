@@ -9,7 +9,7 @@ import { PROMO_ORDER_SELECT } from "@/lib/promo/owner.server";
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
-type Params = { params: { orderId: string } };
+type Params = { params: Promise<{ orderId: string }> };
 
 const bodySchema = z.object({ action: z.enum(["paid", "cancel"]) });
 
@@ -19,7 +19,7 @@ const TIME_COLUMN = { in_progress: "paid_at", cancelled: "cancelled_at" } as con
 export async function POST(request: NextRequest, { params }: Params): Promise<Response> {
   const guard = await requirePromoAdmin(request);
   if (!guard.ok) return guard.response;
-  const id = parsePromoOrderId(params.orderId);
+  const id = parsePromoOrderId((await params).orderId);
   if (!id) return NextResponse.json({ ok: false, error: "Некорректный номер заказа." }, { status: 400 });
 
   const parsed = bodySchema.safeParse(await request.json().catch(() => null));

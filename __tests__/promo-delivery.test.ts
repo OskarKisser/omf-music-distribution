@@ -54,7 +54,7 @@ function admin(opts: { order?: object | null; results?: unknown[]; updateReturns
   return db;
 }
 
-const params = { params: { orderId: "42" } };
+const params = { params: Promise.resolve({ orderId: "42" }) };
 const post = (path: string, body: unknown) =>
   new NextRequest(`https://app.example.com${path}`, { method: "POST", body: JSON.stringify(body) });
 

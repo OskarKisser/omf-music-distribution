@@ -80,7 +80,7 @@ function mockDb(opts: { order: Record<string, unknown>; snippets?: unknown[]; en
 }
 
 const req = () => new NextRequest("http://localhost/api/promo/orders/42/submit", { method: "POST", body: "{}" });
-const params = { params: { orderId: "42" } };
+const params = { params: Promise.resolve({ orderId: "42" }) };
 
 describe("POST /api/promo/orders/:id/submit", () => {
   beforeEach(() => {

@@ -75,21 +75,21 @@ describe("POST /api/promo/orders/:id/file", () => {
   it("401 без сессии", async () => {
     resolveReleaseActor.mockResolvedValue(null);
     const { POST } = await import("@/app/api/promo/orders/[orderId]/file/route");
-    const r = await POST(post({}), { params: { orderId: "7" } });
+    const r = await POST(post({}), { params: Promise.resolve({ orderId: "7" }) });
     expect(r.status).toBe(401);
   });
 
   it("403 чужой заказ", async () => {
     mockDb({ ...ORDER, telegram_id: "2" });
     const { POST } = await import("@/app/api/promo/orders/[orderId]/file/route");
-    const r = await POST(post({ kind: "cover", url: COVER_URL, filename: "c.png" }), { params: { orderId: "7" } });
+    const r = await POST(post({ kind: "cover", url: COVER_URL, filename: "c.png" }), { params: Promise.resolve({ orderId: "7" }) });
     expect(r.status).toBe(403);
   });
 
   it("409 после оформления", async () => {
     mockDb({ ...ORDER, status: "awaiting_payment" });
     const { POST } = await import("@/app/api/promo/orders/[orderId]/file/route");
-    const r = await POST(post({ kind: "cover", url: COVER_URL, filename: "c.png" }), { params: { orderId: "7" } });
+    const r = await POST(post({ kind: "cover", url: COVER_URL, filename: "c.png" }), { params: Promise.resolve({ orderId: "7" }) });
     expect(r.status).toBe(409);
   });
 
@@ -97,7 +97,7 @@ describe("POST /api/promo/orders/:id/file", () => {
     mockDb(ORDER);
     const { POST } = await import("@/app/api/promo/orders/[orderId]/file/route");
     const r = await POST(post({ kind: "cover", url: "http://169.254.169.254/promo/7/cover-a.png", filename: "c.png" }), {
-      params: { orderId: "7" }
+      params: Promise.resolve({ orderId: "7" })
     });
     expect(r.status).toBe(403);
     expect(head).not.toHaveBeenCalled();
@@ -107,7 +107,7 @@ describe("POST /api/promo/orders/:id/file", () => {
     mockDb(ORDER);
     head.mockResolvedValue({ url: COVER_URL, pathname: "promo/8/cover-Xy9.png", size: 10, contentType: "image/png" });
     const { POST } = await import("@/app/api/promo/orders/[orderId]/file/route");
-    const r = await POST(post({ kind: "cover", url: COVER_URL, filename: "c.png" }), { params: { orderId: "7" } });
+    const r = await POST(post({ kind: "cover", url: COVER_URL, filename: "c.png" }), { params: Promise.resolve({ orderId: "7" }) });
     expect(r.status).toBe(403);
   });
 
@@ -116,7 +116,7 @@ describe("POST /api/promo/orders/:id/file", () => {
     head.mockResolvedValue({ url: COVER_URL, pathname: "promo/7/cover-Xy9.png", size: 10, contentType: "image/png" });
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(pngBytes(3000, 2000), { status: 206 })));
     const { POST } = await import("@/app/api/promo/orders/[orderId]/file/route");
-    const r = await POST(post({ kind: "cover", url: COVER_URL, filename: "c.png" }), { params: { orderId: "7" } });
+    const r = await POST(post({ kind: "cover", url: COVER_URL, filename: "c.png" }), { params: Promise.resolve({ orderId: "7" }) });
     expect(r.status).toBe(400);
     expect((await r.json()).error).toMatch(/3000×2000/);
     expect(del).toHaveBeenCalledWith(COVER_URL);
@@ -128,7 +128,7 @@ describe("POST /api/promo/orders/:id/file", () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(pngBytes(3000, 3000), { status: 206 })));
     const { POST } = await import("@/app/api/promo/orders/[orderId]/file/route");
     const r = await POST(post({ kind: "cover", url: COVER_URL, filename: "Обложка.png", width: 10, height: 10 }), {
-      params: { orderId: "7" }
+      params: Promise.resolve({ orderId: "7" })
     });
     expect(r.status).toBe(200);
     const update = db.calls.find((c) => c.table === "promo_orders" && c.op === "update");
@@ -149,7 +149,7 @@ describe("POST /api/promo/orders/:id/file", () => {
     head.mockResolvedValue({ url, pathname: "promo/7/track-Q1.wav", size: 120_000_000, contentType: "audio/wav" });
     const { POST } = await import("@/app/api/promo/orders/[orderId]/file/route");
     const r = await POST(post({ kind: "track", url, filename: "mix.wav", durationSec: 201.333 }), {
-      params: { orderId: "7" }
+      params: Promise.resolve({ orderId: "7" })
     });
     expect(r.status).toBe(200);
     const update = db.calls.find((c) => c.table === "promo_orders" && c.op === "update");
@@ -173,7 +173,7 @@ describe("PATCH /api/promo/orders/:id", () => {
     const { PATCH } = await import("@/app/api/promo/orders/[orderId]/route");
     const r = await PATCH(
       patch({ artist: "Areté ", title: "против нас", tag_kind: "out_now", snippets: [{ startSec: 51, endSec: 67 }] }),
-      { params: { orderId: "7" } }
+      { params: Promise.resolve({ orderId: "7" }) }
     );
     expect(r.status).toBe(200);
     const update = db.calls.find((c) => c.table === "promo_orders" && c.op === "update");
@@ -186,7 +186,7 @@ describe("PATCH /api/promo/orders/:id", () => {
   it("400 отрезок за концом трека", async () => {
     mockDb(ORDER);
     const { PATCH } = await import("@/app/api/promo/orders/[orderId]/route");
-    const r = await PATCH(patch({ snippets: [{ startSec: 110, endSec: 125 }] }), { params: { orderId: "7" } });
+    const r = await PATCH(patch({ snippets: [{ startSec: 110, endSec: 125 }] }), { params: Promise.resolve({ orderId: "7" }) });
     expect(r.status).toBe(400);
     expect((await r.json()).error).toMatch(/Отрезок 1: Конец позже окончания трека/);
   });
@@ -200,14 +200,14 @@ describe("PATCH /api/promo/orders/:id", () => {
     });
     createSupabaseAdmin.mockReturnValue(db.client);
     const { PATCH } = await import("@/app/api/promo/orders/[orderId]/route");
-    const r = await PATCH(patch({ snippets: [{ startSec: 10, endSec: 25 }] }), { params: { orderId: "7" } });
+    const r = await PATCH(patch({ snippets: [{ startSec: 10, endSec: 25 }] }), { params: Promise.resolve({ orderId: "7" }) });
     expect(r.status).toBe(409);
   });
 
   it("400 лишнее поле", async () => {
     mockDb(ORDER);
     const { PATCH } = await import("@/app/api/promo/orders/[orderId]/route");
-    const r = await PATCH(patch({ status: "ready" }), { params: { orderId: "7" } });
+    const r = await PATCH(patch({ status: "ready" }), { params: Promise.resolve({ orderId: "7" }) });
     expect(r.status).toBe(400);
   });
 });

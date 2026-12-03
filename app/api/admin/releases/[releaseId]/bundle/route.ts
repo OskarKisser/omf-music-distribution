@@ -24,7 +24,7 @@ const paramsSchema = z.object({
 
 async function handleBundle(
   request: NextRequest,
-  routeContext: { params: { releaseId: string } }
+  routeContext: { params: Promise<{ releaseId: string }> }
 ): Promise<Response> {
   const guard = await requireAdminSupabaseClient(
     request,
@@ -32,7 +32,7 @@ async function handleBundle(
   );
   if (!guard.ok) return guard.response;
 
-  const parsedParams = paramsSchema.safeParse(routeContext.params);
+  const parsedParams = paramsSchema.safeParse((await routeContext.params));
   if (!parsedParams.success) {
     return NextResponse.json({ ok: false, error: "Некорректный ID релиза." }, { status: 400 });
   }
@@ -164,7 +164,7 @@ async function handleBundle(
 
 export async function GET(
   request: NextRequest,
-  routeContext: { params: { releaseId: string } }
+  routeContext: { params: Promise<{ releaseId: string }> }
 ): Promise<Response> {
   return handleBundle(request, routeContext);
 }

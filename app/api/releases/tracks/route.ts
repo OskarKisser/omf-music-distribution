@@ -62,7 +62,7 @@ async function handleUpsertTrack(request: NextRequest): Promise<Response> {
   let { error } = await admin
     .from("tracks")
     .upsert(
-      originalFilename ? { ...trackRow, original_filename: originalFilename } : trackRow,
+      (originalFilename ? { ...trackRow, original_filename: originalFilename } : trackRow) as typeof trackRow,
       upsertOptions
     );
   // Имя файла необязательно: в базе без миграции original_filename трек всё равно должен сохраниться.

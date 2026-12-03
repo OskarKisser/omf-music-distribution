@@ -67,7 +67,7 @@ function Wheel({
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const scrolling = useRef(false);
-  const settleTimer = useRef<number>();
+  const settleTimer = useRef<number | undefined>(undefined);
   const lastLive = useRef(selected);
 
   useLayoutEffect(() => {

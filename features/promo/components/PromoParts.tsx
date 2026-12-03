@@ -182,7 +182,7 @@ export function TrackPlayer({
   onAddHere,
   canAdd
 }: {
-  audioRef: RefObject<HTMLAudioElement>;
+  audioRef: RefObject<HTMLAudioElement | null>;
   src: string | null;
   duration: number | null;
   ranges: Array<{ start: number; end: number }>;
