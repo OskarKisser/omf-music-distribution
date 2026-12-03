@@ -61,19 +61,15 @@ test.describe("@smoke @regression Create release wizard — metadata step", () =
     await expect(page).not.toHaveTitle(/500|Error/i);
   });
 
-  test("shows validation errors on empty submit", async ({ page }) => {
+  test("blocks advancing on empty submit", async ({ page }) => {
     await navigateTo(page, "/create/metadata");
     await page.waitForLoadState("networkidle");
 
-    // Attempt to advance without filling required fields
+    // Пустая форма: кнопка неактивна, и даже принудительный клик не уводит со шага.
     const nextButton = page.getByRole("button", { name: NEXT_STEP_BUTTON });
-    if (await nextButton.isVisible()) {
-      // Кнопка может быть disabled до валидного минимума полей — force для проверки отображения ошибок.
-      await nextButton.click({ force: true });
-      await expect(page.locator("[data-error], [role='alert'], .text-red")).toBeVisible({
-        timeout: 5_000
-      });
-    }
+    await expect(nextButton).toBeDisabled();
+    await nextButton.click({ force: true });
+    await expect(page).toHaveURL(/\/create\/metadata/);
   });
 
   test("accepts valid metadata without client-side validation errors", async ({ page }) => {
