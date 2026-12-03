@@ -234,3 +234,41 @@ export function promoNextStatus(current: PromoStatus, action: PromoAdminAction):
   if (action === "cancel") return current === "awaiting_payment" || current === "in_progress" ? "cancelled" : null;
   return null;
 }
+
+export type PromoResultVariant = "full" | "light";
+
+/**
+ * Готовые ролики. Лёгкую версию бот отправляет ссылкой, а Telegram скачивает по ссылке
+ * не больше 20 МБ, поэтому у неё свой лимит.
+ */
+export const PROMO_RESULT_LIMITS = { full: 500 * 1024 * 1024, light: 20 * 1024 * 1024 } as const;
+
+/** Через сколько дней после «Готов» или «Отменён» удаляем файлы заказа. */
+export const PROMO_KEEP_FILES_DAYS = 30;
+
+export function promoResultPathname(orderId: number, snippetIdx: number, variant: PromoResultVariant): string {
+  return `promo/${orderId}/result-${snippetIdx}-${variant}.mp4`;
+}
+
+export function isPromoResultPathname(
+  pathname: string,
+  orderId: number,
+  snippetIdx: number,
+  variant: PromoResultVariant
+): boolean {
+  const clean = pathname.replace(/^\/+/, "");
+  return new RegExp(`^promo/${orderId}/result-${snippetIdx}-${variant}(-[A-Za-z0-9]+)?\\.mp4$`).test(clean);
+}
+
+/** Для каждого отрезка загружены обе версии — можно отмечать «Готов». */
+export function promoResultsComplete(
+  snippets: Array<Pick<PromoSnippetRow, "idx">>,
+  results: Array<{ snippet_idx: number; variant: PromoResultVariant }>
+): boolean {
+  if (!snippets.length) return false;
+  return snippets.every(
+    (s) =>
+      results.some((r) => r.snippet_idx === s.idx && r.variant === "full") &&
+      results.some((r) => r.snippet_idx === s.idx && r.variant === "light")
+  );
+}

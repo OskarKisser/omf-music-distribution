@@ -3,16 +3,28 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { Archive, ChevronLeft, Copy, Download, Loader2, MessageCircle } from "lucide-react";
+import { Archive, Check, ChevronLeft, Copy, Download, Loader2, MessageCircle, Upload } from "lucide-react";
 import { toast } from "sonner";
 import useSWR, { mutate as mutateSWR } from "swr";
 import { adminDownloadToDisk } from "@/features/admin/download";
-import { fetchAdminPromoOrder, setAdminPromoStatus } from "@/features/promo/admin-api";
+import {
+  fetchAdminPromoOrder,
+  markAdminPromoReady,
+  setAdminPromoStatus,
+  uploadAdminPromoResult,
+  type AdminPromoResult
+} from "@/features/promo/admin-api";
 import { MOOD_INFO, STATUS_CHIP, STYLE_INFO, formatRub } from "@/features/promo/labels";
 import { useAdminGate } from "@/features/promo/useAdminGate";
 import { hapticMap } from "@/lib/haptic-map";
 import { openTelegramChat } from "@/lib/open-smart-link";
-import { PROMO_STATUS_LABEL, formatMinSec, promoNextStatus } from "@/lib/promo/order";
+import {
+  PROMO_STATUS_LABEL,
+  formatMinSec,
+  promoNextStatus,
+  promoResultsComplete,
+  type PromoSnippetRow
+} from "@/lib/promo/order";
 import { getTelegramWebApp } from "@/lib/telegram";
 import { cn } from "@/lib/utils";
 
@@ -33,6 +45,121 @@ function openFileDownload(url: string) {
   const webApp = getTelegramWebApp();
   if (webApp?.openLink) webApp.openLink(u.toString());
   else window.open(u.toString(), "_blank", "noopener,noreferrer");
+}
+
+const VARIANT_LABEL = { full: "Полная", light: "Лёгкая, до 20 МБ" } as const;
+
+/** Слот загрузки одной версии ролика. */
+function ResultSlot({
+  orderId,
+  snippetIdx,
+  variant,
+  result,
+  editable,
+  onUploaded
+}: {
+  orderId: number;
+  snippetIdx: number;
+  variant: "full" | "light";
+  result: AdminPromoResult | undefined;
+  editable: boolean;
+  onUploaded: () => void;
+}) {
+  const [pct, setPct] = useState<number | null>(null);
+  async function onFile(file: File) {
+    setPct(0);
+    try {
+      await uploadAdminPromoResult(orderId, snippetIdx, variant, file, setPct);
+      hapticMap.notificationSuccess();
+      onUploaded();
+    } catch (e) {
+      hapticMap.notificationError();
+      toast.error(e instanceof Error ? e.message : "Не удалось загрузить ролик");
+    } finally {
+      setPct(null);
+    }
+  }
+  return (
+    <div className="flex min-h-[52px] items-center gap-2 rounded-control border border-omf-line px-3 text-[14px]">
+      {result ? (
+        <Check className="h-4 w-4 shrink-0 text-omf-green" aria-hidden />
+      ) : (
+        <Upload className="h-4 w-4 shrink-0 text-omf-graphite" aria-hidden />
+      )}
+      <span className="min-w-0 flex-1">
+        <span className="block">{VARIANT_LABEL[variant]}</span>
+        <span className="block truncate text-[12px] text-omf-graphite">
+          {pct != null ? `Загружаем… ${pct}%` : result ? formatBytes(result.bytes) : "MP4 1080×1920"}
+        </span>
+      </span>
+      {result ? (
+        <button
+          type="button"
+          aria-label="Скачать"
+          className="omf-focus shrink-0 rounded-[8px] p-1.5 text-omf-graphite"
+          onClick={() => openFileDownload(result.url)}
+        >
+          <Download className="h-4 w-4" />
+        </button>
+      ) : null}
+      {editable ? (
+        <label className={cn("omf-focus shrink-0 cursor-pointer text-[13px] text-omf-ultra-text", pct != null && "pointer-events-none opacity-50")}>
+          <input
+            type="file"
+            accept="video/mp4,.mp4"
+            className="sr-only"
+            disabled={pct != null}
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              e.target.value = "";
+              if (f) void onFile(f);
+            }}
+          />
+          {result ? "Заменить" : "Загрузить"}
+        </label>
+      ) : null}
+    </div>
+  );
+}
+
+function ResultsSection({
+  orderId,
+  snippets,
+  results,
+  editable,
+  onUploaded
+}: {
+  orderId: number;
+  snippets: PromoSnippetRow[];
+  results: AdminPromoResult[];
+  editable: boolean;
+  onUploaded: () => void;
+}) {
+  return (
+    <section className="mt-5 flex flex-col gap-3">
+      <h2 className="text-[15px] font-semibold">Готовые ролики</h2>
+      {snippets.map((s, n) => (
+        <div key={s.idx} className="flex flex-col gap-2">
+          <p className="text-[13px] text-omf-graphite">
+            Ролик {n + 1} · {formatMinSec(s.start_sec)}–{formatMinSec(s.end_sec)}
+          </p>
+          <div className="grid gap-2 sm:grid-cols-2">
+            {(["full", "light"] as const).map((v) => (
+              <ResultSlot
+                key={v}
+                orderId={orderId}
+                snippetIdx={s.idx}
+                variant={v}
+                result={results.find((r) => r.snippet_idx === s.idx && r.variant === v)}
+                editable={editable}
+                onUploaded={onUploaded}
+              />
+            ))}
+          </div>
+        </div>
+      ))}
+    </section>
+  );
 }
 
 export default function AdminPromoOrderPage() {
@@ -57,6 +184,27 @@ export default function AdminPromoOrderPage() {
             ? "Оплата отмечена, клиенту отправлено сообщение"
             : "Оплата отмечена. Клиенту написать не удалось (нет Telegram)."
           : "Заказ отменён"
+      );
+      await mutate();
+      void mutateSWR((key) => Array.isArray(key) && key[0] === "admin-promo-orders");
+    } catch (e) {
+      hapticMap.notificationError();
+      toast.error(e instanceof Error ? e.message : "Не получилось");
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function ready() {
+    if (!window.confirm(`Отметить заказ #${id} готовым? Бот пришлёт клиенту лёгкие версии роликов.`)) return;
+    setBusy("ready");
+    try {
+      const r = await markAdminPromoReady(id);
+      hapticMap.notificationSuccess();
+      toast.success(
+        r.notified
+          ? `Готово: бот отправил ${r.sent} из ${r.total} роликов`
+          : "Заказ готов. Клиенту написать не удалось (нет Telegram), ролики есть во вкладке «Промо»."
       );
       await mutate();
       void mutateSWR((key) => Array.isArray(key) && key[0] === "admin-promo-orders");
@@ -211,20 +359,14 @@ export default function AdminPromoOrderPage() {
             </details>
           </section>
 
-          {results.length ? (
-            <section className="mt-5 flex flex-col gap-2">
-              <h2 className="text-[15px] font-semibold">Готовые ролики</h2>
-              <ul className="divide-y divide-omf-line rounded-control border border-omf-line text-[14px]">
-                {results.map((r) => (
-                  <li key={`${r.snippet_idx}-${r.variant}`} className="flex items-center justify-between gap-3 px-4 py-2.5">
-                    <span>
-                      Отрезок {r.snippet_idx + 1} · {r.variant === "full" ? "полная" : "лёгкая"}
-                    </span>
-                    <span className="text-omf-graphite">{formatBytes(r.bytes)}</span>
-                  </li>
-                ))}
-              </ul>
-            </section>
+          {o.status === "in_progress" || results.length ? (
+            <ResultsSection
+              orderId={o.id}
+              snippets={snippets}
+              results={results}
+              editable={o.status === "in_progress"}
+              onUploaded={() => void mutate()}
+            />
           ) : null}
 
           <section className="mt-6 flex flex-col gap-2">
@@ -232,6 +374,19 @@ export default function AdminPromoOrderPage() {
               <button type="button" className="omf-btn-primary w-full" disabled={busy !== null} onClick={() => void act("paid")}>
                 {busy === "paid" ? "Отмечаем…" : "Оплачено"}
               </button>
+            ) : null}
+            {o.status === "in_progress" ? (
+              <button
+                type="button"
+                className="omf-btn-primary w-full"
+                disabled={busy !== null || !promoResultsComplete(snippets, results)}
+                onClick={() => void ready()}
+              >
+                {busy === "ready" ? "Отправляем ролики…" : "Готов — отправить клиенту"}
+              </button>
+            ) : null}
+            {o.status === "in_progress" && !promoResultsComplete(snippets, results) ? (
+              <p className="text-center text-[13px] text-omf-graphite">Загрузите полную и лёгкую версию каждого ролика.</p>
             ) : null}
             {promoNextStatus(o.status, "cancel") ? (
               <button
@@ -242,9 +397,6 @@ export default function AdminPromoOrderPage() {
               >
                 {busy === "cancel" ? "Отменяем…" : "Отменить заказ"}
               </button>
-            ) : null}
-            {o.status === "in_progress" ? (
-              <p className="text-center text-[13px] text-omf-graphite">Загрузка готовых роликов появится на следующем этапе.</p>
             ) : null}
           </section>
         </>

@@ -3,6 +3,7 @@
 import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import { Download } from "lucide-react";
 import useSWR from "swr";
 import { AuthGuard } from "@/components/AuthGuard";
 import { PullRefreshBrand } from "@/components/PullRefreshBrand";
@@ -11,7 +12,8 @@ import { EmptyShelf } from "@/components/ui/EmptyShelf";
 import { fetchMyPromoOrders, fetchPromoCatalog, type PromoExample, type PromoOrder } from "@/features/promo/api";
 import { MOOD_INFO, STATUS_CHIP, STYLE_INFO, formatRub, priceLine } from "@/features/promo/labels";
 import { hapticMap } from "@/lib/haptic-map";
-import { PROMO_STATUS_LABEL, formatMinSec } from "@/lib/promo/order";
+import { PROMO_KEEP_FILES_DAYS, PROMO_STATUS_LABEL, formatMinSec } from "@/lib/promo/order";
+import { getTelegramWebApp } from "@/lib/telegram";
 import { SWR_LIST_OPTIONS } from "@/lib/swr-config";
 import { cn } from "@/lib/utils";
 
@@ -34,6 +36,64 @@ function ExampleVideo({ ex }: { ex: PromoExample }) {
         {STYLE_INFO[ex.style].title} · {MOOD_INFO[ex.mood].title}
       </figcaption>
     </figure>
+  );
+}
+
+/** Файл из Blob с заголовком «скачать»; в Telegram открываем во внешнем браузере. */
+function downloadFile(url: string) {
+  const u = new URL(url);
+  u.searchParams.set("download", "1");
+  hapticMap.impactLight();
+  const webApp = getTelegramWebApp();
+  if (webApp?.openLink) webApp.openLink(u.toString());
+  else window.open(u.toString(), "_blank", "noopener,noreferrer");
+}
+
+function formatMb(bytes: number): string {
+  return `${(bytes / 1024 / 1024).toFixed(1)} МБ`;
+}
+
+function ReadyVideos({ order }: { order: PromoOrder }) {
+  const snippets = [...(order.promo_snippets ?? [])].sort((a, b) => a.idx - b.idx);
+  const results = order.promo_results ?? [];
+  if (order.files_purged_at) {
+    return (
+      <p className="mt-2 text-[13px] text-omf-graphite">
+        Файлы удалены через {PROMO_KEEP_FILES_DAYS} дней после готовности. Лёгкие версии остались в чате с ботом.
+      </p>
+    );
+  }
+  if (!results.length) return null;
+  return (
+    <div className="mt-3 flex flex-col gap-2">
+      {snippets.map((s, n) => (
+        <div key={s.idx} className="flex flex-col gap-1.5">
+          <p className="text-[13px] text-omf-graphite">
+            Ролик {n + 1} · {formatMinSec(s.start_sec)}–{formatMinSec(s.end_sec)}
+          </p>
+          <div className="grid grid-cols-2 gap-2">
+            {(["full", "light"] as const).map((v) => {
+              const r = results.find((x) => x.snippet_idx === s.idx && x.variant === v);
+              return (
+                <button
+                  key={v}
+                  type="button"
+                  disabled={!r}
+                  onClick={() => r && downloadFile(r.url)}
+                  className="omf-focus flex min-h-[48px] items-center gap-2 rounded-control border border-omf-line bg-omf-bg px-3 text-left text-[14px] text-omf-ink disabled:opacity-40"
+                >
+                  <Download className="h-4 w-4 shrink-0 text-omf-graphite" aria-hidden />
+                  <span className="min-w-0">
+                    <span className="block">{v === "full" ? "Полная" : "Лёгкая"}</span>
+                    {r ? <span className="block text-[12px] text-omf-graphite">{formatMb(r.bytes)}</span> : null}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      ))}
+    </div>
   );
 }
 
@@ -68,6 +128,7 @@ function OrderCard({ order }: { order: PromoOrder }) {
       {order.status === "in_progress" ? (
         <p className="mt-2 text-[13px] text-omf-ink">Оплата получена, делаем ролики. Пришлём их в бот.</p>
       ) : null}
+      {order.status === "ready" ? <ReadyVideos order={order} /> : null}
     </article>
   );
 }

@@ -147,3 +147,26 @@ export async function sendTelegramBotDocumentByUrl(options: {
     30_000
   );
 }
+
+/**
+ * sendVideo по ссылке: Telegram сам скачивает ролик (до 20 МБ) и присылает его как видео.
+ * Ждём дольше обычного: ответ приходит только после загрузки.
+ */
+export async function sendTelegramBotVideoByUrl(options: {
+  chatId: number | string;
+  videoUrl: string;
+  caption?: string;
+}): Promise<SendTelegramBotMessageResult> {
+  return callBotApi(
+    "sendVideo",
+    {
+      chat_id: options.chatId,
+      video: options.videoUrl,
+      supports_streaming: true,
+      width: 1080,
+      height: 1920,
+      ...(options.caption ? { caption: options.caption, parse_mode: "HTML" } : {})
+    },
+    90_000
+  );
+}
