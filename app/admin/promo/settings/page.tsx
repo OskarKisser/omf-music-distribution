@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ChevronLeft, Eye, EyeOff, Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -121,9 +121,12 @@ export default function AdminPromoSettingsPage() {
   const [newMood, setNewMood] = useState<PromoMood>("lyrical");
   const [uploadPct, setUploadPct] = useState<number | null>(null);
 
+  // Форму заполняем с сервера один раз: повторная загрузка (возврат в окно) не затирает ввод.
+  const filled = useRef(false);
   useEffect(() => {
     const s = settings.data;
-    if (!s) return;
+    if (!s || filled.current) return;
+    filled.current = true;
     setPrice(s.price_rub ? String(s.price_rub) : "");
     setMode(s.price_mode);
     setManager(s.manager_username ?? "");
@@ -200,7 +203,13 @@ export default function AdminPromoSettingsPage() {
           type="button"
           className="omf-btn-secondary w-full"
           disabled={saving || !s}
-          onClick={() => void save({ price_rub: priceNum, price_mode: mode, manager_username: manager }, "Сохранено")}
+          onClick={() => {
+            if (!canEnable) {
+              toast.error("Укажите цену и username менеджера");
+              return;
+            }
+            void save({ price_rub: priceNum, price_mode: mode, manager_username: manager }, "Сохранено");
+          }}
         >
           Сохранить
         </button>
@@ -215,15 +224,23 @@ export default function AdminPromoSettingsPage() {
                 ? "Вкладка «Промо» открыта для заказов"
                 : canEnable
                   ? "Сейчас клиенты видят «Приём заказов скоро откроется»"
-                  : "Сначала сохраните цену и менеджера"
+                  : "Сначала укажите цену и менеджера"
             }
             checked={s.is_enabled}
             onChange={(next) => {
-              if (next && (!s.price_rub || !s.manager_username)) {
-                toast.error("Сначала сохраните цену и менеджера");
+              if (!next) {
+                void save({ is_enabled: false }, "Приём заказов закрыт");
                 return;
               }
-              void save({ is_enabled: next }, next ? "Приём заказов открыт" : "Приём заказов закрыт");
+              if (!canEnable) {
+                toast.error("Сначала укажите цену и username менеджера");
+                return;
+              }
+              // Включение сохраняет и то, что введено в форме.
+              void save(
+                { price_rub: priceNum, price_mode: mode, manager_username: manager, is_enabled: true },
+                "Приём заказов открыт"
+              );
             }}
           />
         ) : null}
