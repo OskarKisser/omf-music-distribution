@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
-import { promoOrderPrice, promoOrderProblems, type PromoSnippetRow } from "@/lib/promo/order";
+import { promoOrderProblems, type PromoSnippetRow } from "@/lib/promo/order";
 import { notifyAdminNewPromoOrder } from "@/lib/promo/notify.server";
 import { PROMO_ORDER_SELECT, loadOwnedPromoOrder, requirePromoActor } from "@/lib/promo/owner.server";
 import { loadPromoSettings } from "@/lib/promo/settings.server";
@@ -45,27 +45,34 @@ export async function POST(request: NextRequest, { params }: Params): Promise<Re
     return NextResponse.json({ ok: false, error: problems[0], problems }, { status: 400 });
   }
 
-  const now = new Date().toISOString();
-  const { data: updated, error } = await ctx.admin
-    .from("promo_orders")
-    .update({
-      status: "awaiting_payment",
-      submitted_at: now,
-      updated_at: now,
-      price_rub: promoOrderPrice(settings.price_rub, settings.price_mode, snippets.length),
-      price_mode: settings.price_mode
-    })
-    .eq("id", order.id)
-    .eq("status", "draft")
-    .select(PROMO_ORDER_SELECT)
-    .maybeSingle();
+  // Цена и статус — в одной транзакции в базе: отрезки там же пересчитываются под блокировкой заказа,
+  // поэтому параллельное сохранение отрезков не изменит заказ между подсчётом цены и оформлением.
+  const { data: rows, error } = await ctx.admin.rpc("promo_submit_order", {
+    p_order_id: order.id,
+    p_price_rub: settings.price_rub,
+    p_price_mode: settings.price_mode
+  });
   if (error) {
-    console.error("[promo/submit] update:", error.message);
+    console.error("[promo/submit] rpc:", error.message);
     return NextResponse.json({ ok: false, error: "Не удалось оформить заказ." }, { status: 500 });
   }
-  // Двойное нажатие: заказ уже оформил параллельный запрос, второе уведомление не шлём.
-  if (!updated) return NextResponse.json({ ok: true, order, already: true });
+  const updated = Array.isArray(rows) ? rows[0] : rows;
+  // Заказ уже оформил параллельный запрос (или отрезки исчезли): второе уведомление не шлём.
+  if (!updated) {
+    const { data: fresh } = await ctx.admin.from("promo_orders").select(PROMO_ORDER_SELECT).eq("id", order.id).maybeSingle();
+    if ((fresh as { status?: string } | null)?.status === "draft") {
+      return NextResponse.json({ ok: false, error: "Добавьте от 1 до 3 отрезков." }, { status: 400 });
+    }
+    return NextResponse.json({ ok: true, order: fresh ?? order, already: true });
+  }
 
-  await notifyAdminNewPromoOrder(updated as unknown as typeof order, snippets);
+  // Отрезки — те, что в базе на момент оформления.
+  const { data: finalSnippets } = await ctx.admin
+    .from("promo_snippets")
+    .select("idx, start_sec, end_sec")
+    .eq("order_id", order.id)
+    .order("idx", { ascending: true });
+
+  await notifyAdminNewPromoOrder(updated as typeof order, (finalSnippets ?? snippets) as PromoSnippetRow[]);
   return NextResponse.json({ ok: true, order: updated, managerUsername: settings.manager_username });
 }

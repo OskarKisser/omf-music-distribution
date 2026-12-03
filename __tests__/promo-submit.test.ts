@@ -5,6 +5,7 @@ import { createSupabaseMock, type MockCall, type MockResult } from "./helpers/su
 const resolveReleaseActor = vi.fn();
 const createSupabaseAdmin = vi.fn();
 const sendTelegramBotMessage = vi.fn();
+const rpc = vi.fn();
 
 vi.mock("../lib/api/resolve-submit-actor", () => ({
   resolveReleaseActor: (...a: unknown[]) => resolveReleaseActor(...a)
@@ -51,6 +52,7 @@ const SNIPPETS = [
 ];
 
 function mockDb(opts: { order: Record<string, unknown>; snippets?: unknown[]; enabled?: boolean; raced?: boolean }) {
+  let status = String(opts.order.status);
   const db = createSupabaseMock((call: MockCall): MockResult => {
     if (call.table === "promo_settings") {
       return {
@@ -59,13 +61,21 @@ function mockDb(opts: { order: Record<string, unknown>; snippets?: unknown[]; en
       };
     }
     if (call.table === "promo_snippets") return { data: opts.snippets ?? SNIPPETS, error: null };
-    if (call.table === "promo_orders" && call.op === "update") {
-      return { data: opts.raced ? null : { ...opts.order, ...(call.payload as object) }, error: null };
-    }
-    if (call.table === "promo_orders") return { data: opts.order, error: null };
+    if (call.table === "promo_orders") return { data: { ...opts.order, status }, error: null };
     return { data: [], error: null };
   });
-  createSupabaseAdmin.mockReturnValue(db.client);
+  // promo_submit_order: цену считает база по своим отрезкам; при гонке возвращает пустой набор.
+  rpc.mockImplementation(async (_fn: string, args: { p_price_rub: number; p_price_mode: string }) => {
+    if (opts.raced || status !== "draft") {
+      status = "awaiting_payment";
+      return { data: [], error: null };
+    }
+    status = "awaiting_payment";
+    const n = (opts.snippets ?? SNIPPETS).length;
+    const price = args.p_price_mode === "per_video" ? args.p_price_rub * n : args.p_price_rub;
+    return { data: [{ ...opts.order, status, price_rub: price, price_mode: args.p_price_mode }], error: null };
+  });
+  createSupabaseAdmin.mockReturnValue({ ...(db.client as object), rpc });
   return db;
 }
 
@@ -77,17 +87,18 @@ describe("POST /api/promo/orders/:id/submit", () => {
     resolveReleaseActor.mockReset().mockResolvedValue({ kind: "telegram", telegramUserId: 1 });
     createSupabaseAdmin.mockReset();
     sendTelegramBotMessage.mockReset().mockResolvedValue({ ok: true });
+    rpc.mockReset();
   });
 
   it("оформляет: цена за ролик × отрезки, статус и сообщение админу", async () => {
-    const db = mockDb({ order: READY });
+    mockDb({ order: READY });
     const { POST } = await import("@/app/api/promo/orders/[orderId]/submit/route");
     const r = await POST(req(), params);
     expect(r.status).toBe(200);
     const body = await r.json();
     expect(body.managerUsername).toBe("omf_manager");
-    const update = db.calls.find((c) => c.table === "promo_orders" && c.op === "update");
-    expect(update?.payload).toMatchObject({ status: "awaiting_payment", price_rub: 3000, price_mode: "per_video" });
+    expect(rpc).toHaveBeenCalledWith("promo_submit_order", { p_order_id: 42, p_price_rub: 1500, p_price_mode: "per_video" });
+    expect(body.order).toMatchObject({ status: "awaiting_payment", price_rub: 3000 });
     expect(sendTelegramBotMessage).toHaveBeenCalledTimes(1);
     const msg = sendTelegramBotMessage.mock.calls[0][0] as { chatId: string; text: string };
     expect(msg.chatId).toBe("999");

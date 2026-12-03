@@ -109,3 +109,69 @@ ALTER TABLE public.promo_settings ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.promo_orders, public.promo_snippets, public.promo_results,
   public.promo_examples, public.promo_settings FROM anon, authenticated;
 REVOKE ALL ON SEQUENCE public.promo_orders_id_seq, public.promo_examples_id_seq FROM anon, authenticated;
+
+-- Отрезки меняются только у черновика. Блокировка строки заказа (FOR SHARE) встаёт в очередь
+-- за оформлением (FOR UPDATE), так что отрезки не изменятся между подсчётом цены и сменой статуса.
+CREATE OR REPLACE FUNCTION public.promo_snippets_draft_only()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = public
+AS $$
+DECLARE
+  v_status text;
+BEGIN
+  SELECT status INTO v_status
+  FROM public.promo_orders
+  WHERE id = COALESCE(NEW.order_id, OLD.order_id)
+  FOR SHARE;
+  -- Каскадное удаление вместе с заказом: строки заказа уже нет.
+  IF v_status IS NULL AND TG_OP = 'DELETE' THEN
+    RETURN OLD;
+  END IF;
+  IF v_status IS DISTINCT FROM 'draft' THEN
+    RAISE EXCEPTION 'promo order % is not a draft', COALESCE(NEW.order_id, OLD.order_id)
+      USING ERRCODE = 'check_violation';
+  END IF;
+  RETURN COALESCE(NEW, OLD);
+END;
+$$;
+
+DROP TRIGGER IF EXISTS promo_snippets_draft_only ON public.promo_snippets;
+CREATE TRIGGER promo_snippets_draft_only
+  BEFORE INSERT OR UPDATE OR DELETE ON public.promo_snippets
+  FOR EACH ROW EXECUTE FUNCTION public.promo_snippets_draft_only();
+
+-- «Оформить» одной транзакцией: блокирует заказ, считает цену по отрезкам в базе и меняет статус.
+-- Возвращает NULL, если заказ уже не черновик или число отрезков вне 1–3.
+CREATE OR REPLACE FUNCTION public.promo_submit_order(p_order_id bigint, p_price_rub int, p_price_mode text)
+RETURNS SETOF public.promo_orders
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_status text;
+  v_count int;
+BEGIN
+  SELECT status INTO v_status FROM public.promo_orders WHERE id = p_order_id FOR UPDATE;
+  IF v_status IS DISTINCT FROM 'draft' THEN
+    RETURN;
+  END IF;
+  SELECT count(*) INTO v_count FROM public.promo_snippets WHERE order_id = p_order_id;
+  IF v_count < 1 OR v_count > 3 THEN
+    RETURN;
+  END IF;
+  RETURN QUERY
+  UPDATE public.promo_orders
+  SET status = 'awaiting_payment',
+      submitted_at = now(),
+      updated_at = now(),
+      price_mode = p_price_mode,
+      price_rub = CASE WHEN p_price_mode = 'per_video' THEN p_price_rub * v_count ELSE p_price_rub END
+  WHERE id = p_order_id
+  RETURNING *;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.promo_submit_order(bigint, int, text) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.promo_snippets_draft_only() FROM PUBLIC, anon, authenticated;

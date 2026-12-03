@@ -191,6 +191,19 @@ describe("PATCH /api/promo/orders/:id", () => {
     expect((await r.json()).error).toMatch(/Отрезок 1: Конец позже окончания трека/);
   });
 
+  it("409 если заказ оформили параллельно и база не дала тронуть отрезки", async () => {
+    const db = createSupabaseMock((call: MockCall): MockResult => {
+      if (call.table === "promo_orders" && call.op === "select") return { data: ORDER, error: null };
+      if (call.table === "promo_orders" && call.op === "update") return { data: ORDER, error: null };
+      if (call.table === "promo_snippets") return { data: null, error: { message: "not a draft", code: "23514" } };
+      return { data: [], error: null };
+    });
+    createSupabaseAdmin.mockReturnValue(db.client);
+    const { PATCH } = await import("@/app/api/promo/orders/[orderId]/route");
+    const r = await PATCH(patch({ snippets: [{ startSec: 10, endSec: 25 }] }), { params: { orderId: "7" } });
+    expect(r.status).toBe(409);
+  });
+
   it("400 лишнее поле", async () => {
     mockDb(ORDER);
     const { PATCH } = await import("@/app/api/promo/orders/[orderId]/route");

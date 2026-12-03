@@ -100,6 +100,10 @@ export async function PATCH(request: NextRequest, { params }: Params): Promise<R
 
   if (snippets) {
     const del = await ctx.admin.from("promo_snippets").delete().eq("order_id", order.id);
+    if (del.error?.code === "23514") {
+      // Заказ оформили параллельно: база не даёт менять отрезки не у черновика.
+      return NextResponse.json({ ok: false, error: "Оформленный заказ нельзя изменить." }, { status: 409 });
+    }
     if (del.error) {
       console.error("[promo/orders] snippets delete:", del.error.message);
       return NextResponse.json({ ok: false, error: "Не удалось сохранить отрезки." }, { status: 500 });
