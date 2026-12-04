@@ -369,7 +369,6 @@ export default function CreateReviewPage() {
             {trackStates.length > 1 ? (
               <ol className="mt-1.5">
                 {trackStates.map((t, i) => (
-                  // eslint-disable-next-line react/no-array-index-key
                   <li key={i} className="flex min-w-0 items-baseline gap-3 py-1 text-[13.5px]">
                     <span className="w-4 shrink-0 tabular-nums text-omf-faint">{i + 1}</span>
                     <span className="min-w-0 flex-1 truncate text-omf-ink">{t.title}</span>

@@ -34,7 +34,6 @@ function omitUndefinedFromRecord<T extends Record<string, unknown>>(obj: T): Par
 
 export async function withRetry<T>(fn: () => Promise<T>, retries = 2, baseDelayMs = 200): Promise<T> {
   let attempt = 0;
-  // eslint-disable-next-line no-constant-condition
   while (true) {
     try {
       return await fn();
