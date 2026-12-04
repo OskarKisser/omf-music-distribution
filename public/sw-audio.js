@@ -1,4 +1,3 @@
-/* eslint-disable no-restricted-globals */
 /**
  * Кэширование публичного аудио из Supabase Storage.
  * Полный ответ (200) кладём в Cache Storage; запросы с Range обслуживаем срезом blob (206).
