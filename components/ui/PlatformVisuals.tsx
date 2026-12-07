@@ -37,15 +37,16 @@ function Hub({ icon: Icon, refProp }: { icon: typeof Link2; refProp?: RefObject<
 
 /** Пустые «Ссылки»: площадки вращаются вокруг одной ссылки (Magic UI OrbitingCircles). */
 export function PlatformOrbit() {
+  // Высота с запасом: внешняя орбита (радиус + половина значка + тень) не должна упираться в край.
   return (
-    <div className="relative -mx-4 flex h-[280px] items-center justify-center overflow-hidden" aria-hidden>
+    <div className="relative -mx-4 flex h-[308px] items-center justify-center overflow-hidden" aria-hidden>
       <Hub icon={Link2} />
       <OrbitingCircles iconSize={38} radius={78} duration={24}>
         {INNER.map((l) => (
           <Chip key={l} label={l} />
         ))}
       </OrbitingCircles>
-      <OrbitingCircles iconSize={32} radius={126} reverse duration={34}>
+      <OrbitingCircles iconSize={32} radius={120} reverse duration={34}>
         {OUTER.map((l) => (
           <Chip key={l} label={l} />
         ))}
