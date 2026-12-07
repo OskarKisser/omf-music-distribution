@@ -323,7 +323,7 @@ export default function CreateReviewPage() {
     <CreateShell title="Проверка">
       <div className="space-y-5">
         <div className="flex flex-col gap-2">
-          <section aria-labelledby="review-passport" className="rounded-[16px] bg-omf-surface px-4 py-3.5">
+          <section aria-labelledby="review-passport" className="glass-card px-4 py-3.5">
             <div className="flex items-center justify-between gap-3">
               <h3 id="review-passport" className="text-[14.5px] font-semibold text-omf-ink">
                 Паспорт
@@ -333,7 +333,7 @@ export default function CreateReviewPage() {
             <p className="mt-1 text-[13px] leading-snug text-omf-graphite">{passportSummary}</p>
           </section>
 
-          <section aria-labelledby="review-rights" className="rounded-[16px] bg-omf-surface px-4 py-3.5">
+          <section aria-labelledby="review-rights" className="glass-card px-4 py-3.5">
             <div className="flex items-center justify-between gap-3">
               <h3 id="review-rights" className="text-[14.5px] font-semibold text-omf-ink">
                 Авторство и права
@@ -344,19 +344,19 @@ export default function CreateReviewPage() {
           </section>
 
           {!artworkUrl ? (
-            <section className="rounded-[16px] bg-omf-surface px-4 py-3.5 shadow-[inset_0_0_0_1px_rgba(229,72,77,0.45)]">
+            <section className="glass-card px-4 py-3.5 shadow-[inset_0_0_0_1px_rgba(229,72,77,0.45)]">
               <div className="flex items-center justify-between gap-3">
                 <h3 className="text-[14.5px] font-semibold text-omf-ink">Обложка</h3>
                 {editLink("/create/assets", "Загрузить обложку")}
               </div>
-              <p className="mt-1 text-[13px] text-[#ff8a8d]">Обложка не загружена</p>
+              <p className="mt-1 text-[13px] text-[var(--omf-red-text)]">Обложка не загружена</p>
             </section>
           ) : null}
 
           <section
             aria-labelledby="review-tracks"
             className={cn(
-              "rounded-[16px] bg-omf-surface px-4 py-3.5",
+              "glass-card px-4 py-3.5",
               tracksHaveProblem && "shadow-[inset_0_0_0_1px_rgba(229,72,77,0.45)]"
             )}
           >
@@ -372,7 +372,7 @@ export default function CreateReviewPage() {
                   <li key={i} className="flex min-w-0 items-baseline gap-3 py-1 text-[13.5px]">
                     <span className="w-4 shrink-0 tabular-nums text-omf-faint">{i + 1}</span>
                     <span className="min-w-0 flex-1 truncate text-omf-ink">{t.title}</span>
-                    <span className={cn("shrink-0 text-[12.5px]", t.ok ? "text-omf-graphite" : "text-[#ff8a8d]")}>
+                    <span className={cn("shrink-0 text-[12.5px]", t.ok ? "text-omf-graphite" : "text-[var(--omf-red-text)]")}>
                       {t.note}
                     </span>
                   </li>
@@ -382,7 +382,7 @@ export default function CreateReviewPage() {
               <p className="mt-1 text-[13px] text-omf-graphite">{trackStates[0].note}</p>
             ) : null}
             {missingFiles ? (
-              <p className="mt-2 flex items-start gap-1.5 text-[13px] leading-snug text-[#ff8a8d]">
+              <p className="mt-2 flex items-start gap-1.5 text-[13px] leading-snug text-[var(--omf-red-text)]">
                 <AlertCircle className="mt-[1px] h-[15px] w-[15px] shrink-0" aria-hidden />
                 Выбери WAV заново: после черновика файл не сохраняется
               </p>

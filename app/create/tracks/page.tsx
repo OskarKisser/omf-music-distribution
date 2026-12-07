@@ -351,7 +351,7 @@ export default function CreateTracksPage() {
           className="space-y-6"
         >
           {showResumeAudioBanner && (
-            <div className="rounded-control border border-omf-line-strong bg-omf-surface px-4 py-3.5 text-[14px] leading-relaxed text-omf-graphite">
+            <div className="glass-card px-4 py-3.5 text-[14px] leading-relaxed text-omf-graphite">
               <span className="font-bold text-omf-ink">Выбери WAV-файлы заново.</span> Мы сохранили
               их в черновике, но после возврата из списка релизов приложение не видит файлы на
               телефоне. Без этого отправить релиз на проверку не получится.
@@ -422,13 +422,13 @@ export default function CreateTracksPage() {
               <div className="space-y-1.5">
                 <label className={`mb-2 block ${WIZARD_FIELD_LABEL_CLASS}`}>WAV-файл</label>
                 {!isSingle && !expandedTracks[index] ? (
-                  <div className="rounded-control border border-omf-line bg-omf-surface px-4 py-3 text-[14px] text-omf-graphite">
+                  <div className="glass-card px-4 py-3 text-[14px] text-omf-graphite">
                     {storeTrackFiles[index] || trackFilesMeta[index]
                       ? "WAV выбран"
                       : "WAV не выбран"}
                   </div>
                 ) : trackFilesMeta[index] && !storeTrackFiles[index] ? (
-                  <div className="flex items-center gap-3 rounded-control border border-omf-line bg-omf-surface px-4 py-3">
+                  <div className="glass-card flex items-center gap-3 px-4 py-3">
                     <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-omf-green">
                       <CheckCircle2 className="h-4 w-4 text-white" />
                     </div>

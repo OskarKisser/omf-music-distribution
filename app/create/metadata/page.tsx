@@ -494,7 +494,7 @@ function CreateMetadataPageInner() {
             className="flex flex-col gap-6"
           >
             {hydrateError && (
-              <p className="break-words rounded-control border border-omf-red px-3 py-2.5 text-[14px] leading-relaxed text-omf-ink">
+              <p role="alert" className="glass-card break-words border-l-[3px] border-l-omf-red px-3 py-2.5 text-[14px] leading-relaxed text-omf-ink">
                 {hydrateError}
               </p>
             )}
@@ -518,7 +518,7 @@ function CreateMetadataPageInner() {
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -8 }}
                   transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-                  className="rounded-control border border-omf-line-strong bg-omf-surface px-4 py-4 text-[14px] leading-relaxed"
+                  className="glass-card px-4 py-4 text-[14px] leading-relaxed"
                 >
                   <p className="text-[16px] font-bold tracking-tight text-omf-ink">У тебя есть незавершённый релиз</p>
                   <p className="mt-1 text-omf-graphite">
@@ -561,7 +561,7 @@ function CreateMetadataPageInner() {
               </h2>
 
               <div className="min-w-0">
-                <div className="grid grid-cols-3 gap-1 rounded-[13px] bg-omf-surface p-1" role="group" aria-label="Тип релиза">
+                <div className="glass grid grid-cols-3 gap-1 rounded-full p-1" role="group" aria-label="Тип релиза">
                   {RELEASE_TYPE_SEGMENTS.map(({ value: rt, label }) => {
                     const active = values.releaseType === rt;
                     return (
@@ -578,8 +578,8 @@ function CreateMetadataPageInner() {
                         }}
                         whileTap={{ scale: 0.96 }}
                         aria-pressed={active}
-                        className={`omf-focus min-h-[40px] rounded-[10px] text-[14px] transition-colors duration-150 ${
-                          active ? "bg-omf-ink font-semibold text-omf-bg" : "text-omf-graphite hover:text-omf-ink"
+                        className={`omf-focus min-h-[40px] rounded-full text-[14px] transition-colors duration-150 ${
+                          active ? "bg-[var(--omf-accent-soft)] font-semibold text-omf-ink shadow-[var(--omf-shadow-soft)]" : "text-omf-graphite hover:text-omf-ink"
                         }`}
                       >
                         {label}
