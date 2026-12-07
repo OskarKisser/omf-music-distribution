@@ -45,3 +45,9 @@ export function prefetchReleaseDetails(id: string): void {
 export function forgetReleaseDetails(id: string): void {
   settled.delete(id);
 }
+
+/** При выходе: следующий пользователь в этой вкладке не должен увидеть чужие карточки. */
+export function clearReleaseDetailsCache(): void {
+  settled.clear();
+  inflight.clear();
+}
