@@ -219,7 +219,7 @@ export function AdminPlatformIssuePanel({ release, title, placement, onChange }:
 
   if (!issue) {
     return (
-      <section className="mt-2 border-t border-omf-line pt-4" aria-label="Площадка сняла релиз">
+      <section className="glass-card mt-3 px-4 py-4" aria-label="Площадка сняла релиз">
         <button
           type="button"
           onClick={openSheet}
@@ -238,7 +238,7 @@ export function AdminPlatformIssuePanel({ release, title, placement, onChange }:
 
   return (
     <section
-      className="mt-6 rounded-2xl bg-[rgba(245,217,10,0.09)] p-4"
+      className="mt-6 rounded-[22px] bg-[rgba(245,217,10,0.09)] p-4"
       aria-label="Площадка сняла релиз"
     >
       <p className="text-[15px] font-semibold text-omf-yellow">{formatPlatforms(issue.platforms)} сняли релиз</p>

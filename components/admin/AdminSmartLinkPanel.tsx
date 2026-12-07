@@ -37,7 +37,7 @@ export function AdminSmartLinkPanel({
   };
 
   return (
-    <section className="border-b border-omf-line py-3" aria-labelledby="admin-smart-link">
+    <section className="border-b border-[var(--omf-line)] py-3" aria-labelledby="admin-smart-link">
       <div className="flex items-center gap-3">
         <h2 id="admin-smart-link" className="w-[72px] shrink-0 text-[14px] text-omf-graphite">
           Ссылка

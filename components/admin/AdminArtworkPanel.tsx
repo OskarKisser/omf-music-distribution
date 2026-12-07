@@ -69,7 +69,7 @@ export function AdminArtworkPanel({
   };
 
   return (
-    <section className="border-b border-omf-line py-3" aria-labelledby="admin-artwork">
+    <section className="border-b border-[var(--omf-line)] py-3" aria-labelledby="admin-artwork">
       <div className="flex items-center gap-3">
         <h2 id="admin-artwork" className="w-[72px] shrink-0 text-[14px] text-omf-graphite">
           Обложка

@@ -63,7 +63,7 @@ export function AdminReleaseDatePanel({
   };
 
   return (
-    <section className="border-b border-omf-line py-3" aria-labelledby="admin-release-date">
+    <section className="border-b border-[var(--omf-line)] py-3" aria-labelledby="admin-release-date">
       <div className="flex items-center gap-3">
         <h2 id="admin-release-date" className="w-[72px] shrink-0 text-[14px] text-omf-graphite">
           Выход

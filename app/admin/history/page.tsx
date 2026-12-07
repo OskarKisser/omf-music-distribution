@@ -1,5 +1,6 @@
 "use client";
 
+import { AdminEmpty } from "@/components/admin/AdminEmpty";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import useSWR from "swr";
@@ -194,16 +195,11 @@ export default function AdminModerationHistoryPage() {
       ) : null}
 
       {!showSkeleton && !errorMessage && allRows.length === 0 && (
-        <div className="border-t border-omf-line pt-6">
-          <p className="text-[18px] font-bold tracking-tight">История пока пуста</p>
-          <p className="mt-1.5 text-[14px] text-omf-graphite">
-            Здесь появятся релизы, по которым вы приняли решение.
-          </p>
-        </div>
+        <AdminEmpty title="История пока пуста" text="Здесь появятся релизы, по которым вы приняли решение." />
       )}
 
       {!showSkeleton && allRows.length > 0 && rows.length === 0 && (
-        <p className="border-t border-omf-line pt-6 text-[14px] text-omf-graphite">
+        <p className="glass-card px-4 py-3.5 text-[14px] text-omf-graphite">
           Ничего не нашлось. Попробуй другой фильтр или запрос.
         </p>
       )}

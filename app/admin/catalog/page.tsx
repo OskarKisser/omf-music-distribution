@@ -1,5 +1,6 @@
 "use client";
 
+import { AdminEmpty } from "@/components/admin/AdminEmpty";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -178,14 +179,11 @@ export default function AdminCatalogPage() {
       ) : null}
 
       {!showSkeleton && !errorMessage && data && releases.length === 0 && (
-        <div className="border-t border-omf-line pt-6">
-          <p className="text-[18px] font-bold tracking-tight">Пока пусто</p>
-          <p className="mt-1.5 text-[14px] text-omf-graphite">Здесь появятся треки, когда примешь первый релиз.</p>
-        </div>
+        <AdminEmpty title="Пока пусто" text="Здесь появятся треки, когда примешь первый релиз." />
       )}
 
       {releases.length > 0 && listLength === 0 && (
-        <p className="border-t border-omf-line pt-6 text-[14px] text-omf-graphite">Ничего не нашлось. Поменяй запрос.</p>
+        <p className="glass-card px-4 py-3.5 text-[14px] text-omf-graphite">Ничего не нашлось. Поменяй запрос.</p>
       )}
 
       {tab === "tracks" && tracks.length > 0 ? (

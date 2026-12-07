@@ -1,5 +1,6 @@
 "use client";
 
+import { AdminEmpty } from "@/components/admin/AdminEmpty";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -154,13 +155,10 @@ export default function AdminPitchingPage() {
       ) : null}
 
       {!showSkeleton && !errorMessage && data && totalCount === 0 ? (
-        <div className="border-t border-omf-line pt-6">
-          <p className="text-[18px] font-bold tracking-tight">Пока никто не заполнил</p>
-          <p className="mt-1.5 text-[14px] text-omf-graphite">
-            Артист может заполнить питчинг, когда получит ссылку на релиз. Бот пришлёт уведомление, как только это
-            случится.
-          </p>
-        </div>
+        <AdminEmpty
+          title="Пока никто не заполнил"
+          text="Артист может заполнить питчинг, когда получит ссылку на релиз. Бот пришлёт уведомление, как только это случится."
+        />
       ) : null}
 
       {totalCount > 0 && upcoming.length + released.length === 0 ? (
