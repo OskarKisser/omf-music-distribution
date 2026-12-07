@@ -188,7 +188,7 @@ export default function AdminModerationHistoryPage() {
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Артист, название, ID или ссылка"
             aria-label="Поиск по истории"
-            className="omf-focus mb-4 h-11 w-full rounded-[12px] bg-omf-surface px-3.5 text-[16px] text-omf-ink placeholder:text-omf-faint focus:outline-none focus:ring-1 focus:ring-omf-ultra"
+            className="omf-focus mb-4 h-11 w-full glass rounded-[12px] px-3.5 text-[16px] text-omf-ink placeholder:text-omf-faint focus:outline-none focus:ring-1 focus:ring-omf-ultra"
           />
         </>
       ) : null}

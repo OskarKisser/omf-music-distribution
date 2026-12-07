@@ -12,6 +12,7 @@ import { AdminTabs, type AdminTab } from "@/components/admin/AdminTabs";
 import { fetchAdminAwaitingLink } from "@/features/admin/awaiting-link";
 import { AdminRejectModal } from "@/components/AdminRejectModal";
 import { AdminReleaseCard } from "@/components/AdminReleaseCard";
+import { Inbox } from "lucide-react";
 import { AdminStatsPanel } from "@/components/admin/AdminStatsPanel";
 import { AdminStuckList } from "@/components/admin/AdminStuckList";
 import { PullRefreshBrand } from "@/components/PullRefreshBrand";
@@ -393,9 +394,7 @@ function AdminPageInner() {
                 </>
               ) : null}
             </>
-          ) : (
-            "Очередь пуста"
-          )}
+          ) : null}
         </p>
       </header>
       <AdminTabs active={view} counts={{ queue: moderationQueue.length, links: awaitingLink?.length }} />
@@ -446,7 +445,7 @@ function AdminPageInner() {
                 placeholder="Поиск"
                 aria-label="Поиск по очереди"
                 className={cn(
-                  "omf-focus h-11 w-full rounded-[12px] bg-omf-surface pl-3.5 text-[16px] text-omf-ink placeholder:text-omf-faint focus:outline-none focus:ring-1 focus:ring-omf-ultra",
+                  "omf-focus h-11 w-full glass rounded-[12px] pl-3.5 text-[16px] text-omf-ink placeholder:text-omf-faint focus:outline-none focus:ring-1 focus:ring-omf-ultra",
                   filterCounts.with_errors > 0 ? "pr-[124px]" : "pr-3.5"
                 )}
               />
@@ -504,8 +503,12 @@ function AdminPageInner() {
       )}
 
       {!showQueueSkeleton && !errorMessage && moderationQueueFiltered.length === 0 && (
-        <div className="border-t border-omf-line pt-6">
-          <p className="text-[18px] font-bold tracking-tight">
+        <div className="glass-card flex items-start gap-3.5 px-4 py-4">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--omf-accent-soft)]">
+            <Inbox className="h-5 w-5 text-omf-ultra-text" aria-hidden />
+          </span>
+          <div className="min-w-0">
+          <p className="text-[17px] font-bold tracking-tight">
             {moderationQueue.length === 0 ? "Очередь пуста" : "Ничего не найдено"}
           </p>
           <p className="mt-1.5 text-[14px] text-omf-graphite">
@@ -513,6 +516,7 @@ function AdminPageInner() {
               ? "Новые релизы появятся здесь, когда артисты отправят их на проверку."
               : "Попробуй другой фильтр или поменяй запрос."}
           </p>
+          </div>
         </div>
       )}
 

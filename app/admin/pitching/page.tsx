@@ -149,7 +149,7 @@ export default function AdminPitchingPage() {
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Релиз или артист"
           aria-label="Поиск по питчингу"
-          className="omf-focus mb-2 h-11 w-full rounded-[12px] bg-omf-surface px-3.5 text-[16px] text-omf-ink placeholder:text-omf-faint focus:outline-none focus:ring-1 focus:ring-omf-ultra"
+          className="omf-focus mb-2 h-11 w-full glass rounded-[12px] px-3.5 text-[16px] text-omf-ink placeholder:text-omf-faint focus:outline-none focus:ring-1 focus:ring-omf-ultra"
         />
       ) : null}
 

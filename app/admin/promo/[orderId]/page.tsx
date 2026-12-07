@@ -80,7 +80,7 @@ function ResultSlot({
     }
   }
   return (
-    <div className="flex min-h-[52px] items-center gap-2 rounded-control border border-omf-line px-3 text-[14px]">
+    <div className="flex min-h-[52px] items-center gap-2 glass rounded-control px-3 text-[14px]">
       {result ? (
         <Check className="h-4 w-4 shrink-0 text-omf-green" aria-hidden />
       ) : (
@@ -262,7 +262,7 @@ export default function AdminPromoOrderPage() {
             ) : null}
             <div className="flex min-w-0 flex-col gap-3">
               {o.track_url ? <audio src={o.track_url} controls preload="none" className="w-full" /> : null}
-              <dl className="divide-y divide-omf-line rounded-control border border-omf-line bg-omf-surface text-[14px]">
+              <dl className="divide-y divide-omf-line glass rounded-control text-[14px]">
                 {(
                   [
                     ["Стиль", o.style ? STYLE_INFO[o.style].title : "—"],
@@ -289,7 +289,7 @@ export default function AdminPromoOrderPage() {
 
           <section className="mt-5 flex flex-col gap-2">
             <h2 className="text-[15px] font-semibold">Клиент</h2>
-            <div className="flex items-center justify-between gap-3 rounded-control border border-omf-line bg-omf-surface px-4 py-3 text-[14px]">
+            <div className="flex items-center justify-between gap-3 glass rounded-control px-4 py-3 text-[14px]">
               <span className="min-w-0 truncate">
                 {o.telegram_username ? `@${o.telegram_username}` : o.telegram_id ? `Telegram id ${o.telegram_id}` : "Веб-аккаунт без Telegram"}
               </span>
@@ -323,7 +323,7 @@ export default function AdminPromoOrderPage() {
                   type="button"
                   disabled={!url}
                   onClick={() => url && openFileDownload(url)}
-                  className="omf-focus flex min-h-[52px] items-center gap-2 rounded-control border border-omf-line px-3 text-left text-[14px] disabled:opacity-40"
+                  className="omf-focus flex min-h-[52px] items-center gap-2 glass rounded-control px-3 text-left text-[14px] disabled:opacity-40"
                 >
                   <Download className="h-4 w-4 shrink-0 text-omf-graphite" aria-hidden />
                   <span className="min-w-0">
@@ -333,7 +333,7 @@ export default function AdminPromoOrderPage() {
                 </button>
               ))}
             </div>
-            <details className="group rounded-control border border-omf-line">
+            <details className="group glass rounded-control">
               <summary className="omf-focus flex cursor-pointer list-none items-center justify-between px-4 py-3 text-[14px] text-omf-graphite [&::-webkit-details-marker]:hidden">
                 order.json
                 <span className="transition-transform group-open:rotate-90" aria-hidden>

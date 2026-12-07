@@ -121,7 +121,7 @@ export default function AdminCatalogPage() {
               ["за месяц", summary.tracksThisMonth]
             ] as const
           ).map(([label, value]) => (
-            <div key={label} className="rounded-[14px] bg-omf-surface px-2.5 py-2.5">
+            <div key={label} className="glass rounded-[14px] px-2.5 py-2.5">
               <dd className="text-[20px] font-bold leading-none tracking-[-0.02em] tabular-nums">{value}</dd>
               <dt className="mt-1 text-[11px] leading-tight text-omf-graphite">{label}</dt>
             </div>
@@ -172,7 +172,7 @@ export default function AdminCatalogPage() {
             onChange={(e) => setQuery(e.target.value)}
             placeholder={tab === "tracks" ? "Трек, релиз или артист" : "Артист"}
             aria-label="Поиск по каталогу"
-            className="omf-focus mb-2 h-11 w-full rounded-[12px] bg-omf-surface px-3.5 text-[16px] text-omf-ink placeholder:text-omf-faint focus:outline-none focus:ring-1 focus:ring-omf-ultra"
+            className="omf-focus mb-2 h-11 w-full glass rounded-[12px] px-3.5 text-[16px] text-omf-ink placeholder:text-omf-faint focus:outline-none focus:ring-1 focus:ring-omf-ultra"
           />
         </>
       ) : null}

@@ -79,7 +79,7 @@ export function AdminRejectModal({ open, busy, count = 1, onClose, onSubmit }: P
             animate={{ y: 0 }}
             exit={{ y: "100%" }}
             transition={SPRING_UI}
-            className="relative z-10 mx-auto flex max-h-[92dvh] w-full max-w-md flex-col rounded-t-[24px] border border-b-0 border-omf-line bg-omf-surface sm:mb-6 sm:rounded-[24px] sm:border-b"
+            className="relative z-10 mx-auto flex max-h-[92dvh] w-full max-w-md flex-col omf-sheet rounded-t-[24px] border-b-0 sm:mb-6 sm:rounded-[24px] sm:border-b"
           >
             <div className="overflow-y-auto px-5 pt-5">
               <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-omf-line-strong sm:hidden" aria-hidden />
@@ -147,7 +147,7 @@ export function AdminRejectModal({ open, busy, count = 1, onClose, onSubmit }: P
                   rows={2}
                   disabled={busy}
                   placeholder="Что именно исправить"
-                  className="omf-focus mt-2 w-full rounded-control border border-omf-line bg-omf-surface-2 px-3 py-2.5 text-[16px] text-omf-ink outline-none placeholder:text-omf-faint focus:border-omf-ultra"
+                  className="omf-focus mt-2 w-full glass rounded-control px-3 py-2.5 text-[16px] text-omf-ink outline-none placeholder:text-omf-faint focus:border-omf-ultra"
                 />
                 {custom.trim().length > 0 && custom.trim().length < REJECTION_CUSTOM_MIN ? (
                   <p className="mt-1 text-[13px] text-omf-faint">Напиши чуть подробнее.</p>
@@ -155,7 +155,7 @@ export function AdminRejectModal({ open, busy, count = 1, onClose, onSubmit }: P
               </div>
 
               {rejection ? (
-                <div className="mt-3 rounded-control bg-omf-surface-2 p-3">
+                <div className="glass mt-3 rounded-control p-3">
                   <p className="text-[12px] text-omf-graphite">Артист увидит</p>
                   <p className="mt-1 whitespace-pre-wrap break-words text-[14px] leading-snug text-omf-ink">
                     {rejection.comment}
