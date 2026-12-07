@@ -21,6 +21,7 @@ import { getReleaseDisplayTitle } from "@/repositories/releases.repo";
 import { useReleases, type ReleaseListRow } from "@/lib/hooks/useReleases";
 import { isUnseenDecision, markStatusSeen, readSeenStatuses } from "@/lib/seen-release-status";
 import { hapticMap } from "@/lib/haptic-map";
+import { prefetchReleaseDetails } from "@/lib/release-details-cache";
 import { toast } from "sonner";
 import { AuthGuard } from "@/components/AuthGuard";
 import { useIsTelegramMiniApp } from "@/lib/hooks/useIsTelegramMiniApp";
@@ -374,6 +375,8 @@ function LibraryPageInner() {
       return;
     }
     hapticMap.impactLight();
+    // Данные карточки грузим параллельно с переходом, а не после него.
+    prefetchReleaseDetails(release.id);
     router.push(`/release/${release.id}`);
   };
 

@@ -5,7 +5,7 @@ import { useLayoutEffect, useMemo } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { getCreateStepIndexFromPath } from "@/lib/create-steps";
 
-const OFFSET = 44;
+const OFFSET = 20;
 
 /** Сохраняем путь между монтированиями разных страниц `/create/*` (у каждой страницы свой инстанс Shell). */
 let modulePrevCreatePath: string | null = null;
@@ -51,7 +51,8 @@ export function CreateStepTransition({ children }: { children: React.ReactNode }
         transition={
           prefersReducedMotion
             ? { duration: 0.15 }
-            : { type: "spring", damping: 26, stiffness: 220 }
+            : // Короткий tween вместо пружины: при mode="wait" пружина растягивала смену шага почти до секунды.
+              { duration: 0.16, ease: [0.22, 1, 0.36, 1] }
         }
         style={{ willChange: "transform, opacity" }}
       >

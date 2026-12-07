@@ -52,7 +52,7 @@
     --omf-accent-soft: color-mix(in srgb, #5b67f0 16%, transparent);
 
     /* Стекло: полупрозрачная поверхность + blur. Рамка — едва заметный блик сверху. */
-    --omf-glass-bg: rgba(28, 31, 41, 0.62);
+    --omf-glass-bg: rgba(28, 31, 41, 0.7);
     --omf-glass-bg-strong: rgba(24, 27, 36, 0.82);
     --omf-glass-edge: rgba(255, 255, 255, 0.07);
     --omf-glass-blur: 20px;
@@ -322,8 +322,9 @@ button {
   border: 1px solid var(--omf-glass-edge);
   background: var(--omf-glass-bg);
   box-shadow: var(--omf-shadow-soft);
-  -webkit-backdrop-filter: blur(var(--omf-glass-blur)) saturate(140%);
-  backdrop-filter: blur(var(--omf-glass-blur)) saturate(140%);
+  /* Без backdrop-filter: карточки в потоке лежат на ровном фоне, а размытие под каждой карточкой
+     заметно тормозит прокрутку и переходы на Android-WebView. Стекло с размытием — только у
+     плавающих слоёв (таб-бар, шторка, тосты). */
 }
 
 /*
@@ -449,8 +450,6 @@ body::before {
     border: 1px solid var(--omf-glass-edge);
     border-radius: var(--omf-card-radius);
     box-shadow: var(--omf-shadow-soft);
-    -webkit-backdrop-filter: blur(var(--omf-glass-blur)) saturate(140%);
-    backdrop-filter: blur(var(--omf-glass-blur)) saturate(140%);
     position: relative;
   }
 
@@ -842,8 +841,6 @@ body::before {
     border-radius: var(--omf-control-radius);
     border: 1px solid var(--omf-glass-edge);
     background: var(--omf-glass-bg);
-    -webkit-backdrop-filter: blur(12px);
-    backdrop-filter: blur(12px);
     color: var(--omf-ink);
     font-weight: 500;
     font-size: 15px;
@@ -918,7 +915,7 @@ body::before {
 @keyframes omf-page-enter {
   from {
     opacity: 0;
-    transform: translate3d(0, 14px, 0) scale(0.985);
+    transform: translate3d(0, 8px, 0) scale(0.995);
   }
   60% {
     opacity: 1;
@@ -929,7 +926,7 @@ body::before {
   }
 }
 .omf-page-enter {
-  animation: omf-page-enter 360ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation: omf-page-enter 220ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
   transform-origin: 50% 0;
 }
 @media (prefers-reduced-motion: reduce) {

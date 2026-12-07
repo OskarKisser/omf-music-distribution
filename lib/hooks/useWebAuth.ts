@@ -5,6 +5,7 @@ import { useRouter, usePathname } from "next/navigation";
 import { createSupabaseBrowser } from "@/lib/supabase";
 import { appendCurrentTelegramHash } from "@/lib/telegram";
 import { forgetWebAdmin } from "@/lib/admin";
+import { forgetReleasesIdentity } from "@/lib/hooks/useReleases";
 import type { User } from "@supabase/supabase-js";
 
 /**
@@ -18,6 +19,7 @@ let knownUser: User | null | undefined = null;
 export function forgetWebUser() {
   knownUser = null;
   forgetWebAdmin();
+  forgetReleasesIdentity();
 }
 
 /**

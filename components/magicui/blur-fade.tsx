@@ -35,13 +35,13 @@ export function BlurFade({
   children,
   className,
   variant,
-  duration = 0.4,
+  duration = 0.24,
   delay = 0,
   offset = 6,
   direction = "down",
   inView = false,
   inViewMargin = "-50px",
-  blur = "6px",
+  blur = "4px",
   ...props
 }: BlurFadeProps) {
   const ref = useRef(null)
@@ -79,7 +79,8 @@ export function BlurFade({
         exit="hidden"
         variants={combinedVariants}
         transition={{
-          delay: 0.04 + delay,
+          // Задержки каскада сжаты вдвое: экран должен собираться быстрее, чем его успевают ждать.
+          delay: 0.02 + delay * 0.5,
           duration,
           ease: "easeOut",
           ...(shouldTransitionFilter ? { filter: { duration } } : {}),

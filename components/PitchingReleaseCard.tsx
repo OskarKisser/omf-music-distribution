@@ -173,7 +173,7 @@ function PressKitForm({
           rows={5}
           placeholder="Например: «Летний поп-трек про первую поездку к морю…»"
           className={cn(
-            "omf-focus mt-1.5 w-full resize-none rounded-control border bg-[var(--omf-glass-bg)] px-4 py-3 text-[16px] leading-relaxed text-omf-ink outline-none backdrop-blur-md placeholder:text-omf-faint focus:border-omf-ultra",
+            "omf-focus mt-1.5 w-full resize-none rounded-control border bg-[var(--omf-glass-bg)] px-4 py-3 text-[16px] leading-relaxed text-omf-ink outline-none placeholder:text-omf-faint focus:border-omf-ultra",
             tooLong ? "border-omf-red" : "border-[var(--omf-glass-edge)]"
           )}
           aria-describedby={`${textId}-count`}

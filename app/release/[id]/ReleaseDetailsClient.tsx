@@ -26,8 +26,11 @@ import { USER_REQUEST_TIMEOUT_MESSAGE } from "@/lib/errors";
 import { supabase } from "@/lib/supabase";
 import { getTelegramUserId, initTelegramWebApp } from "@/lib/telegram";
 import { getReleaseDisplayTitle } from "@/repositories/releases/types";
-import { getReleaseWithTracks } from "@/repositories/releases/queries";
-import { ReleaseApiError } from "@/lib/api/release-client";
+import {
+  getCachedReleaseDetails,
+  loadReleaseDetails,
+  type ReleaseDetailsData
+} from "@/lib/release-details-cache";
 import { RejectionNotice } from "@/components/RejectionNotice";
 import { describeRejection } from "@/lib/rejection-reasons";
 import { reopenRejectedRelease, resumeDraftFromRelease } from "@/features/release/createRelease/actions";
@@ -169,14 +172,31 @@ async function copySmartLink(link: string): Promise<boolean> {
 
 const RELEASE_DETAILS_TIMEOUT_MS = 12000;
 
+function toDetailsRow(data: NonNullable<ReleaseDetailsData>): ReleaseDetailsRow {
+  const tracks: ReleaseDetailsTrackRow[] = data.tracks.map((row) => ({
+    title: typeof row.title === "string" ? row.title : "",
+    explicit: Boolean(row.explicit),
+    duration: row.duration ?? null,
+    index: row.index ?? 0
+  }));
+  return {
+    ...(data.record as unknown as Omit<ReleaseDetailsRow, "tracks">),
+    tracks
+  };
+}
+
 export default function ReleaseDetailsClient() {
   const params = useParams<{ id: string }>();
   const router = useRouter();
   const [userId, setUserId] = useState<number | null>(null);
   const [webUserId, setWebUserId] = useState<string | null>(null);
   const [identityResolved, setIdentityResolved] = useState(false);
-  const [release, setRelease] = useState<ReleaseDetailsRow | null>(null);
-  const [loading, setLoading] = useState(true);
+  /** Уже открывали в этом сеансе — показываем сразу, свежие данные придут фоном. */
+  const [release, setRelease] = useState<ReleaseDetailsRow | null>(() => {
+    const cached = params.id ? getCachedReleaseDetails(params.id) : undefined;
+    return cached ? toDetailsRow(cached) : null;
+  });
+  const [loading, setLoading] = useState(() => !(params.id && getCachedReleaseDetails(params.id)));
   const [error, setError] = useState<string | null>(null);
   const [fixing, setFixing] = useState(false);
   const [dataOpen, setDataOpen] = useState(false);
@@ -210,16 +230,14 @@ export default function ReleaseDetailsClient() {
     let cancelled = false;
     let timeoutId: number | null = null;
     const load = async () => {
-      setLoading(true);
+      const hasCached = getCachedReleaseDetails(params.id) != null;
+      if (!hasCached) setLoading(true);
       setError(null);
       const startedAt = Date.now();
       debugInit("release/details", "load start", { releaseId: params.id, userId, webUserId });
       try {
         // Через API владельца: RLS по anon-ключу больше не отдаёт релизы по x-telegram-user-id.
-        const queryPromise = getReleaseWithTracks(params.id).catch((e: unknown) => {
-          if (e instanceof ReleaseApiError && (e.status === 404 || e.status === 403)) return null;
-          throw e;
-        });
+        const queryPromise = loadReleaseDetails(params.id);
         queryPromise.catch(() => {});
         const timeoutPromise = new Promise<Awaited<typeof queryPromise>>((_, reject) => {
           timeoutId = window.setTimeout(() => {
@@ -234,20 +252,7 @@ export default function ReleaseDetailsClient() {
         }
 
         if (!cancelled) {
-          if (!data) {
-            setRelease(null);
-          } else {
-            const tracks: ReleaseDetailsTrackRow[] = data.tracks.map((row) => ({
-              title: typeof row.title === "string" ? row.title : "",
-              explicit: Boolean(row.explicit),
-              duration: row.duration ?? null,
-              index: row.index ?? 0
-            }));
-            setRelease({
-              ...(data.record as unknown as Omit<ReleaseDetailsRow, "tracks">),
-              tracks
-            });
-          }
+          setRelease(data ? toDetailsRow(data) : null);
         }
         debugInit("release/details", "load success", {
           releaseId: params.id,
@@ -260,7 +265,8 @@ export default function ReleaseDetailsClient() {
           timeoutId = null;
         }
         console.error("[release/details] load failed", e);
-        if (!cancelled) {
+        // Фоновое обновление упало — оставляем показанную копию, ошибку показываем только без данных.
+        if (!cancelled && !hasCached) {
           setError(e instanceof Error ? e.message : "Не удалось загрузить релиз.");
         }
       } finally {
@@ -330,7 +336,7 @@ export default function ReleaseDetailsClient() {
     if (st === "ready" || st === "failed") markStatusSeen(release.id, st);
   }, [release]);
 
-  if (!identityResolved || loading) {
+  if (!release && (!identityResolved || loading)) {
     return shell(
       <div aria-busy="true">
         {backButton}
@@ -349,7 +355,7 @@ export default function ReleaseDetailsClient() {
     );
   }
 
-  if (userId == null && webUserId == null && process.env.NODE_ENV === "production") {
+  if (identityResolved && userId == null && webUserId == null && process.env.NODE_ENV === "production") {
     return shell(
       <>
         <h1 className="text-[24px] font-extrabold tracking-[-0.03em]">Нужен вход</h1>

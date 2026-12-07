@@ -3,6 +3,7 @@
 import { Suspense, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { prefetchReleaseDetails } from "@/lib/release-details-cache";
 import { SmartLinkHero } from "@/components/links/SmartLinkHero";
 import { ReleaseSleeve } from "@/components/ReleaseSleeve";
 import { normalizeReleaseStatus } from "@/lib/release-status";
@@ -240,6 +241,7 @@ function MultiLinksPageInner() {
                 <li key={r.id}>
                   <Link
                     href={`/release/${r.id}`}
+                    onClick={() => prefetchReleaseDetails(r.id)}
                     className="omf-focus omf-card grid grid-cols-[48px_1fr] items-center gap-3.5 p-3 transition-transform active:scale-[0.98]"
                   >
                     <span className="block w-12">
