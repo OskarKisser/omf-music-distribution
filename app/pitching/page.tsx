@@ -8,6 +8,8 @@ import { PitchingReleaseCard } from "@/components/PitchingReleaseCard";
 import { PullRefreshBrand } from "@/components/PullRefreshBrand";
 import { ScreenHeader } from "@/components/ScreenHeader";
 import { LibraryReleaseSkeletonGrid } from "@/components/ui/LibrarySkeleton";
+import { ErrorState } from "@/components/ui/ErrorState";
+import { PitchBeams } from "@/components/ui/PlatformVisuals";
 import { EmptyShelf } from "@/components/ui/EmptyShelf";
 import { fetchPressKits } from "@/features/pitching/api";
 import { useReleases } from "@/lib/hooks/useReleases";
@@ -16,7 +18,7 @@ import { SWR_LIST_OPTIONS } from "@/lib/swr-config";
 import { getReleaseDisplayTitle } from "@/repositories/releases.repo";
 
 function PitchingPageInner() {
-  const { authReady, userId, releases, isBootstrapping, error } = useReleases();
+  const { authReady, userId, releases, isBootstrapping, error, mutate: reloadReleases } = useReleases();
 
   const open = useMemo(
     () =>
@@ -56,19 +58,25 @@ function PitchingPageInner() {
       />
 
       {loadError ? (
-        <p className="mb-4 text-[14px] text-omf-red">
-          {loadError instanceof Error ? loadError.message : "Не удалось загрузить релизы."}
-        </p>
+        <ErrorState
+          className="mb-4"
+          title="Не удалось загрузить релизы"
+          text={loadError instanceof Error ? loadError.message : null}
+          onRetry={() => {
+            void reloadReleases(undefined, { revalidate: true });
+            void mutate();
+          }}
+        />
       ) : null}
 
       {showSkeleton ? (
         <LibraryReleaseSkeletonGrid count={3} variant="rows" />
       ) : open.length === 0 ? (
         <EmptyShelf
-          sticker="питчинг"
+          visual={<PitchBeams />}
           title="Пока нечего питчить"
           text="Релиз появится здесь, когда модератор его выпустит и пришлёт ссылку BandLink."
-          steps={["Дождись выхода релиза и ссылки", "Заполни пресс-релиз: пара предложений и фото", "Мы покажем трек редакторам площадок"]}
+          steps={["Дождись выхода релиза и ссылки", "Заполни пресс-релиз", "Мы покажем трек редакторам площадок"]}
           action={
             <Link href="/library" className="omf-btn-secondary w-full">
               К моим релизам
@@ -76,7 +84,7 @@ function PitchingPageInner() {
           }
         />
       ) : (
-        <div className="flex flex-col gap-2">
+        <div className="flex flex-col gap-2.5">
           {open.map((r) => (
             <PitchingReleaseCard
               key={r.id}
