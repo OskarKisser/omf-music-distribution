@@ -40,7 +40,6 @@ export default function RequirementsPage() {
             <MessageCircle className="h-[18px] w-[18px] text-omf-ultra-text" aria-hidden />
           </span>
           <span className="text-[15px] font-medium text-omf-ink">Написать нам</span>
-          <span className="ml-auto truncate text-[12.5px] text-omf-graphite">ошибка, идея или вопрос</span>
         </button>
         <Suspense fallback={<LibraryWebAside />}>
           <FaqWithTopic />

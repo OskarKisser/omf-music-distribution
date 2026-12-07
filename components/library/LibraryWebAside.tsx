@@ -38,7 +38,7 @@ export function LibraryWebAside({ openTopic }: { openTopic?: FaqTopicKey | null 
         type="search"
         value={query}
         onChange={(event) => setQuery(event.target.value)}
-        placeholder="Найти: аудио, обложка, модерация"
+        placeholder="Поиск: аудио, обложка…"
         aria-label="Поиск по вопросам"
         className="omf-focus min-h-[48px] w-full glass rounded-full border border-transparent px-4 py-3 text-[16px] text-omf-ink outline-none placeholder:text-omf-faint focus:border-omf-ultra"
       />
