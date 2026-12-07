@@ -105,6 +105,14 @@ function LibraryPageInner() {
   } | null>(null);
   const selectedView = parseLibraryView(searchParams.get("view"));
 
+  /**
+   * Маршрут карточки релиза динамический: без предзагрузки нажатие ждёт ответа сервера, прежде чем
+   * показать каркас. Предзагружаем оболочку (loading) для первых карточек — дёшево, данных не тянет.
+   */
+  useEffect(() => {
+    for (const r of releases.slice(0, 12)) router.prefetch(`/release/${r.id}`);
+  }, [releases, router]);
+
   useEffect(() => {
     if (searchParams.get("fromCreate") !== "1") return;
     void mutate(undefined, { revalidate: true });
