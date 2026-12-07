@@ -11,6 +11,8 @@ import { ReferralWelcome, useReferralDiscountPending } from "@/components/Referr
 import { FirstReleaseEmpty, type FirstReleaseFormat } from "@/components/library/FirstReleaseEmpty";
 import { LibraryReleaseSkeletonGrid, LibraryStatsSkeletonRow, Skeleton } from "@/components/ui/LibrarySkeleton";
 import { LibraryStats } from "@/components/library/LibraryStats";
+import { AccentButton } from "@/components/ui/AccentButton";
+import { ErrorState } from "@/components/ui/ErrorState";
 import { BottomSheet } from "@/components/ui/BottomSheet";
 import { reopenRejectedRelease, resumeDraftFromRelease } from "@/features/release/createRelease/actions";
 import { prepareNewReleaseDraft, useCreateReleaseDraftStore } from "@/features/release/createRelease/store";
@@ -456,15 +458,10 @@ function LibraryPageInner() {
                 ) : null}
               </span>
             </Link>
-            <button
-              type="button"
-              onClick={() => handleCreate()}
-              className="omf-focus flex h-10 shrink-0 items-center gap-1.5 rounded-full px-4 text-[15px] font-semibold text-white shadow-[var(--omf-accent-glow)] transition-transform active:scale-95"
-              style={{ background: "var(--omf-accent-gradient)" }}
-            >
+            <AccentButton size="pill" type="button" onClick={() => handleCreate()} className="shrink-0 gap-1.5">
               <Plus className="h-4 w-4" strokeWidth={2.4} aria-hidden />
               Новый релиз
-            </button>
+            </AccentButton>
           </div>
           <h1 className="mt-6 text-[32px] font-bold leading-none tracking-[-0.045em] text-omf-ink">{heroTitle}</h1>
           {firstReturned && selectedView === "all" ? (
@@ -491,7 +488,11 @@ function LibraryPageInner() {
                   {firstReturnedReason || "Посмотри замечания модератора"}
                 </span>
               </span>
-              <span className="flex shrink-0 items-center text-[14px] font-semibold text-omf-ink">
+              {/* Magic UI PulsatingButton (пульс без вложенной кнопки: вся строка уже кнопка). */}
+              <span
+                className="flex shrink-0 animate-magic-pulse items-center gap-0.5 rounded-full bg-[var(--omf-red)] py-1.5 pl-3 pr-2 text-[13px] font-semibold text-white"
+                style={{ ["--pulse-color" as string]: "rgba(239,82,87,0.35)", ["--duration" as string]: "2.2s", ["--distance" as string]: "6px" }}
+              >
                 Исправить
                 <ChevronRight className="h-4 w-4" aria-hidden />
               </span>
@@ -518,19 +519,12 @@ function LibraryPageInner() {
             <LibraryReleaseSkeletonGrid count={5} variant="rows" />
           </div>
         ) : !showListSkeleton && error != null ? (
-          <div className="glass-card p-5">
-            <p className="text-[18px] font-bold tracking-tight">Не удалось загрузить релизы</p>
-            <p className="mt-1.5 text-[14px] text-omf-graphite">
-              Проверь интернет и попробуй ещё раз. Если не поможет, перезапусти приложение.
-            </p>
-            <button
-              type="button"
-              className="omf-btn-primary mt-5"
-              onClick={() => void mutate(undefined, { revalidate: true })}
-            >
-              Загрузить снова
-            </button>
-          </div>
+          <ErrorState
+            title="Не удалось загрузить релизы"
+            text="Проверь интернет и попробуй ещё раз. Если не поможет, перезапусти приложение."
+            retryLabel="Загрузить снова"
+            onRetry={() => void mutate(undefined, { revalidate: true })}
+          />
         ) : showEmptyState && isEmpty ? (
           <FirstReleaseEmpty
             artistName={heroArtistName}

@@ -100,7 +100,7 @@ const BottomNavInner = memo(function BottomNavInner() {
                       {isActive ? (
                         <motion.span
                           layoutId="activeTabGlow"
-                          className="absolute -inset-1 rounded-full opacity-60 blur-md"
+                          className="absolute -inset-1 rounded-full opacity-35 blur-md"
                           style={{ background: "var(--omf-accent-gradient)" }}
                           transition={{ type: "spring", stiffness: 500, damping: 40 }}
                           aria-hidden
