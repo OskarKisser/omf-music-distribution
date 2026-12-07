@@ -41,7 +41,7 @@ export function PitchingReleaseCard({ releaseId, title, artist, coverUrl, kit, o
           onToggle();
         }}
         aria-haspopup="dialog"
-        className="omf-focus grid w-full grid-cols-[56px_1fr_18px] items-center gap-3.5 rounded-[18px] bg-omf-surface p-2.5 text-left transition-transform active:scale-[0.98]"
+        className="omf-focus grid w-full grid-cols-[56px_1fr_18px] items-center gap-3.5 omf-card p-3 text-left transition-transform active:scale-[0.98]"
       >
         <span className="block w-14">
           <ReleaseSleeve seed={releaseId} title={title} artist={artist} coverUrl={coverUrl} size="thumb" />

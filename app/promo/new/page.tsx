@@ -402,7 +402,7 @@ function PromoWizard() {
       />
 
       {!order ? (
-        <div className="h-64 animate-pulse rounded-control bg-omf-surface" />
+        <div className="h-64 skeleton-shimmer-bg rounded-control" />
       ) : step === 0 ? (
         <section className="flex flex-col gap-5">
           <div className="grid grid-cols-[112px_1fr] gap-3">

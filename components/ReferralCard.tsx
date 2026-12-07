@@ -39,8 +39,8 @@ export function ReferralCard() {
   if (isLoading) {
     return (
       <div className="rounded-[18px] bg-omf-surface p-4" aria-busy="true">
-        <div className="h-4 w-40 animate-pulse rounded bg-omf-surface-2" />
-        <div className="mt-3 h-11 w-full animate-pulse rounded-[12px] bg-omf-surface-2" />
+        <div className="h-4 w-40 skeleton-shimmer-bg rounded" />
+        <div className="mt-3 h-11 w-full skeleton-shimmer-bg rounded-[12px]" />
       </div>
     );
   }

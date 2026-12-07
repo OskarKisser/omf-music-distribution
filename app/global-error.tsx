@@ -16,7 +16,7 @@ export default function GlobalError({
   return (
     <html lang="ru">
       <body
-        style={{ minHeight: "100dvh", background: "#1a1d24", color: "#eceef0", margin: 0, padding: "40px 20px", fontFamily: "system-ui, sans-serif" }}
+        style={{ minHeight: "100dvh", background: "#101218", color: "#eceef0", margin: 0, padding: "40px 20px", fontFamily: "system-ui, sans-serif" }}
       >
         <div style={{ maxWidth: 440, margin: "0 auto" }}>
           <h1 style={{ fontSize: 28, fontWeight: 800, lineHeight: 0.95, margin: 0 }}>Приложение остановилось</h1>

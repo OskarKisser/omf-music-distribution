@@ -4,6 +4,7 @@ import { useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { ADMIN_REJECT_PRESETS } from "@/components/AdminRejectModal";
 import { cn } from "@/lib/utils";
+import { AnimatedNumber } from "@/components/ui/AnimatedNumber";
 import type { AdminStatsResponse } from "@/types/admin";
 
 const FUNNEL_LABELS: Record<string, string> = {
@@ -63,7 +64,7 @@ export function AdminStatsPanel({ stats }: { stats: AdminStatsResponse }) {
             </div>
             <div>
               <dt className="text-[12px] text-omf-graphite">Принято за сегодня</dt>
-              <dd className="mt-1 text-[22px] font-extrabold tabular-nums">{stats.ready_today}</dd>
+              <dd className="mt-1 text-[22px] font-extrabold tabular-nums"><AnimatedNumber value={stats.ready_today} /></dd>
             </div>
             <div>
               <dt className="text-[12px] text-omf-graphite">Отказы, 30 дней</dt>

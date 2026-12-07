@@ -63,13 +63,15 @@ const BottomNavInner = memo(function BottomNavInner() {
         {barVisible ? (
           <motion.div
             key="bottom-nav-bar"
-            initial={{ y: 100 }}
-            animate={{ y: 0 }}
-            exit={{ y: 110 }}
+            initial={{ y: 120, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            exit={{ y: 130, opacity: 0 }}
             transition={{ type: "spring", stiffness: 420, damping: 38 }}
-            className="pointer-events-auto border-t border-omf-line bg-omf-bg pb-[env(safe-area-inset-bottom,0px)]"
+            className="pointer-events-auto mx-auto max-w-lg px-3"
+            style={{ paddingBottom: "max(10px, env(safe-area-inset-bottom, 0px))" }}
           >
-            <div className="mx-auto flex max-w-lg items-stretch justify-around px-2">
+            {/* Плавающая стеклянная «таблетка»: контент виден сквозь неё, рамки нет — только блик и тень. */}
+            <div className="omf-tabbar flex items-stretch justify-around rounded-[26px] p-1.5">
               {tabs.map((tab) => {
                 const isActive = isTabActive(pathname, tab.path);
                 const Icon = tab.icon;
@@ -80,24 +82,39 @@ const BottomNavInner = memo(function BottomNavInner() {
                     href={tab.path}
                     aria-current={isActive ? "page" : undefined}
                     onClick={() => {
-                      if (!isActive) hapticMap.impactLight();
+                      if (!isActive) hapticMap.selectionChanged();
                     }}
-                    className={`omf-focus group relative flex min-w-0 flex-1 flex-col items-center gap-1 pb-2 pt-2 transition-colors duration-150 ${
+                    className={`omf-focus group relative flex min-w-0 flex-1 flex-col items-center gap-0.5 rounded-[20px] pb-1.5 pt-2 transition-colors duration-200 ${
                       isActive ? "text-omf-ink" : "text-omf-graphite hover:text-omf-ink"
                     }`}
                   >
-                    <span className="relative flex h-7 w-[52px] items-center justify-center transition-transform duration-150 group-active:scale-90">
+                    {isActive ? (
+                      <motion.span
+                        layoutId="activeTab"
+                        className="absolute inset-0 rounded-[20px] bg-[var(--omf-surface-2)]"
+                        transition={{ type: "spring", stiffness: 500, damping: 40 }}
+                        aria-hidden
+                      />
+                    ) : null}
+                    <span className="relative flex h-7 w-7 items-center justify-center transition-transform duration-150 group-active:scale-90">
                       {isActive ? (
                         <motion.span
-                          layoutId="activeTab"
-                          className="absolute inset-0 rounded-full bg-omf-surface-2"
+                          layoutId="activeTabGlow"
+                          className="absolute -inset-1 rounded-full opacity-60 blur-md"
+                          style={{ background: "var(--omf-accent-gradient)" }}
                           transition={{ type: "spring", stiffness: 500, damping: 40 }}
                           aria-hidden
                         />
                       ) : null}
-                      <Icon className="relative" size={20} strokeWidth={isActive ? 2.2 : 1.8} aria-hidden />
+                      <Icon
+                        className={`relative ${isActive ? "text-white" : ""}`}
+                        size={20}
+                        strokeWidth={isActive ? 2.3 : 1.8}
+                        aria-hidden
+                        style={isActive ? { filter: "drop-shadow(0 1px 2px rgba(0,0,0,0.35))" } : undefined}
+                      />
                     </span>
-                    <span className={`text-[11px] ${isActive ? "font-medium" : ""}`}>{tab.label}</span>
+                    <span className={`relative text-[11px] leading-tight ${isActive ? "font-semibold" : ""}`}>{tab.label}</span>
                   </Link>
                 );
               })}

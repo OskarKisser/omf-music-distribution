@@ -300,8 +300,8 @@ export default function AdminReleaseDetailPage() {
   if (loading) {
     return (
       <div className="mx-auto max-w-lg px-1 pt-10" aria-busy="true">
-        <div className="mx-auto aspect-square w-[64%] max-w-[260px] animate-pulse rounded-sleeve bg-omf-surface" />
-        <div className="mx-auto mt-6 h-7 w-1/2 animate-pulse rounded bg-omf-surface" />
+        <div className="mx-auto aspect-square w-[64%] max-w-[260px] skeleton-shimmer-bg rounded-sleeve" />
+        <div className="mx-auto mt-6 h-7 w-1/2 skeleton-shimmer-bg rounded" />
       </div>
     );
   }

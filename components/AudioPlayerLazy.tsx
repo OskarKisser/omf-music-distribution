@@ -9,7 +9,7 @@ export const AudioPlayerLazy = dynamic(
     ssr: false,
     loading: () => (
       <div
-        className="h-14 w-full animate-pulse rounded-control bg-omf-surface"
+        className="h-14 w-full skeleton-shimmer-bg rounded-control"
         aria-hidden
       />
     )

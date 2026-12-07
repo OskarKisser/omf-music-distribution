@@ -200,8 +200,8 @@ function PromoPageInner() {
             </div>
           ) : catalog.isLoading ? (
             <div className="flex gap-2.5">
-              <div className="aspect-[9/16] w-[42%] animate-pulse rounded-control bg-omf-surface" />
-              <div className="aspect-[9/16] w-[42%] animate-pulse rounded-control bg-omf-surface" />
+              <div className="aspect-[9/16] w-[42%] skeleton-shimmer-bg rounded-[20px]" />
+              <div className="aspect-[9/16] w-[42%] skeleton-shimmer-bg rounded-[20px]" />
             </div>
           ) : null}
 
@@ -247,7 +247,7 @@ function PromoPageInner() {
             </Link>
           ) : null}
           {mine.isLoading ? (
-            <div className="h-24 animate-pulse rounded-control bg-omf-surface" />
+            <div className="h-24 skeleton-shimmer-bg rounded-[20px]" />
           ) : mine.error ? null : orders.length === 0 && !draft ? (
             <EmptyShelf
               sticker="промо"

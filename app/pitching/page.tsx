@@ -103,7 +103,7 @@ export default function PitchingPage() {
         fallback={
           <div className="min-h-app px-1 pb-40 pt-6">
             <div className="mx-auto max-w-lg space-y-6">
-              <div className="h-24 animate-pulse rounded-control bg-omf-surface" />
+              <div className="h-24 skeleton-shimmer-bg rounded-[20px]" />
               <LibraryReleaseSkeletonGrid count={3} variant="rows" />
             </div>
           </div>

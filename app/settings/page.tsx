@@ -278,8 +278,8 @@ export default function SettingsPage() {
           <Group>
             {NOTIFY_ROWS.map((r) => (
               <div key={r.key} aria-busy="true" className="flex items-center justify-between border-b border-omf-line py-4">
-                <div className="h-4 w-44 animate-pulse rounded bg-omf-surface-2" />
-                <div className="h-8 w-[52px] animate-pulse rounded-full bg-omf-surface-2" />
+                <div className="h-4 w-44 skeleton-shimmer-bg rounded" />
+                <div className="h-8 w-[52px] skeleton-shimmer-bg rounded-full" />
               </div>
             ))}
           </Group>

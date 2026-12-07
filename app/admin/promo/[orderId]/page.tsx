@@ -240,7 +240,7 @@ export default function AdminPromoOrderPage() {
 
       {error ? <p className="text-[14px] text-omf-red">{error instanceof Error ? error.message : "Ошибка загрузки."}</p> : null}
       {isLoading || !o ? (
-        !error ? <div className="h-72 animate-pulse rounded-control bg-omf-surface" /> : null
+        !error ? <div className="h-72 skeleton-shimmer-bg rounded-control" /> : null
       ) : (
         <>
           <header className="mb-5 flex items-start justify-between gap-3">

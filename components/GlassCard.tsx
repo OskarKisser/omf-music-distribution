@@ -2,23 +2,26 @@
 
 import { memo } from "react";
 import type { ReactNode } from "react";
+import { cn } from "@/lib/utils";
 
 type GlassCardProps = {
   children: ReactNode;
   className?: string;
-  /** Оставлено для совместимости: оформление «стекла» убрано. */
+  /** success — зелёная подсветка края (готово, принято). */
   variant?: "default" | "success";
   /** Оставлено для совместимости: блика больше нет. */
   shimmer?: boolean;
 };
 
-/** Плоская рамка на графитовой поверхности (раньше — стеклянная карточка с бликом). */
+/** Стеклянная карточка: полупрозрачная поверхность с blur, мягкая тень, крупное скругление. */
 function GlassCardInner({ children, className = "", variant = "default" }: GlassCardProps) {
   return (
     <div
-      className={`rounded-control border bg-omf-surface p-4 ${
-        variant === "success" ? "border-omf-green" : "border-omf-line"
-      } ${className}`}
+      className={cn(
+        "glass-card p-4",
+        variant === "success" && "!border-[color-mix(in_srgb,var(--omf-green)_45%,transparent)]",
+        className
+      )}
     >
       {children}
     </div>

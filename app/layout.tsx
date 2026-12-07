@@ -9,6 +9,7 @@ import { InputFocusScroll } from "@/components/InputFocusScroll";
 import { VisualViewportKeyboardBridge } from "@/components/VisualViewportKeyboardBridge";
 import { TelegramBootstrap } from "@/components/TelegramBootstrap";
 import { TelegramWebAppScript } from "@/components/TelegramWebAppScript";
+import { TelegramThemeSync, THEME_BOOT_SCRIPT } from "@/components/TelegramThemeSync";
 import { AdaptiveLayout } from "@/components/AdaptiveLayout";
 function supabasePreconnectOrigin(): string | null {
   const raw = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -52,8 +53,8 @@ export const viewport: Viewport = {
   interactiveWidget: "resizes-content",
   viewportFit: "cover",
   themeColor: [
-    { media: "(prefers-color-scheme: dark)", color: "#1A1D24" },
-    { color: "#1A1D24" }
+    { media: "(prefers-color-scheme: dark)", color: "#101218" },
+    { color: "#101218" }
   ]
 };
 
@@ -65,8 +66,9 @@ export default function RootLayout({
   const supabaseOrigin = supabasePreconnectOrigin();
 
   return (
-    <html lang="ru" className="dark">
+    <html lang="ru" className="dark" suppressHydrationWarning>
       <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
         {/**
          * Было preconnect+TLS к Supabase: в части сетей (РФ, Safari) ранний preconnect
          * к внешнему origin иногда конкурирует с критичным `/_next/*` и тянет тайминги.
@@ -82,9 +84,10 @@ export default function RootLayout({
       >
         <TelegramWebAppScript />
         <TelegramBootstrap />
+        <TelegramThemeSync />
         <InputFocusScroll />
         <VisualViewportKeyboardBridge />
-        <Toaster richColors expand position="top-center" />
+        <Toaster richColors expand position="top-center" toastOptions={{ className: "omf-toast" }} />
         <div className="app-safe-shell">
           <AppProviders>
             <AppErrorBoundary>

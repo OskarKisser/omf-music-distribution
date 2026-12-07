@@ -128,7 +128,7 @@ export default function AdminPromoPage() {
       {isLoading && !data ? (
         <div className="space-y-2">
           {[0, 1, 2].map((i) => (
-            <div key={i} className="h-[74px] animate-pulse rounded-[14px] bg-omf-surface" />
+            <div key={i} className="h-[74px] skeleton-shimmer-bg rounded-[14px]" />
           ))}
         </div>
       ) : orders.length === 0 && !error ? (
