@@ -87,7 +87,7 @@ export function AdminTakedownPanel({
       <section className="glass-card mt-3 px-4 py-4" aria-label="Снятие с площадок">
         {button}
         <p className="mt-0.5 text-[13px] text-omf-faint">
-          Если артист попросил снять релиз в личке: сначала сними у дистрибьютора, потом нажми.
+          Сначала сними у дистрибьютора.
         </p>
       </section>
     );

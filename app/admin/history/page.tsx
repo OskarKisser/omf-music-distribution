@@ -137,7 +137,7 @@ export default function AdminModerationHistoryPage() {
 
       <header className="mb-5">
         <h1 className="text-[32px] font-bold leading-none tracking-[-0.045em]">Модерация</h1>
-        <p className="mt-2 text-[14px] text-omf-graphite">Принятые и возвращённые</p>
+        
       </header>
       <AdminTabs active="history" />
 

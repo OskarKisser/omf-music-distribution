@@ -88,7 +88,7 @@ export default function AdminPromoPage() {
       <header className="mb-5 flex items-end justify-between gap-3">
         <div>
           <h1 className="text-[32px] font-bold leading-none tracking-[-0.045em]">Модерация</h1>
-          <p className="mt-2 text-[14px] text-omf-graphite">Заказы промо-роликов</p>
+          
         </div>
         <Link
           href="/admin/promo/settings"

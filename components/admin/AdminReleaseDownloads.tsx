@@ -206,9 +206,6 @@ export function AdminReleaseDownloads({
 
       </div>
       </details>
-      <p className="text-[13px] leading-relaxed text-omf-faint">
-        В архиве оригиналы без сжатия: аудио, обложка, тексты и metadata.json.
-      </p>
     </div>
   );
 }

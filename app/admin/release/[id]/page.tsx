@@ -512,7 +512,7 @@ export default function AdminReleaseDetailPage() {
             </h2>
             {audioArchived ? (
               <p className="text-[14px] leading-snug text-omf-graphite">
-                WAV удалили из хранилища после выдачи ссылки, чтобы не занимать место.{" "}
+                WAV удалены после выдачи ссылки.{" "}
                 <button
                   type="button"
                   onClick={() => openSmartLink(smartLink)}
@@ -615,7 +615,7 @@ export default function AdminReleaseDetailPage() {
               <Trash2 className="h-4 w-4" aria-hidden />
               Удалить релиз
             </button>
-            <p className="mt-0.5 text-[13px] text-omf-faint">Для тестовых и дублей. Насовсем, артисту ничего не придёт.</p>
+            <p className="mt-0.5 text-[13px] text-omf-faint">Насовсем, артисту ничего не придёт.</p>
           </section>
         </div>
       </div>

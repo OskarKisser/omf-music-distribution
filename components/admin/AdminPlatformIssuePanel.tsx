@@ -228,9 +228,6 @@ export function AdminPlatformIssuePanel({ release, title, placement, onChange }:
           <RefreshCw className="h-4 w-4" aria-hidden />
           Площадка сняла релиз
         </button>
-        <p className="mt-0.5 text-[13px] text-omf-faint">
-          Например, Apple Music снял из-за обложки. Артист увидит «Обновляем на площадках», а не «Ссылка готова».
-        </p>
         {sheet}
       </section>
     );

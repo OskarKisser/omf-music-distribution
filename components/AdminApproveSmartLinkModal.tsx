@@ -6,7 +6,6 @@ import { AnimatePresence, motion } from "framer-motion";
 import { X } from "lucide-react";
 import { SPRING_UI } from "@/lib/motion-spring";
 import { formatReleaseDateDayMonthRu, normalizeReleaseDate, normalizeUpc } from "@/lib/admin-release-publish";
-import { DSP_REVIEW_DAYS_TEXT } from "@/lib/release-next-step";
 import { describePayment, isPaymentConfirmed } from "@/lib/release-payment";
 import { BusyLabel } from "@/components/BusyLabel";
 
@@ -149,10 +148,10 @@ export function AdminApproveSmartLinkModal({
                 </h2>
                 <p className="mt-1 text-[14px] leading-relaxed text-omf-graphite">
                   {editingLink
-                    ? "Новая ссылка сразу появится у артиста в приложении. Второго сообщения в боте не будет."
+                    ? "Артист сразу увидит новую ссылку, без сообщения в боте."
                     : isLinkMode
-                    ? "Артист получит ссылку в боте и увидит её в приложении. После этого WAV удалятся из хранилища — скачай их заранее, если ещё нужны."
-                    : `Артист получит сообщение, что релиз принят и ушёл на площадки (обычно ${DSP_REVIEW_DAYS_TEXT}). Ссылку добавишь позже в блоке «Ждут ссылку».`}
+                    ? "Артист получит ссылку в боте. WAV после этого удалятся — скачай заранее, если нужны."
+                    : `Артист получит сообщение, что релиз принят. Ссылку добавишь позже.`}
                 </p>
               </div>
               <button

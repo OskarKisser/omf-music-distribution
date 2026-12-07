@@ -105,7 +105,7 @@ export default function AdminCatalogPage() {
 
       <header className="mb-5">
         <h1 className="text-[32px] font-bold leading-none tracking-[-0.045em]">Модерация</h1>
-        <p className="mt-2 text-[14px] text-omf-graphite">Всё, что отгрузили на площадки</p>
+        
       </header>
       <AdminTabs active="catalog" />
 

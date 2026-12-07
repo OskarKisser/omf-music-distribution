@@ -89,8 +89,7 @@ export function AdminRejectModal({ open, busy, count = 1, onClose, onSubmit }: P
                     {title}
                   </h2>
                   <p className="mt-1 text-[14px] leading-relaxed text-omf-graphite">
-                    Отметь одну или несколько причин. {count > 1 ? "Все артисты" : "Артист"} получит этот текст
-                    в боте и в карточке релиза.
+                    {count > 1 ? "Все артисты" : "Артист"} получит текст в боте.
                   </p>
                 </div>
                 <button

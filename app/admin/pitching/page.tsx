@@ -135,7 +135,7 @@ export default function AdminPitchingPage() {
         <p className="mt-2 text-[14px] text-omf-graphite">
           {total.upcoming.length > 0
             ? `${total.upcoming.length} ${pluralRu(total.upcoming.length, ["релиз ждёт", "релиза ждут", "релизов ждут"])} отправки редакциям`
-            : "Пресс-релизы артистов для редакций"}
+            : null}
         </p>
       </header>
       <AdminTabs active="pitching" counts={{ pitching: data ? total.upcoming.length : undefined }} />
@@ -170,9 +170,6 @@ export default function AdminPitchingPage() {
           <h2 id="pitch-upcoming" className="text-[15px] font-bold tracking-tight">
             До выхода
           </h2>
-          <p className="mt-0.5 text-[13px] leading-snug text-omf-graphite">
-            Отправь редакциям, пока релиз не вышел. Ближайшие сверху.
-          </p>
           <ul className="mt-1 flex flex-col">
             {upcoming.map((r) => (
               <PitchRow key={r.id} r={r} today={today} upcoming />
