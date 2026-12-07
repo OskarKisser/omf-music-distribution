@@ -67,11 +67,11 @@ const BottomNavInner = memo(function BottomNavInner() {
             animate={{ y: 0, opacity: 1 }}
             exit={{ y: 130, opacity: 0 }}
             transition={{ type: "spring", stiffness: 420, damping: 38 }}
-            className="pointer-events-auto mx-auto max-w-lg px-3"
+            className={`pointer-events-auto mx-auto max-w-lg ${tabs.length > 4 ? "px-2" : "px-3"}`}
             style={{ paddingBottom: "max(10px, env(safe-area-inset-bottom, 0px))" }}
           >
             {/* Плавающая стеклянная «таблетка»: контент виден сквозь неё, рамки нет — только блик и тень. */}
-            <div className="omf-tabbar flex items-stretch justify-around rounded-[26px] p-1.5">
+            <div className={`omf-tabbar flex items-stretch justify-around rounded-[26px] ${tabs.length > 4 ? "p-1" : "p-1.5"}`}>
               {tabs.map((tab) => {
                 const isActive = isTabActive(pathname, tab.path);
                 const Icon = tab.icon;
@@ -114,7 +114,14 @@ const BottomNavInner = memo(function BottomNavInner() {
                         style={isActive ? { filter: "drop-shadow(0 1px 2px rgba(0,0,0,0.35))" } : undefined}
                       />
                     </span>
-                    <span className={`relative text-[11px] leading-tight ${isActive ? "font-semibold" : ""}`}>{tab.label}</span>
+                    <span
+                      className={`relative max-w-full px-1 leading-tight tracking-[-0.01em] ${
+                        // Пять вкладок (с «Модерацией») на 360px: подпись мельче, чтобы влезала в подложку.
+                        tabs.length > 4 ? "text-[10px]" : "text-[11px]"
+                      } ${isActive ? "font-semibold" : ""}`}
+                    >
+                      {tab.label}
+                    </span>
                   </Link>
                 );
               })}
