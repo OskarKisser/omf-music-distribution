@@ -54,7 +54,7 @@ export function AdminTakedownPanel({
         type="button"
         disabled={busy}
         onClick={() => void confirm()}
-        className="omf-btn-primary h-11 flex-1 bg-omf-red text-[14px] disabled:opacity-50"
+        className="omf-btn-primary omf-btn-danger h-11 flex-1 text-[14px] disabled:opacity-50"
       >
         {busy ? "Сохраняем…" : "Да, снят — написать артисту"}
       </button>
@@ -73,7 +73,7 @@ export function AdminTakedownPanel({
       onClick={() => setConfirming(true)}
       className={
         requested
-          ? "omf-btn-primary mt-3 h-11 w-full gap-2 bg-omf-red text-[14px]"
+          ? "omf-btn-primary omf-btn-danger mt-3 h-11 w-full gap-2 text-[14px]"
           : "omf-focus -ml-1 mt-1 inline-flex items-center gap-1.5 rounded-full px-1 py-1.5 text-[14px] text-omf-graphite hover:text-omf-ink"
       }
     >

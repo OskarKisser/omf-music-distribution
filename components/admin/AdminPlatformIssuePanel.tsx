@@ -251,7 +251,7 @@ export function AdminPlatformIssuePanel({ release, title, placement, onChange }:
           type="button"
           disabled={busy}
           onClick={() => void resolve()}
-          className="omf-btn-primary h-10 min-h-0 flex-1 bg-omf-green px-3 text-[14px] disabled:opacity-50"
+          className="omf-btn-primary omf-btn-success h-10 min-h-0 flex-1 px-3 text-[14px] disabled:opacity-50"
         >
           {busy ? "Сохраняем…" : "Вернули на площадки"}
         </button>

@@ -83,14 +83,14 @@ export function ReleaseTakedownRequest({ releaseId, status, takedownRequestedAt,
           onChange={(e) => setReason(e.target.value)}
           maxLength={500}
           rows={3}
-          className="mt-1.5 w-full resize-none rounded-xl border border-omf-line bg-omf-surface px-3 py-2 text-[15px] outline-none focus:border-omf-ink"
+          className="mt-1.5 w-full resize-none rounded-[14px] border border-transparent bg-omf-surface-2 px-3 py-2.5 text-[15px] outline-none focus:border-[var(--omf-line-strong)]"
           placeholder="Например: хочу перевыпустить с другим сведением"
         />
         <button
           type="button"
           onClick={() => void submit()}
           disabled={busy}
-          className="omf-btn-primary mt-4 h-[52px] w-full bg-omf-red font-medium disabled:opacity-50"
+          className="omf-btn-primary omf-btn-danger mt-4 h-[52px] w-full font-medium disabled:opacity-50"
         >
           {busy ? "Отправляем…" : "Попросить удалить"}
         </button>

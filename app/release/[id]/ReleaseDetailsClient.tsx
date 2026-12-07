@@ -3,7 +3,15 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { ArrowLeft, ArrowUpRight, Check, ChevronDown, Copy, Download, Send } from "lucide-react";
+import Image from "next/image";
+import { ArrowUpRight, Check, ChevronDown, Copy, Download, Send } from "lucide-react";
+import { ScreenBack } from "@/components/ui/ScreenBack";
+import { StatusBadge } from "@/components/ui/StatusBadge";
+import { AccentButton } from "@/components/ui/AccentButton";
+import { ErrorState } from "@/components/ui/ErrorState";
+import { BlurFade } from "@/components/magicui/blur-fade";
+import { Particles } from "@/components/magicui/particles";
+import { AnimatedSubscribeButton } from "@/components/magicui/animated-subscribe-button";
 import { ReleaseSleeve } from "@/components/ReleaseSleeve";
 import { cn } from "@/lib/utils";
 import { parseCollaboratorsFromDb } from "@/lib/collaborators";
@@ -274,19 +282,15 @@ export default function ReleaseDetailsClient() {
   }, [params.id, userId, webUserId, identityResolved]);
 
   const shell = (children: React.ReactNode) => (
-    <div className="mx-auto w-full max-w-lg px-1 pb-40 pt-4 text-omf-ink">{children}</div>
+    <div className="relative isolate mx-auto w-full max-w-lg px-1 pb-40 pt-4 text-omf-ink">{children}</div>
   );
 
-  const backButton = (
-    <button
-      type="button"
-      onClick={() => router.back()}
-      className="omf-focus -ml-2 mb-4 inline-flex items-center gap-1.5 rounded-full px-2 py-1.5 text-[14px] text-omf-graphite transition-colors hover:text-omf-ink"
-    >
-      <ArrowLeft className="h-4 w-4" aria-hidden />
-      Релизы
-    </button>
-  );
+  /** Открыли по ссылке из бота — истории нет, «Назад» ведёт в релизы. */
+  const goBack = () => {
+    if (typeof window !== "undefined" && window.history.length > 1) router.back();
+    else router.push("/library");
+  };
+  const backButton = <ScreenBack label="Релизы" onBack={goBack} className="mb-4" />;
 
   const handleFixRejected = async (releaseId: string) => {
     hapticMap.impactLight();
@@ -330,17 +334,17 @@ export default function ReleaseDetailsClient() {
     return shell(
       <div aria-busy="true">
         {backButton}
-        <div className="skeleton-shimmer-bg mx-auto aspect-square w-[58%] max-w-[232px] rounded-sleeve bg-omf-surface" />
-        <div className="skeleton-shimmer-bg mx-auto mt-5 h-7 w-1/2 rounded bg-omf-surface" />
-        <div className="skeleton-shimmer-bg mx-auto mt-2 h-4 w-1/3 rounded bg-omf-surface" />
+        <div className="skeleton-shimmer-bg mx-auto aspect-square w-[58%] max-w-[232px] rounded-[22px]" />
+        <div className="skeleton-shimmer-bg mx-auto mt-5 h-7 w-1/2 rounded" />
+        <div className="skeleton-shimmer-bg mx-auto mt-2 h-4 w-1/3 rounded" />
         <div className="mt-6 grid grid-cols-[52px_1fr] items-center gap-3.5">
-          <div className="skeleton-shimmer-bg h-[52px] w-[52px] rounded-full bg-omf-surface" />
+          <div className="skeleton-shimmer-bg h-[52px] w-[52px] rounded-full" />
           <div className="space-y-2">
-            <div className="skeleton-shimmer-bg h-4 w-2/5 rounded bg-omf-surface" />
-            <div className="skeleton-shimmer-bg h-3.5 w-4/5 rounded bg-omf-surface" />
+            <div className="skeleton-shimmer-bg h-4 w-2/5 rounded" />
+            <div className="skeleton-shimmer-bg h-3.5 w-4/5 rounded" />
           </div>
         </div>
-        <div className="skeleton-shimmer-bg mt-4 h-[52px] rounded-control bg-omf-surface" />
+        <div className="skeleton-shimmer-bg mt-4 h-[52px] rounded-[16px]" />
       </div>
     );
   }
@@ -360,8 +364,7 @@ export default function ReleaseDetailsClient() {
     return shell(
       <>
         {backButton}
-        <h1 className="text-[24px] font-extrabold tracking-[-0.03em]">Не удалось открыть релиз</h1>
-        <p className="mt-2 text-[15px] text-omf-graphite">{error}</p>
+        <ErrorState title="Не удалось открыть релиз" text={error} onRetry={() => window.location.reload()} />
       </>
     );
   }
@@ -370,10 +373,12 @@ export default function ReleaseDetailsClient() {
     return shell(
       <>
         {backButton}
-        <h1 className="text-[24px] font-extrabold tracking-[-0.03em]">Релиз не найден</h1>
-        <p className="mt-2 text-[15px] text-omf-graphite">
-          Возможно, его удалили или ссылка открыта с другого аккаунта.
-        </p>
+        <ErrorState
+          title="Релиз не найден"
+          text="Возможно, его удалили или ссылка открыта с другого аккаунта."
+          onRetry={() => router.push("/library")}
+          retryLabel="К релизам"
+        />
       </>
     );
   }
@@ -417,8 +422,26 @@ export default function ReleaseDetailsClient() {
   });
   const headline = statusHeadline(status);
 
+  const coverUrl = release.artwork_url;
+  const coverBlurSrc = coverUrl || null;
+
   return shell(
     <>
+      {/* Фон экрана — та же обложка, размытая (на всю ширину), и пыль в её свете (Magic UI Particles). */}
+      {coverBlurSrc ? (
+        <div className="pointer-events-none absolute left-1/2 top-0 -z-10 h-[440px] w-screen -translate-x-1/2 overflow-hidden" aria-hidden>
+          <Image
+            src={coverBlurSrc}
+            alt=""
+            fill
+            sizes="160px"
+            unoptimized={coverBlurSrc.startsWith("blob:") || coverBlurSrc.startsWith("data:")}
+            className="scale-125 object-cover opacity-45 blur-3xl saturate-150"
+          />
+          <div className="absolute inset-0 bg-[linear-gradient(180deg,transparent_25%,var(--omf-bg))]" />
+          <Particles className="absolute inset-0" quantity={28} color="#ffffff" size={0.4} staticity={60} />
+        </div>
+      ) : null}
       {backButton}
 
       <div className="omf-sleeve-in mx-auto w-[58%] max-w-[232px]">
@@ -436,8 +459,12 @@ export default function ReleaseDetailsClient() {
         {displayTitle}
       </h1>
       <p className="mt-1.5 text-center text-[14px] text-omf-graphite">{release.artist_name}</p>
+      <div className="mt-2.5 flex justify-center">
+        <StatusBadge status={normalizeReleaseStatus(release.status)} />
+      </div>
 
-      <section aria-labelledby="release-status-title" className="mt-6">
+      <BlurFade delay={0.1}>
+      <section aria-labelledby="release-status-title" className="glass-card mt-6 p-4">
         <div className="grid grid-cols-[52px_1fr] items-center gap-3.5">
           <StatusRing kind={status.kind} size={52} />
           <div className="min-w-0">
@@ -453,12 +480,12 @@ export default function ReleaseDetailsClient() {
         <ReleaseJourney kind={status.kind} className="mt-5" />
 
         {status.kind === "updating" && platformIssue ? (
-          <dl className="mt-4 border-t border-omf-line text-[15px]">
-            <div className="flex items-center justify-between gap-3 border-b border-omf-line py-3">
+          <dl className="mt-4 divide-y divide-[var(--omf-line)] border-t border-[var(--omf-line)] text-[15px]">
+            <div className="flex items-center justify-between gap-3 py-3">
               <dt className="min-w-0">{formatPlatforms(platformIssue.platforms)}</dt>
               <dd className="shrink-0 text-[14px] text-omf-yellow">обновляем</dd>
             </div>
-            <div className="flex items-center justify-between gap-3 border-b border-omf-line py-3">
+            <div className="flex items-center justify-between gap-3 pt-3">
               <dt>Остальные площадки</dt>
               <dd className="shrink-0 text-[14px] text-omf-green">на месте</dd>
             </div>
@@ -467,7 +494,7 @@ export default function ReleaseDetailsClient() {
 
         {status.kind === "fix" ? (
           <RejectionNotice
-            className="mt-4 rounded-[14px] border-0 bg-[rgba(229,72,77,0.1)] p-3.5"
+            className="mt-4 rounded-[16px] border-0 bg-[color-mix(in_srgb,var(--omf-red)_10%,transparent)] p-3.5"
             showTitle={false}
             summary={describeRejection({
               adminNotes: release.admin_notes,
@@ -482,35 +509,33 @@ export default function ReleaseDetailsClient() {
         {smartLink ? (
           <>
             <div className="mt-4 grid grid-cols-[1fr_52px] gap-2">
-              <button
+              <AccentButton
                 type="button"
                 onClick={() => {
                   hapticMap.impactLight();
                   shareSmartLink(smartLink, `${release.artist_name} — ${displayTitle}`);
                 }}
-                className="omf-btn-primary h-[52px] w-full font-medium"
               >
                 <Send className="h-[18px] w-[18px]" aria-hidden />
                 Поделиться ссылкой
-              </button>
-              <button
-                type="button"
+              </AccentButton>
+              {/* Magic UI AnimatedSubscribeButton: значок «копировать» сменяется галочкой. */}
+              <AnimatedSubscribeButton
+                subscribeStatus={copied}
                 onClick={() => {
                   void copySmartLink(smartLink).then((ok) => {
                     if (!ok) return;
+                    hapticMap.notificationSuccess();
                     setCopied(true);
                     window.setTimeout(() => setCopied(false), 1600);
                   });
                 }}
-                aria-label="Скопировать ссылку"
-                className="omf-focus flex h-[52px] items-center justify-center rounded-control bg-omf-surface text-omf-ink transition-transform active:scale-95"
+                aria-label={copied ? "Ссылка скопирована" : "Скопировать ссылку"}
+                className="omf-focus h-[52px] w-[52px] rounded-[16px] bg-omf-surface-2 px-0 text-omf-ink"
               >
-                {copied ? (
-                  <Check key="ok" className="omf-pop h-5 w-5 text-omf-green" aria-hidden />
-                ) : (
-                  <Copy className="h-5 w-5" aria-hidden />
-                )}
-              </button>
+                <span><Copy className="h-5 w-5" aria-hidden /></span>
+                <span className="text-omf-green"><Check className="h-5 w-5" aria-hidden /></span>
+              </AnimatedSubscribeButton>
             </div>
             <button
               type="button"
@@ -534,18 +559,20 @@ export default function ReleaseDetailsClient() {
           </Link>
         ) : null}
         {status.kind === "finish_draft" || status.kind === "submit" ? (
-          <button
+          <AccentButton
             type="button"
             onClick={() => void handleResumeDraft(release.id)}
             disabled={fixing}
-            className="omf-btn-primary mt-4 h-[52px] w-full font-medium disabled:opacity-50"
+            className="mt-4"
           >
             {fixing ? "Открываем…" : "Продолжить"}
-          </button>
+          </AccentButton>
         ) : null}
       </section>
+      </BlurFade>
 
-      <div className="mt-6 border-t border-omf-line">
+      <BlurFade delay={0.18}>
+      <div className="glass-card mt-4 px-4 py-0">
         {sortedTracks.length > 1 ? (
           <ol aria-label={`Треки, ${sortedTracks.length}`}>
             {sortedTracks.map((t, i) => {
@@ -553,7 +580,7 @@ export default function ReleaseDetailsClient() {
               return (
                 <li
                   key={`${t.index}-${i}`}
-                  className="flex items-baseline gap-3 border-b border-omf-line py-3 text-[15px]"
+                  className="flex items-baseline gap-3 border-b border-[var(--omf-line)] py-3 text-[15px]"
                 >
                   <span className="w-4 shrink-0 tabular-nums text-omf-faint">{i + 1}</span>
                   <span className="min-w-0 flex-1 truncate">{t.title.trim() || "Без названия"}</span>
@@ -577,7 +604,10 @@ export default function ReleaseDetailsClient() {
           onClick={() => setDataOpen((v) => !v)}
           aria-expanded={dataOpen}
           aria-controls="release-data"
-          className="omf-focus flex w-full items-center justify-between gap-4 border-b border-omf-line py-4 text-left text-[15px]"
+          className={cn(
+            "omf-focus flex w-full items-center justify-between gap-4 py-4 text-left text-[15px]",
+            dataOpen && "border-b border-[var(--omf-line)]"
+          )}
         >
           Данные релиза
           <span className="flex min-w-0 items-center gap-1.5 text-[13px] text-omf-graphite">
@@ -592,7 +622,7 @@ export default function ReleaseDetailsClient() {
           <div>
             <dl>
               {passportRows.map((row) => (
-                <div key={row.label} className="flex items-baseline justify-between gap-4 border-b border-omf-line py-3">
+                <div key={row.label} className="flex items-baseline justify-between gap-4 border-b border-[var(--omf-line)] py-3 last:border-b-0">
                   <dt className="shrink-0 text-[14px] text-omf-graphite">{row.label}</dt>
                   <dd className="min-w-0 break-words text-right text-[15px]">{row.value}</dd>
                 </div>
@@ -603,7 +633,7 @@ export default function ReleaseDetailsClient() {
                 href={release.audio_url}
                 target="_blank"
                 rel="noreferrer"
-                className="omf-focus mt-3 inline-flex items-center gap-1.5 rounded-full py-1 text-[14px] text-omf-ultra-text hover:text-omf-ink"
+                className="omf-focus mb-3 mt-1 inline-flex items-center gap-1.5 rounded-full py-1 text-[14px] text-omf-ultra-text hover:text-omf-ink"
               >
                 <Download className="h-4 w-4" aria-hidden />
                 Скачать аудио
@@ -612,6 +642,7 @@ export default function ReleaseDetailsClient() {
           </div>
         </div>
       </div>
+      </BlurFade>
 
       <ReleaseTakedownRequest
         releaseId={release.id}

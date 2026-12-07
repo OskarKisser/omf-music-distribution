@@ -1142,3 +1142,17 @@ body::before {
     animation: none !important;
   }
 }
+
+/* Опасное и подтверждающее действие: та же форма, что у главной кнопки, но сплошной цвет без градиента. */
+.omf-btn-primary.omf-btn-danger {
+  background: var(--omf-red);
+  box-shadow: 0 6px 18px -10px rgba(239, 82, 87, 0.5);
+}
+.omf-btn-primary.omf-btn-success {
+  background: var(--omf-green);
+  box-shadow: 0 6px 18px -10px rgba(34, 181, 115, 0.5);
+}
+.omf-btn-primary.omf-btn-danger:disabled,
+.omf-btn-primary.omf-btn-success:disabled {
+  box-shadow: none;
+}

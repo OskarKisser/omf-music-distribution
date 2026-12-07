@@ -6,6 +6,7 @@ import { getTelegramWebApp, triggerHaptic } from "@/lib/telegram";
 import { useReferral } from "@/lib/hooks/useReferral";
 import { REFEREE_DISCOUNT_RUB, REFERRER_REWARD_RUB, formatRub } from "@/lib/referral";
 import { cn } from "@/lib/utils";
+import { ShineBorder } from "@/components/magicui/shine-border";
 
 const SHARE_TEXT = `Выпускаю музыку через omf — по моей ссылке скидка ${formatRub(REFEREE_DISCOUNT_RUB)} на первый релиз.`;
 
@@ -38,16 +39,18 @@ export function ReferralCard() {
 
   if (isLoading) {
     return (
-      <div className="rounded-[18px] bg-omf-surface p-4" aria-busy="true">
+      <div className="glass-card !rounded-[20px] p-4" aria-busy="true">
         <div className="h-4 w-40 skeleton-shimmer-bg rounded" />
-        <div className="mt-3 h-11 w-full skeleton-shimmer-bg rounded-[12px]" />
+        <div className="mt-3 h-11 w-full skeleton-shimmer-bg rounded-[14px]" />
       </div>
     );
   }
   if (error || !data) return null;
 
   return (
-    <section className="rounded-[18px] bg-omf-surface p-4" aria-labelledby="referral-title">
+    <section className="glass-card relative !rounded-[20px] p-4" aria-labelledby="referral-title">
+      {/* Magic UI ShineBorder: блик по рамке — приглашение заметно, но не кричит. */}
+      <ShineBorder shineColor={["#5b67f0", "#8a7cf0"]} borderWidth={1} duration={14} />
       <p id="referral-title" className="text-[16px] font-semibold text-omf-ink">
         Пригласи друга
       </p>
@@ -69,7 +72,7 @@ export function ReferralCard() {
             triggerHaptic("light");
             shareReferralLink(data.link!);
           }}
-          className="omf-focus mt-3.5 flex h-12 w-full items-center justify-center gap-2 rounded-[12px] bg-omf-surface-2 text-[15px] font-medium text-omf-ink transition-transform active:scale-[0.98]"
+          className="omf-focus mt-3.5 flex h-12 w-full items-center justify-center gap-2 rounded-[14px] bg-omf-surface-2 text-[15px] font-medium text-omf-ink transition-transform active:scale-[0.98]"
         >
           <Send className="h-[17px] w-[17px]" aria-hidden />
           Отправить приглашение
