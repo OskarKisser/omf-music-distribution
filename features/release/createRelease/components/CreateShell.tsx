@@ -2,7 +2,6 @@
 
 import { useEffect, useMemo } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
 import {
   CREATE_FLOW_STEPS,
   getCreateBackPath,
@@ -11,9 +10,8 @@ import {
 import { CreateStepTransition } from "@/features/release/createRelease/components/CreateStepTransition";
 import { useCreateReleaseDraftStore } from "@/features/release/createRelease/store";
 import { ReleaseSleeve } from "@/components/ReleaseSleeve";
-import { useHaptics } from "@/lib/hooks/useHaptics";
 import { useIsTelegramMiniApp } from "@/lib/hooks/useIsTelegramMiniApp";
-import { useTelegramBackButton } from "@/lib/hooks/useTelegramBackButton";
+import { ScreenBack } from "@/components/ui/ScreenBack";
 import { getTelegramWebApp } from "@/lib/telegram";
 import { cn } from "@/lib/utils";
 import { trackFunnel } from "@/lib/funnel-analytics";
@@ -27,7 +25,6 @@ export function CreateShell({
 }) {
   const router = useRouter();
   const pathname = usePathname();
-  const haptics = useHaptics();
   const isTelegram = useIsTelegramMiniApp();
 
   const activeIndex = useMemo(() => getCreateStepIndexFromPath(pathname), [pathname]);
@@ -57,18 +54,8 @@ export function CreateShell({
     };
   }, []);
 
-  useTelegramBackButton(
-    () => {
-      haptics.impactLight();
-      router.push(getCreateBackPath(pathname));
-    },
-    activeIndex > 0
-  );
-
-  const goBack = () => {
-    haptics.impactLight();
-    router.push(getCreateBackPath(pathname));
-  };
+  // Нативная «Назад» Telegram на всех шагах (с первого — к релизам); своя кнопка только вне Telegram.
+  const goBack = () => router.push(getCreateBackPath(pathname));
 
   const stepKey = CREATE_FLOW_STEPS[activeIndex]?.key;
   useEffect(() => {
@@ -90,14 +77,12 @@ export function CreateShell({
         {!isSuccess ? (
           <header>
             <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
-              <button
-                type="button"
-                onClick={goBack}
-                className="omf-focus -ml-2 inline-flex items-center gap-1.5 justify-self-start rounded-full px-2 py-1.5 text-[14px] text-omf-graphite transition-colors hover:text-omf-ink"
-              >
-                <ArrowLeft className="h-4 w-4" aria-hidden />
-                {activeIndex === 0 ? "Релизы" : CREATE_FLOW_STEPS[activeIndex - 1]?.label}
-              </button>
+              <span className="justify-self-start">
+                <ScreenBack
+                  label={(activeIndex === 0 ? "Релизы" : CREATE_FLOW_STEPS[activeIndex - 1]?.label) ?? "Назад"}
+                  onBack={goBack}
+                />
+              </span>
               <p className="text-[14px] text-omf-graphite">
                 <span className="font-semibold text-omf-ink">{stepLabel}</span> · шаг {activeIndex + 1} из {stepCount}
               </p>
@@ -117,7 +102,7 @@ export function CreateShell({
                   key={s.key}
                   className={cn(
                     "h-1 flex-1 rounded-full transition-colors duration-300",
-                    i <= activeIndex ? "bg-omf-ultra" : "bg-omf-surface-2"
+                    i < activeIndex ? "bg-omf-ultra opacity-70" : i === activeIndex ? "bg-[image:var(--omf-accent-gradient)]" : "bg-omf-surface-2"
                   )}
                 />
               ))}
@@ -145,7 +130,7 @@ export function CreateShell({
             {moderatorNotes ? (
               <aside
                 role="note"
-                className="mt-5 rounded-control border border-omf-red p-4"
+                className="glass-card mt-5 border-l-[3px] border-l-omf-red p-4"
                 aria-labelledby="moderator-notes-title"
               >
                 <p id="moderator-notes-title" className="text-[13px] font-bold text-omf-red">
