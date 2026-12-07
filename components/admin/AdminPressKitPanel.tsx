@@ -58,7 +58,7 @@ export function AdminPressKitPanel({ releaseId, kit, hasArtwork }: Props) {
       </div>
 
       {text ? (
-        <p className="mb-3 whitespace-pre-wrap break-words rounded-control bg-omf-surface p-3 text-[14px] leading-relaxed">
+        <p className="glass mb-3 whitespace-pre-wrap break-words rounded-control p-3 text-[14px] leading-relaxed">
           {text}
         </p>
       ) : null}

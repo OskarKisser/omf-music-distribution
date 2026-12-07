@@ -49,7 +49,7 @@ export function AdminDeleteReleaseSheet({ target, busy, onClose, onConfirm }: Pr
             animate={{ y: 0 }}
             exit={{ y: "100%" }}
             transition={SPRING_UI}
-            className="relative z-10 mx-auto flex w-full max-w-md flex-col rounded-t-[24px] border border-b-0 border-omf-line bg-omf-surface sm:mb-6 sm:rounded-[24px] sm:border-b"
+            className="relative z-10 mx-auto flex w-full max-w-md flex-col omf-sheet rounded-t-[24px] border-b-0 sm:mb-6 sm:rounded-[24px] sm:border-b"
           >
             <div className="px-5 pt-5">
               <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-omf-line-strong sm:hidden" aria-hidden />

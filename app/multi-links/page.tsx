@@ -3,6 +3,7 @@
 import { Suspense, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { prefetchReleaseDetails } from "@/lib/release-details-cache";
 import { SmartLinkHero } from "@/components/links/SmartLinkHero";
 import { ReleaseSleeve } from "@/components/ReleaseSleeve";
 import { normalizeReleaseStatus } from "@/lib/release-status";
@@ -12,6 +13,10 @@ import { MultiLinkReleaseRow } from "@/components/MultiLinkReleaseRow";
 import { PullRefreshBrand } from "@/components/PullRefreshBrand";
 import { ScreenHeader } from "@/components/ScreenHeader";
 import { LibraryReleaseSkeletonGrid } from "@/components/ui/LibrarySkeleton";
+import { AccentButton } from "@/components/ui/AccentButton";
+import { ErrorState } from "@/components/ui/ErrorState";
+import { StatusBadge } from "@/components/ui/StatusBadge";
+import { PlatformOrbit } from "@/components/ui/PlatformVisuals";
 import { EmptyShelf } from "@/components/ui/EmptyShelf";
 import { getReleaseDisplayTitle } from "@/repositories/releases.repo";
 import { useReleases } from "@/lib/hooks/useReleases";
@@ -43,7 +48,8 @@ function MultiLinksPageInner() {
     releases,
     isBootstrapping,
     error,
-    isValidating
+    isValidating,
+    mutate
   } = useReleases();
 
   const [query, setQuery] = useState("");
@@ -110,7 +116,7 @@ function MultiLinksPageInner() {
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Название или артист"
               aria-label="Поиск по ссылкам"
-              className="omf-focus min-h-[48px] w-full rounded-control border border-omf-line bg-omf-surface px-4 py-3 text-[16px] text-omf-ink outline-none placeholder:text-omf-faint focus:border-omf-ultra"
+              className="omf-focus glass-card min-h-[48px] w-full !rounded-[16px] !shadow-none px-4 py-3 text-[16px] text-omf-ink outline-none placeholder:text-omf-faint focus:!border-[var(--omf-line-strong)]"
               autoComplete="off"
             />
           </div>
@@ -132,7 +138,7 @@ function MultiLinksPageInner() {
                 }}
                 className={cn(
                   "omf-focus shrink-0 rounded-full px-3.5 py-1.5 text-[13px] transition-colors",
-                  sort === opt.id ? "bg-omf-ink font-medium text-omf-bg" : "text-omf-graphite hover:text-omf-ink"
+                  sort === opt.id ? "bg-omf-ink font-semibold text-omf-bg" : "glass-card !rounded-full !shadow-none text-omf-graphite hover:text-omf-ink"
                 )}
               >
                 {opt.label}
@@ -143,9 +149,12 @@ function MultiLinksPageInner() {
       ) : null}
 
       {error && (
-        <p className="mb-4 text-[14px] text-omf-red">
-          {error instanceof Error ? error.message : "Не удалось загрузить релизы."}
-        </p>
+        <ErrorState
+          className="mb-4"
+          title="Не удалось загрузить ссылки"
+          text={error instanceof Error ? error.message : null}
+          onRetry={() => void mutate(undefined, { revalidate: true })}
+        />
       )}
 
       {showSkeleton ? (
@@ -153,7 +162,7 @@ function MultiLinksPageInner() {
       ) : filtered.length === 0 ? (
         withLinks.length === 0 ? (
           <EmptyShelf
-            sticker="ссылка"
+            visual={<PlatformOrbit />}
             title="Ссылок пока нет"
             text="Одна короткая ссылка на все площадки появится здесь сама, когда релиз выйдет."
             steps={
@@ -163,26 +172,23 @@ function MultiLinksPageInner() {
             }
             action={
               upcoming.length === 0 ? (
-                <button
+                <AccentButton
                   type="button"
                   onClick={() => {
                     hapticMap.impactLight();
                     prepareNewReleaseDraft();
                     router.push("/create/metadata");
                   }}
-                  className="omf-btn-primary w-full"
                 >
                   Создать релиз
-                </button>
+                </AccentButton>
               ) : null
             }
           />
         ) : (
-          <div className="border-t border-omf-line pt-6">
-            <p className="text-[18px] font-bold tracking-tight">Ничего не нашлось</p>
-            <p className="mt-1.5 text-[14px] leading-relaxed text-omf-graphite">
-              Попробуй другое название или имя артиста.
-            </p>
+          <div className="glass-card p-5 text-center">
+            <p className="text-[17px] font-semibold tracking-tight">Ничего не нашлось</p>
+            <p className="mt-1 text-[14px] leading-relaxed text-omf-graphite">Попробуй другое название или имя артиста.</p>
           </div>
         )
       ) : (
@@ -205,7 +211,7 @@ function MultiLinksPageInner() {
                   Другие ссылки
                 </h2>
               ) : null}
-              <div className="flex flex-col gap-1">
+              <div className="flex flex-col gap-2.5">
                 {rest.map((r, i) => (
                   <MultiLinkReleaseRow
                     key={r.id}
@@ -228,14 +234,15 @@ function MultiLinksPageInner() {
           <h2 id="links-soon" className="mb-1 text-[15px] font-semibold text-omf-graphite">
             Скоро
           </h2>
-          <ul className="flex flex-col">
+          <ul className="flex flex-col gap-2.5">
             {upcoming.map((r) => {
               const waiting = normalizeReleaseStatus(r.status) === "processing";
               return (
                 <li key={r.id}>
                   <Link
                     href={`/release/${r.id}`}
-                    className="omf-focus -mx-2 grid grid-cols-[48px_1fr] items-center gap-3.5 rounded-[14px] px-2 py-2 transition-colors hover:bg-omf-surface"
+                    onClick={() => prefetchReleaseDetails(r.id)}
+                    className="omf-focus omf-card grid grid-cols-[48px_1fr] items-center gap-3.5 p-3 transition-transform active:scale-[0.98]"
                   >
                     <span className="block w-12">
                       <ReleaseSleeve
@@ -250,10 +257,11 @@ function MultiLinksPageInner() {
                       <span className="block truncate text-[16px] font-semibold tracking-[-0.01em]">
                         {getReleaseDisplayTitle(r) || "Без названия"}
                       </span>
-                      <span className="mt-0.5 block truncate text-[13px] text-omf-graphite">
-                        {waiting
-                          ? "На проверке — ссылка после приёма"
-                          : `На площадках — ссылка через ${DSP_REVIEW_DAYS_TEXT}`}
+                      <span className="mt-1 flex min-w-0 items-center gap-2">
+                        <StatusBadge status={waiting ? "processing" : "ready"} />
+                        <span className="truncate text-[13px] text-omf-graphite">
+                          {waiting ? "ссылка после приёма" : `ссылка через ${DSP_REVIEW_DAYS_TEXT}`}
+                        </span>
                       </span>
                     </span>
                   </Link>
@@ -278,7 +286,7 @@ export default function MultiLinksPage() {
         fallback={
           <div className="min-h-app px-1 pb-40 pt-6">
             <div className="mx-auto max-w-lg space-y-6">
-              <div className="h-24 animate-pulse rounded-control bg-omf-surface" />
+              <div className="h-24 skeleton-shimmer-bg rounded-[20px]" />
               <LibraryReleaseSkeletonGrid count={4} variant="rows" />
             </div>
           </div>

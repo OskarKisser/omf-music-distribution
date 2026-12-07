@@ -25,7 +25,7 @@ export function AdminTakedownPanel({
 
   if (release.status === "removed") {
     return (
-      <section className="mt-2 border-t border-omf-line pt-4" aria-label="Удалён с площадок">
+      <section className="glass-card mt-3 px-4 py-4" aria-label="Удалён с площадок">
         <p className="text-[14px] text-omf-graphite">Релиз удалён с площадок, артисту написали.</p>
       </section>
     );
@@ -54,7 +54,7 @@ export function AdminTakedownPanel({
         type="button"
         disabled={busy}
         onClick={() => void confirm()}
-        className="omf-btn-primary h-11 flex-1 bg-omf-red text-[14px] disabled:opacity-50"
+        className="omf-btn-primary omf-btn-danger h-11 flex-1 text-[14px] disabled:opacity-50"
       >
         {busy ? "Сохраняем…" : "Да, снят — написать артисту"}
       </button>
@@ -73,7 +73,7 @@ export function AdminTakedownPanel({
       onClick={() => setConfirming(true)}
       className={
         requested
-          ? "omf-btn-primary mt-3 h-11 w-full gap-2 bg-omf-red text-[14px]"
+          ? "omf-btn-primary omf-btn-danger mt-3 h-11 w-full gap-2 text-[14px]"
           : "omf-focus -ml-1 mt-1 inline-flex items-center gap-1.5 rounded-full px-1 py-1.5 text-[14px] text-omf-graphite hover:text-omf-ink"
       }
     >
@@ -84,10 +84,10 @@ export function AdminTakedownPanel({
 
   if (!requested) {
     return (
-      <section className="mt-2 border-t border-omf-line pt-4" aria-label="Снятие с площадок">
+      <section className="glass-card mt-3 px-4 py-4" aria-label="Снятие с площадок">
         {button}
         <p className="mt-0.5 text-[13px] text-omf-faint">
-          Если артист попросил снять релиз в личке: сначала сними у дистрибьютора, потом нажми.
+          Сначала сними у дистрибьютора.
         </p>
       </section>
     );
@@ -95,7 +95,7 @@ export function AdminTakedownPanel({
 
   return (
     <section
-      className="mb-4 rounded-2xl border border-[rgba(229,72,77,0.4)] bg-[rgba(229,72,77,0.1)] p-4"
+      className="mb-4 rounded-[22px] border border-[rgba(229,72,77,0.35)] bg-[rgba(229,72,77,0.1)] p-4"
       aria-label="Артист просит удалить релиз"
     >
       <p className="text-[15px] font-semibold">Артист просит удалить релиз с площадок</p>

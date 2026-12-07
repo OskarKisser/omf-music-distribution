@@ -5,6 +5,8 @@ import { useRouter, usePathname } from "next/navigation";
 import { createSupabaseBrowser } from "@/lib/supabase";
 import { appendCurrentTelegramHash } from "@/lib/telegram";
 import { forgetWebAdmin } from "@/lib/admin";
+import { forgetReleasesIdentity } from "@/lib/hooks/useReleases";
+import { clearReleaseDetailsCache } from "@/lib/release-details-cache";
 import type { User } from "@supabase/supabase-js";
 
 /**
@@ -18,6 +20,8 @@ let knownUser: User | null | undefined = null;
 export function forgetWebUser() {
   knownUser = null;
   forgetWebAdmin();
+  forgetReleasesIdentity();
+  clearReleaseDetailsCache();
 }
 
 /**
@@ -34,6 +38,11 @@ export function useWebAuth(options?: { redirectToLogin?: boolean }) {
     const supabase = createSupabaseBrowser();
 
     const apply = (next: User | undefined) => {
+      // Сменился или вышел пользователь — кэши прошлого сеанса не показываем.
+      if (knownUser && next?.id !== knownUser.id) {
+        forgetReleasesIdentity();
+        clearReleaseDetailsCache();
+      }
       knownUser = next;
       setUser(next);
       if (!next && redirectToLogin && pathname !== "/login") {

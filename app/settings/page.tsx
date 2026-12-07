@@ -4,7 +4,9 @@ import { useState, useCallback, useEffect } from "react";
 import useSWR from "swr";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, ChevronRight } from "lucide-react";
+import { ChevronRight, Shield } from "lucide-react";
+import { ScreenBack } from "@/components/ui/ScreenBack";
+import { NumberTicker } from "@/components/magicui/number-ticker";
 import { isAdminUi, isAdminUiByWebSession, peekWebAdminUi } from "@/lib/admin";
 import { fetchAdminModerationQueue } from "@/features/admin/moderation-queue";
 import { fetchAdminAwaitingLink } from "@/features/admin/awaiting-link";
@@ -67,7 +69,7 @@ function ToggleRow({
   disabled?: boolean;
 }) {
   return (
-    <div className="flex w-full items-center justify-between gap-4 border-b border-omf-line py-3.5">
+    <div className="flex w-full items-center justify-between gap-4 border-b border-[var(--omf-line)] py-3.5">
       <div className="min-w-0">
         <p className="text-[15px] text-omf-ink">{label}</p>
         {hint ? <p className="mt-0.5 text-[13px] text-omf-graphite">{hint}</p> : null}
@@ -106,10 +108,10 @@ const BOT_USERNAME = process.env.NEXT_PUBLIC_TELEGRAM_BOT_USERNAME?.trim() || "O
 
 /** Группа строк на подложке: как в системных настройках, без пустых полос между пунктами. */
 function Group({ children }: { children: React.ReactNode }) {
-  return <div className="overflow-hidden rounded-[16px] bg-omf-surface px-4 [&>*:last-child]:border-b-0">{children}</div>;
+  return <div className="glass-card overflow-hidden !rounded-[20px] px-4 py-0 [&>*:last-child]:border-b-0">{children}</div>;
 }
 
-const rowClass = "flex min-h-[52px] w-full items-center gap-3 border-b border-omf-line py-3 text-left text-[15px]";
+const rowClass = "flex min-h-[52px] w-full items-center gap-3 border-b border-[var(--omf-line)] py-3 text-left text-[15px]";
 
 function SectionTitle({ id, children }: { id: string; children: React.ReactNode }) {
   return (
@@ -129,13 +131,16 @@ function AdminShortcut() {
   return (
     <Link
       href="/admin"
-      className="omf-focus mt-6 flex items-center gap-3 rounded-[16px] bg-omf-ultra px-4 py-3.5 text-white transition-transform active:scale-[0.99]"
+      className="omf-focus glass-card mt-6 flex items-center gap-3 !rounded-[20px] px-4 py-3.5 text-omf-ink transition-transform active:scale-[0.99]"
     >
+      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] bg-[var(--omf-accent-soft)] text-[var(--omf-ultra-text)]">
+        <Shield className="h-5 w-5" aria-hidden />
+      </span>
       <span className="min-w-0 flex-1">
         <span className="block text-[16px] font-semibold tracking-[-0.01em]">Модерация</span>
-        <span className="mt-0.5 block truncate text-[13px] text-white/75">{parts.length > 0 ? parts.join(", ") : "Открыть"}</span>
+        <span className="mt-0.5 block truncate text-[13px] text-omf-graphite">{parts.length > 0 ? parts.join(", ") : "Открыть"}</span>
       </span>
-      <ChevronRight className="h-5 w-5 shrink-0" aria-hidden />
+      <ChevronRight className="h-5 w-5 shrink-0 text-omf-faint" aria-hidden />
     </Link>
   );
 }
@@ -193,18 +198,18 @@ export default function SettingsPage() {
 
   return (
     <div className="mx-auto w-full max-w-lg px-1 pb-40 pt-4 text-omf-ink">
-      <button
-        type="button"
-        onClick={() => router.back()}
-        className="omf-focus -ml-2 inline-flex items-center gap-1.5 rounded-full px-2 py-1.5 text-[14px] text-omf-graphite transition-colors hover:text-omf-ink"
-      >
-        <ArrowLeft className="h-4 w-4" aria-hidden />
-        Релизы
-      </button>
+      <ScreenBack
+        label="Релизы"
+        onBack={() => {
+          if (window.history.length > 1) router.back();
+          else router.push("/library");
+        }}
+      />
 
       <header className="mt-4 flex items-center gap-3.5">
         <span
-          className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-omf-ultra text-[26px] font-bold text-white"
+          className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full text-[26px] font-bold text-white shadow-[var(--omf-accent-glow)]"
+          style={{ background: "var(--omf-accent-gradient)" }}
           aria-hidden
         >
           {initial}
@@ -222,7 +227,7 @@ export default function SettingsPage() {
       {isAdmin ? <AdminShortcut /> : null}
 
       {total > 0 ? (
-        <dl className="mt-6 grid grid-cols-3 rounded-[18px] bg-omf-surface px-4 py-3.5">
+        <dl className="glass-card mt-6 grid grid-cols-3 !rounded-[20px] px-4 py-3.5">
           {[
             [total, pluralRu(total, ["релиз", "релиза", "релизов"])],
             [live, "на площадках"],
@@ -231,7 +236,7 @@ export default function SettingsPage() {
             <div key={String(label)} className="min-w-0">
               <dt className="sr-only">{label}</dt>
               <dd>
-                <span className="block text-[22px] font-bold leading-none tracking-[-0.03em] tabular-nums">{n}</span>
+                <NumberTicker value={Number(n)} className="block text-[22px] font-bold leading-none tracking-[-0.03em]" />
                 <span className="mt-1.5 block text-[13px] leading-tight text-omf-graphite">{label}</span>
               </dd>
             </div>
@@ -277,9 +282,9 @@ export default function SettingsPage() {
         ) : isLoading ? (
           <Group>
             {NOTIFY_ROWS.map((r) => (
-              <div key={r.key} aria-busy="true" className="flex items-center justify-between border-b border-omf-line py-4">
-                <div className="h-4 w-44 animate-pulse rounded bg-omf-surface-2" />
-                <div className="h-8 w-[52px] animate-pulse rounded-full bg-omf-surface-2" />
+              <div key={r.key} aria-busy="true" className="flex items-center justify-between border-b border-[var(--omf-line)] py-4">
+                <div className="h-4 w-44 skeleton-shimmer-bg rounded" />
+                <div className="h-8 w-[52px] skeleton-shimmer-bg rounded-full" />
               </div>
             ))}
           </Group>

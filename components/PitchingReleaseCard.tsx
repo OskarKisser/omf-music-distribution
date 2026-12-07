@@ -41,7 +41,7 @@ export function PitchingReleaseCard({ releaseId, title, artist, coverUrl, kit, o
           onToggle();
         }}
         aria-haspopup="dialog"
-        className="omf-focus grid w-full grid-cols-[56px_1fr_18px] items-center gap-3.5 rounded-[18px] bg-omf-surface p-2.5 text-left transition-transform active:scale-[0.98]"
+        className="omf-focus grid w-full grid-cols-[56px_1fr_18px] items-center gap-3.5 omf-card p-3 text-left transition-transform active:scale-[0.98]"
       >
         <span className="block w-14">
           <ReleaseSleeve seed={releaseId} title={title} artist={artist} coverUrl={coverUrl} size="thumb" />
@@ -173,8 +173,8 @@ function PressKitForm({
           rows={5}
           placeholder="Например: «Летний поп-трек про первую поездку к морю…»"
           className={cn(
-            "omf-focus mt-1.5 w-full resize-none rounded-control border bg-omf-bg px-4 py-3 text-[16px] leading-relaxed text-omf-ink outline-none placeholder:text-omf-faint focus:border-omf-ultra",
-            tooLong ? "border-omf-red" : "border-omf-line"
+            "omf-focus mt-1.5 w-full resize-none rounded-control border bg-[var(--omf-glass-bg)] px-4 py-3 text-[16px] leading-relaxed text-omf-ink outline-none placeholder:text-omf-faint focus:border-omf-ultra",
+            tooLong ? "border-omf-red" : "border-[var(--omf-glass-edge)]"
           )}
           aria-describedby={`${textId}-count`}
         />
@@ -207,7 +207,7 @@ function PressKitForm({
             <img
               src={shownPhoto}
               alt="Фото артиста"
-              className="h-32 w-32 rounded-control bg-omf-surface object-cover"
+              className="h-32 w-32 rounded-control bg-omf-surface object-cover shadow-[var(--omf-shadow-soft)]"
             />
             <div className="flex flex-col gap-1.5">
               <button

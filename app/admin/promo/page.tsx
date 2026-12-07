@@ -88,11 +88,11 @@ export default function AdminPromoPage() {
       <header className="mb-5 flex items-end justify-between gap-3">
         <div>
           <h1 className="text-[32px] font-bold leading-none tracking-[-0.045em]">Модерация</h1>
-          <p className="mt-2 text-[14px] text-omf-graphite">Заказы промо-роликов</p>
+          
         </div>
         <Link
           href="/admin/promo/settings"
-          className="omf-focus flex items-center gap-1.5 rounded-control border border-omf-line px-3 py-2 text-[14px] text-omf-ink"
+          className="omf-focus flex items-center gap-1.5 glass rounded-control px-3 py-2 text-[14px] text-omf-ink"
         >
           <Settings2 className="h-4 w-4" aria-hidden /> Цена и примеры
         </Link>
@@ -128,7 +128,7 @@ export default function AdminPromoPage() {
       {isLoading && !data ? (
         <div className="space-y-2">
           {[0, 1, 2].map((i) => (
-            <div key={i} className="h-[74px] animate-pulse rounded-[14px] bg-omf-surface" />
+            <div key={i} className="h-[74px] skeleton-shimmer-bg rounded-[14px]" />
           ))}
         </div>
       ) : orders.length === 0 && !error ? (

@@ -1,5 +1,6 @@
 "use client";
 
+import { AdminEmpty } from "@/components/admin/AdminEmpty";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -104,7 +105,7 @@ export default function AdminCatalogPage() {
 
       <header className="mb-5">
         <h1 className="text-[32px] font-bold leading-none tracking-[-0.045em]">Модерация</h1>
-        <p className="mt-2 text-[14px] text-omf-graphite">Всё, что отгрузили на площадки</p>
+        
       </header>
       <AdminTabs active="catalog" />
 
@@ -121,7 +122,7 @@ export default function AdminCatalogPage() {
               ["за месяц", summary.tracksThisMonth]
             ] as const
           ).map(([label, value]) => (
-            <div key={label} className="rounded-[14px] bg-omf-surface px-2.5 py-2.5">
+            <div key={label} className="glass rounded-[14px] px-2.5 py-2.5">
               <dd className="text-[20px] font-bold leading-none tracking-[-0.02em] tabular-nums">{value}</dd>
               <dt className="mt-1 text-[11px] leading-tight text-omf-graphite">{label}</dt>
             </div>
@@ -172,20 +173,17 @@ export default function AdminCatalogPage() {
             onChange={(e) => setQuery(e.target.value)}
             placeholder={tab === "tracks" ? "Трек, релиз или артист" : "Артист"}
             aria-label="Поиск по каталогу"
-            className="omf-focus mb-2 h-11 w-full rounded-[12px] bg-omf-surface px-3.5 text-[16px] text-omf-ink placeholder:text-omf-faint focus:outline-none focus:ring-1 focus:ring-omf-ultra"
+            className="omf-focus mb-2 h-11 w-full glass rounded-[12px] px-3.5 text-[16px] text-omf-ink placeholder:text-omf-faint focus:outline-none focus:ring-1 focus:ring-omf-ultra"
           />
         </>
       ) : null}
 
       {!showSkeleton && !errorMessage && data && releases.length === 0 && (
-        <div className="border-t border-omf-line pt-6">
-          <p className="text-[18px] font-bold tracking-tight">Пока пусто</p>
-          <p className="mt-1.5 text-[14px] text-omf-graphite">Здесь появятся треки, когда примешь первый релиз.</p>
-        </div>
+        <AdminEmpty title="Пока пусто" text="Здесь появятся треки, когда примешь первый релиз." />
       )}
 
       {releases.length > 0 && listLength === 0 && (
-        <p className="border-t border-omf-line pt-6 text-[14px] text-omf-graphite">Ничего не нашлось. Поменяй запрос.</p>
+        <p className="glass-card px-4 py-3.5 text-[14px] text-omf-graphite">Ничего не нашлось. Поменяй запрос.</p>
       )}
 
       {tab === "tracks" && tracks.length > 0 ? (

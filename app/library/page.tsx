@@ -1,7 +1,7 @@
 "use client";
 
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ChevronRight, Plus, X } from "lucide-react";
+import { ChevronRight, Plus } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { PullRefreshBrand } from "@/components/PullRefreshBrand";
@@ -9,7 +9,11 @@ import { ReleaseRow } from "@/components/library/ReleaseRow";
 import { ReferralInviteLink } from "@/components/ReferralCard";
 import { ReferralWelcome, useReferralDiscountPending } from "@/components/ReferralWelcome";
 import { FirstReleaseEmpty, type FirstReleaseFormat } from "@/components/library/FirstReleaseEmpty";
-import { LibraryReleaseSkeletonGrid } from "@/components/ui/LibrarySkeleton";
+import { LibraryReleaseSkeletonGrid, LibraryStatsSkeletonRow, Skeleton } from "@/components/ui/LibrarySkeleton";
+import { LibraryStats } from "@/components/library/LibraryStats";
+import { AccentButton } from "@/components/ui/AccentButton";
+import { ErrorState } from "@/components/ui/ErrorState";
+import { BottomSheet } from "@/components/ui/BottomSheet";
 import { reopenRejectedRelease, resumeDraftFromRelease } from "@/features/release/createRelease/actions";
 import { prepareNewReleaseDraft, useCreateReleaseDraftStore } from "@/features/release/createRelease/store";
 import { normalizeReleaseStatus } from "@/lib/release-status";
@@ -17,6 +21,7 @@ import { getReleaseDisplayTitle } from "@/repositories/releases.repo";
 import { useReleases, type ReleaseListRow } from "@/lib/hooks/useReleases";
 import { isUnseenDecision, markStatusSeen, readSeenStatuses } from "@/lib/seen-release-status";
 import { hapticMap } from "@/lib/haptic-map";
+import { prefetchReleaseDetails } from "@/lib/release-details-cache";
 import { toast } from "sonner";
 import { AuthGuard } from "@/components/AuthGuard";
 import { useIsTelegramMiniApp } from "@/lib/hooks/useIsTelegramMiniApp";
@@ -30,7 +35,6 @@ import { releaseTypeLabel } from "@/lib/release-type-label";
 import { ReleaseSleeve } from "@/components/ReleaseSleeve";
 import { describeRejection, type RejectionSummary } from "@/lib/rejection-reasons";
 import { getTelegramInitDataForApiHeader, getTelegramUserIdForSupabaseRequests, getTelegramUsername } from "@/lib/telegram";
-import { FullScreenLoader } from "@/components/FullScreenLoader";
 
 
 type LibraryStatusFilter = "all" | "processing" | "ready" | "failed" | "draft";
@@ -371,6 +375,8 @@ function LibraryPageInner() {
       return;
     }
     hapticMap.impactLight();
+    // Данные карточки грузим параллельно с переходом, а не после него.
+    prefetchReleaseDetails(release.id);
     router.push(`/release/${release.id}`);
   };
 
@@ -392,6 +398,7 @@ function LibraryPageInner() {
         artist={release.artist_name}
         coverUrl={release.artwork_url}
         kind={nextStep.kind}
+        status={normalized}
         statusLine={{
           text: [releaseTypeLabel(release.release_type), nextStep.cardLine || nextStep.title]
             .filter(Boolean)
@@ -440,7 +447,8 @@ function LibraryPageInner() {
             >
               <span
                 aria-hidden
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-omf-ultra text-[15px] font-semibold text-white"
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[15px] font-semibold text-white shadow-[var(--omf-accent-glow)]"
+                style={{ background: "var(--omf-accent-gradient)" }}
               >
                 {(heroArtistName.trim()[0] ?? "?").toUpperCase()}
               </span>
@@ -453,21 +461,17 @@ function LibraryPageInner() {
                 ) : null}
               </span>
             </Link>
-            <button
-              type="button"
-              onClick={() => handleCreate()}
-              className="omf-focus flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-omf-ink px-4 text-[15px] font-semibold text-omf-bg transition-transform active:scale-95"
-            >
+            <AccentButton size="pill" type="button" onClick={() => handleCreate()} className="shrink-0 gap-1.5">
               <Plus className="h-4 w-4" strokeWidth={2.4} aria-hidden />
               Новый релиз
-            </button>
+            </AccentButton>
           </div>
           <h1 className="mt-6 text-[32px] font-bold leading-none tracking-[-0.045em] text-omf-ink">{heroTitle}</h1>
           {firstReturned && selectedView === "all" ? (
             <button
               type="button"
               onClick={() => openRelease(firstReturned)}
-              className="omf-focus mt-4 flex w-full items-center gap-3 rounded-[14px] bg-[rgba(229,72,77,0.12)] px-3.5 py-3 text-left transition-transform active:scale-[0.98]"
+              className="omf-focus mt-4 flex w-full items-center gap-3 rounded-[20px] bg-[color-mix(in_srgb,var(--omf-red)_13%,transparent)] px-3.5 py-3 text-left shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--omf-red)_22%,transparent)] transition-transform active:scale-[0.98]"
             >
               <span className="block w-10 shrink-0">
                 <ReleaseSleeve
@@ -483,11 +487,15 @@ function LibraryPageInner() {
                     ? `${returnedReleases.length} ${pluralRu(returnedReleases.length, ["релиз", "релиза", "релизов"])} вернули`
                     : `«${getReleaseDisplayTitle(firstReturned) || "Без названия"}» вернули`}
                 </span>
-                <span className="block truncate text-[13px] text-[#ff9a9d]">
+                <span className="block truncate text-[13px] text-[var(--omf-red-text)]">
                   {firstReturnedReason || "Посмотри замечания модератора"}
                 </span>
               </span>
-              <span className="flex shrink-0 items-center text-[14px] font-semibold text-omf-ink">
+              {/* Magic UI PulsatingButton (пульс без вложенной кнопки: вся строка уже кнопка). */}
+              <span
+                className="flex shrink-0 animate-magic-pulse items-center gap-0.5 rounded-full bg-[var(--omf-red)] py-1.5 pl-3 pr-2 text-[13px] font-semibold text-white"
+                style={{ ["--pulse-color" as string]: "rgba(239,82,87,0.35)", ["--duration" as string]: "2.2s", ["--distance" as string]: "6px" }}
+              >
                 Исправить
                 <ChevronRight className="h-4 w-4" aria-hidden />
               </span>
@@ -498,33 +506,28 @@ function LibraryPageInner() {
 
         {!hasReleases && showListSkeleton && !showAuthWait ? (
           <div aria-busy="true" aria-label="Загружаем релизы">
+            <LibraryStatsSkeletonRow />
             <LibraryReleaseSkeletonGrid count={5} variant="rows" />
           </div>
         ) : !hasReleases && showAuthWait ? (
-          <FullScreenLoader
-            state="connecting"
-            label={
-              !authReady
+          <div aria-busy="true" role="status">
+            <span className="sr-only">
+              {!authReady
                 ? "Загрузка…"
                 : userId === null || authMode === null
                   ? "Подключаем Telegram…"
-                  : "Загружаем релизы…"
-            }
-          />
-        ) : !showListSkeleton && error != null ? (
-          <div className="border-t border-omf-line pt-6">
-            <p className="text-[18px] font-bold tracking-tight">Не удалось загрузить релизы</p>
-            <p className="mt-1.5 text-[14px] text-omf-graphite">
-              Проверь интернет и попробуй ещё раз. Если не поможет, перезапусти приложение.
-            </p>
-            <button
-              type="button"
-              className="omf-btn-primary mt-5"
-              onClick={() => void mutate(undefined, { revalidate: true })}
-            >
-              Загрузить снова
-            </button>
+                  : "Загружаем релизы…"}
+            </span>
+            <LibraryStatsSkeletonRow />
+            <LibraryReleaseSkeletonGrid count={5} variant="rows" />
           </div>
+        ) : !showListSkeleton && error != null ? (
+          <ErrorState
+            title="Не удалось загрузить релизы"
+            text="Проверь интернет и попробуй ещё раз. Если не поможет, перезапусти приложение."
+            retryLabel="Загрузить снова"
+            onRetry={() => void mutate(undefined, { revalidate: true })}
+          />
         ) : showEmptyState && isEmpty ? (
           <FirstReleaseEmpty
             artistName={heroArtistName}
@@ -535,9 +538,12 @@ function LibraryPageInner() {
           />
         ) : (
           <>
+            {selectedView === "all" && error == null ? (
+              <LibraryStats total={releases.length} processing={statusCounts.processing} ready={statusCounts.ready} />
+            ) : null}
             {releases.length >= STATUS_FILTER_MIN_RELEASES && error == null && selectedView === "all" && (
               <div
-                className="omf-fade-right -mr-1 mb-6 flex gap-1 overflow-x-auto pr-8 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                className="omf-fade-right -mr-1 mb-5 flex gap-1.5 overflow-x-auto pr-8 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
                 role="tablist"
                 aria-label="Фильтр по статусу"
               >
@@ -557,11 +563,13 @@ function LibraryPageInner() {
                       }}
                       className={cn(
                         "omf-focus shrink-0 rounded-full px-3.5 py-1.5 text-[14px] transition-colors",
-                        active ? "bg-omf-surface-2 font-medium text-omf-ink" : "text-omf-graphite hover:text-omf-ink"
+                        active
+                          ? "bg-omf-ink font-semibold text-omf-bg shadow-[var(--omf-shadow-soft)]"
+                          : "glass-card !rounded-full !shadow-none text-omf-graphite hover:text-omf-ink"
                       )}
                     >
                       {chip.label}
-                      <span className="ml-1 tabular-nums text-omf-faint">{count}</span>
+                      <span className={cn("ml-1 tabular-nums", active ? "opacity-60" : "text-omf-faint")}>{count}</span>
                     </button>
                   );
                 })}
@@ -578,7 +586,7 @@ function LibraryPageInner() {
 
             <div
               key={statusFilter}
-              className={cn("flex flex-col gap-1", isWeb && "sm:grid sm:grid-cols-2 sm:gap-x-6 sm:gap-y-1")}
+              className={cn("flex flex-col gap-2.5", isWeb && "sm:grid sm:grid-cols-2 sm:gap-x-4 sm:gap-y-3")}
             >
               {filteredReleases.map((release, i) => renderReleaseRow(release, i))}
             </div>
@@ -592,52 +600,35 @@ function LibraryPageInner() {
         )}
       </div>
 
-      {adminNotesModal && (
-        <div
-          key="admin-notes-modal"
-          className="omf-backdrop-in fixed inset-0 z-[100] flex items-end justify-center bg-black/60 p-4 sm:items-center"
-          onClick={() => setAdminNotesModal(null)}
-        >
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="admin-notes-title"
-            className="omf-sheet-in w-full max-w-[420px] rounded-[20px] border border-omf-line bg-omf-surface p-5"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0">
-                <p className="truncate text-[13px] text-omf-graphite">{adminNotesModal.title}</p>
-                <h2 id="admin-notes-title" className="mt-0.5 text-[18px] font-bold tracking-tight text-omf-ink">
-                  Почему релиз отклонён
-                </h2>
-              </div>
-              <button
-                type="button"
-                className="omf-focus -mr-1 rounded-full p-1.5 text-omf-graphite hover:bg-omf-surface-2 hover:text-omf-ink"
-                aria-label="Закрыть"
-                onClick={() => setAdminNotesModal(null)}
-              >
-                <X className="h-5 w-5" />
-              </button>
+      <BottomSheet
+        open={adminNotesModal != null}
+        onClose={() => setAdminNotesModal(null)}
+        header={(titleId) =>
+          adminNotesModal ? (
+            <div className="min-w-0">
+              <p className="truncate text-[13px] text-omf-graphite">{adminNotesModal.title}</p>
+              <h2 id={titleId} className="mt-0.5 text-[18px] font-bold tracking-tight text-omf-ink">
+                Почему релиз отклонён
+              </h2>
             </div>
+          ) : null
+        }
+      >
+        {adminNotesModal ? (
+          <>
             <RejectionNotice
-              className="mt-4 max-h-[60vh] overflow-y-auto border-0 p-0"
+              className="border-0 p-0"
               showTitle={false}
               summary={adminNotesModal.summary}
               fixing={resumingId === adminNotesModal.id}
               onFix={() => void handleFixRejected(adminNotesModal.id)}
             />
-            <button
-              type="button"
-              className="omf-btn-secondary mt-3 w-full"
-              onClick={() => setAdminNotesModal(null)}
-            >
+            <button type="button" className="omf-btn-secondary mt-3 w-full" onClick={() => setAdminNotesModal(null)}>
               Закрыть
             </button>
-          </div>
-        </div>
-      )}
+          </>
+        ) : null}
+      </BottomSheet>
     </div>
   );
 }
@@ -649,8 +640,9 @@ export default function LibraryPage() {
         fallback={
           <div className="min-h-app px-5 pb-40 pt-10">
             <div className="mx-auto max-w-lg">
-              <div className="mb-8 h-[84px] w-3/4 animate-pulse rounded-control bg-omf-surface" />
-              <LibraryReleaseSkeletonGrid count={4} />
+              <Skeleton className="mb-8 h-[84px] w-3/4 rounded-[20px]" />
+              <LibraryStatsSkeletonRow />
+              <LibraryReleaseSkeletonGrid count={4} variant="rows" />
             </div>
           </div>
         }

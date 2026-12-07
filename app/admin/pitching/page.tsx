@@ -1,5 +1,6 @@
 "use client";
 
+import { AdminEmpty } from "@/components/admin/AdminEmpty";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -134,7 +135,7 @@ export default function AdminPitchingPage() {
         <p className="mt-2 text-[14px] text-omf-graphite">
           {total.upcoming.length > 0
             ? `${total.upcoming.length} ${pluralRu(total.upcoming.length, ["релиз ждёт", "релиза ждут", "релизов ждут"])} отправки редакциям`
-            : "Пресс-релизы артистов для редакций"}
+            : null}
         </p>
       </header>
       <AdminTabs active="pitching" counts={{ pitching: data ? total.upcoming.length : undefined }} />
@@ -149,18 +150,15 @@ export default function AdminPitchingPage() {
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Релиз или артист"
           aria-label="Поиск по питчингу"
-          className="omf-focus mb-2 h-11 w-full rounded-[12px] bg-omf-surface px-3.5 text-[16px] text-omf-ink placeholder:text-omf-faint focus:outline-none focus:ring-1 focus:ring-omf-ultra"
+          className="omf-focus mb-2 h-11 w-full glass rounded-[12px] px-3.5 text-[16px] text-omf-ink placeholder:text-omf-faint focus:outline-none focus:ring-1 focus:ring-omf-ultra"
         />
       ) : null}
 
       {!showSkeleton && !errorMessage && data && totalCount === 0 ? (
-        <div className="border-t border-omf-line pt-6">
-          <p className="text-[18px] font-bold tracking-tight">Пока никто не заполнил</p>
-          <p className="mt-1.5 text-[14px] text-omf-graphite">
-            Артист может заполнить питчинг, когда получит ссылку на релиз. Бот пришлёт уведомление, как только это
-            случится.
-          </p>
-        </div>
+        <AdminEmpty
+          title="Пока никто не заполнил"
+          text="Артист может заполнить питчинг, когда получит ссылку на релиз. Бот пришлёт уведомление, как только это случится."
+        />
       ) : null}
 
       {totalCount > 0 && upcoming.length + released.length === 0 ? (
@@ -172,9 +170,6 @@ export default function AdminPitchingPage() {
           <h2 id="pitch-upcoming" className="text-[15px] font-bold tracking-tight">
             До выхода
           </h2>
-          <p className="mt-0.5 text-[13px] leading-snug text-omf-graphite">
-            Отправь редакциям, пока релиз не вышел. Ближайшие сверху.
-          </p>
           <ul className="mt-1 flex flex-col">
             {upcoming.map((r) => (
               <PitchRow key={r.id} r={r} today={today} upcoming />

@@ -6,7 +6,6 @@ import { AnimatePresence, motion } from "framer-motion";
 import { X } from "lucide-react";
 import { SPRING_UI } from "@/lib/motion-spring";
 import { formatReleaseDateDayMonthRu, normalizeReleaseDate, normalizeUpc } from "@/lib/admin-release-publish";
-import { DSP_REVIEW_DAYS_TEXT } from "@/lib/release-next-step";
 import { describePayment, isPaymentConfirmed } from "@/lib/release-payment";
 import { BusyLabel } from "@/components/BusyLabel";
 
@@ -139,7 +138,7 @@ export function AdminApproveSmartLinkModal({
             animate={{ y: 0 }}
             exit={{ y: "100%" }}
             transition={SPRING_UI}
-            className="relative z-10 mx-auto w-full max-w-md rounded-t-[24px] border border-b-0 border-omf-line bg-omf-surface p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] sm:mb-6 sm:rounded-[24px] sm:border-b"
+            className="relative z-10 mx-auto w-full max-w-md omf-sheet rounded-t-[24px] border-b-0 p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] sm:mb-6 sm:rounded-[24px] sm:border-b"
           >
             <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-omf-line-strong sm:hidden" aria-hidden />
             <div className="flex items-start justify-between gap-3">
@@ -149,10 +148,10 @@ export function AdminApproveSmartLinkModal({
                 </h2>
                 <p className="mt-1 text-[14px] leading-relaxed text-omf-graphite">
                   {editingLink
-                    ? "Новая ссылка сразу появится у артиста в приложении. Второго сообщения в боте не будет."
+                    ? "Артист сразу увидит новую ссылку, без сообщения в боте."
                     : isLinkMode
-                    ? "Артист получит ссылку в боте и увидит её в приложении. После этого WAV удалятся из хранилища — скачай их заранее, если ещё нужны."
-                    : `Артист получит сообщение, что релиз принят и ушёл на площадки (обычно ${DSP_REVIEW_DAYS_TEXT}). Ссылку добавишь позже в блоке «Ждут ссылку».`}
+                    ? "Артист получит ссылку в боте. WAV после этого удалятся — скачай заранее, если нужны."
+                    : `Артист получит сообщение, что релиз принят. Ссылку добавишь позже.`}
                 </p>
               </div>
               <button
@@ -181,7 +180,7 @@ export function AdminApproveSmartLinkModal({
                 setLocalError(null);
               }}
               placeholder="https://band.link/…"
-              className="mt-2 min-h-[52px] w-full rounded-control border border-omf-line bg-omf-bg px-4 py-3 text-[16px] text-omf-ink outline-none placeholder:text-omf-faint focus:border-omf-ultra disabled:opacity-50"
+              className="mt-2 min-h-[52px] w-full glass rounded-control px-4 py-3 text-[16px] text-omf-ink outline-none placeholder:text-omf-faint focus:border-omf-ultra disabled:opacity-50"
             />
 
             {showUpc ? (
@@ -200,7 +199,7 @@ export function AdminApproveSmartLinkModal({
                     setLocalError(null);
                   }}
                   placeholder="12 или 13 цифр"
-                  className="mt-2 min-h-[52px] w-full rounded-control border border-omf-line bg-omf-bg px-4 py-3 text-[16px] tabular-nums text-omf-ink outline-none placeholder:text-omf-faint focus:border-omf-ultra disabled:opacity-50"
+                  className="mt-2 min-h-[52px] w-full glass rounded-control px-4 py-3 text-[16px] tabular-nums text-omf-ink outline-none placeholder:text-omf-faint focus:border-omf-ultra disabled:opacity-50"
                 />
 
                 <label htmlFor="admin-release-date" className="mt-4 block text-[13px] text-omf-graphite">
@@ -215,7 +214,7 @@ export function AdminApproveSmartLinkModal({
                     setReleaseDate(e.target.value);
                     setLocalError(null);
                   }}
-                  className="mt-2 min-h-[52px] w-full rounded-control border border-omf-line bg-omf-bg px-4 py-3 text-[16px] tabular-nums text-omf-ink outline-none focus:border-omf-ultra disabled:opacity-50"
+                  className="mt-2 min-h-[52px] w-full glass rounded-control px-4 py-3 text-[16px] tabular-nums text-omf-ink outline-none focus:border-omf-ultra disabled:opacity-50"
                 />
                 {releaseDate !== initialDate && initialDate ? (
                   <p className="mt-1.5 text-[13px] text-omf-yellow">

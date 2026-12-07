@@ -1,5 +1,6 @@
 "use client";
 
+import { AdminEmpty } from "@/components/admin/AdminEmpty";
 import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
@@ -12,6 +13,7 @@ import { AdminTabs, type AdminTab } from "@/components/admin/AdminTabs";
 import { fetchAdminAwaitingLink } from "@/features/admin/awaiting-link";
 import { AdminRejectModal } from "@/components/AdminRejectModal";
 import { AdminReleaseCard } from "@/components/AdminReleaseCard";
+import { Link2 } from "lucide-react";
 import { AdminStatsPanel } from "@/components/admin/AdminStatsPanel";
 import { AdminStuckList } from "@/components/admin/AdminStuckList";
 import { PullRefreshBrand } from "@/components/PullRefreshBrand";
@@ -393,9 +395,7 @@ function AdminPageInner() {
                 </>
               ) : null}
             </>
-          ) : (
-            "Очередь пуста"
-          )}
+          ) : null}
         </p>
       </header>
       <AdminTabs active={view} counts={{ queue: moderationQueue.length, links: awaitingLink?.length }} />
@@ -446,7 +446,7 @@ function AdminPageInner() {
                 placeholder="Поиск"
                 aria-label="Поиск по очереди"
                 className={cn(
-                  "omf-focus h-11 w-full rounded-[12px] bg-omf-surface pl-3.5 text-[16px] text-omf-ink placeholder:text-omf-faint focus:outline-none focus:ring-1 focus:ring-omf-ultra",
+                  "omf-focus h-11 w-full glass rounded-[12px] pl-3.5 text-[16px] text-omf-ink placeholder:text-omf-faint focus:outline-none focus:ring-1 focus:ring-omf-ultra",
                   filterCounts.with_errors > 0 ? "pr-[124px]" : "pr-3.5"
                 )}
               />
@@ -504,16 +504,14 @@ function AdminPageInner() {
       )}
 
       {!showQueueSkeleton && !errorMessage && moderationQueueFiltered.length === 0 && (
-        <div className="border-t border-omf-line pt-6">
-          <p className="text-[18px] font-bold tracking-tight">
-            {moderationQueue.length === 0 ? "Очередь пуста" : "Ничего не найдено"}
-          </p>
-          <p className="mt-1.5 text-[14px] text-omf-graphite">
-            {moderationQueue.length === 0
+        <AdminEmpty
+          title={moderationQueue.length === 0 ? "Очередь пуста" : "Ничего не найдено"}
+          text={
+            moderationQueue.length === 0
               ? "Новые релизы появятся здесь, когда артисты отправят их на проверку."
-              : "Попробуй другой фильтр или поменяй запрос."}
-          </p>
-        </div>
+              : "Попробуй другой фильтр или поменяй запрос."
+          }
+        />
       )}
 
       {moderationQueueFiltered.length > 0 && (
@@ -548,12 +546,11 @@ function AdminPageInner() {
       ) : awaitingLink && awaitingLink.length > 0 ? (
         <AdminAwaitingLinkList asTab rows={awaitingLink} onAddLink={(id) => setApproveModal({ id, mode: "link" })} />
       ) : (
-        <div className="pt-2">
-          <p className="text-[18px] font-bold tracking-tight">Все ссылки на месте</p>
-          <p className="mt-1.5 text-[14px] text-omf-graphite">
-            Здесь появятся принятые релизы, которым ещё нужна ссылка BandLink.
-          </p>
-        </div>
+        <AdminEmpty
+          icon={Link2}
+          title="Все ссылки на месте"
+          text="Здесь появятся принятые релизы, которым ещё нужна ссылка BandLink."
+        />
       )}
 
       {selectMode && portalReady

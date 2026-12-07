@@ -11,7 +11,7 @@ type SkeletonProps = HTMLAttributes<HTMLDivElement>;
 export function Skeleton({ className, ...props }: SkeletonProps) {
   return (
     <div
-      className={["rounded-lg bg-omf-surface skeleton-shimmer-bg", className].filter(Boolean).join(" ")}
+      className={["rounded-lg skeleton-shimmer-bg", className].filter(Boolean).join(" ")}
       {...props}
     />
   );
@@ -22,14 +22,12 @@ export function Skeleton({ className, ...props }: SkeletonProps) {
  */
 export function LibraryReleaseRowSkeleton() {
   return (
-    <div
-      className="flex w-full items-center gap-3.5 py-2"
-      aria-hidden
-    >
-      <Skeleton className="h-[60px] w-[60px] shrink-0 rounded-sleeve" />
+    <div className="omf-card flex w-full items-center gap-3.5 p-3" aria-hidden>
+      <Skeleton className="h-[68px] w-[68px] shrink-0 rounded-sleeve" />
       <div className="min-w-0 flex-1 space-y-2">
         <Skeleton className="h-4 w-[70%] max-w-[220px]" />
-        <Skeleton className="h-3 w-[40%] max-w-[120px]" />
+        <Skeleton className="h-[18px] w-20 rounded-full" />
+        <Skeleton className="h-3 w-[45%] max-w-[140px]" />
       </div>
       <Skeleton className="h-11 w-11 shrink-0 rounded-full" />
     </div>
@@ -43,7 +41,7 @@ export function AdminModerationQueueSkeleton({ rows = 3 }: { rows?: number }) {
       {Array.from({ length: rows }, (_, i) => (
         <div
           key={i}
-          className="overflow-hidden border-b border-omf-line py-4"
+          className="omf-card overflow-hidden p-4"
           aria-hidden
         >
           <div className="flex min-h-[120px] gap-3">
@@ -89,13 +87,10 @@ const librarySkeletonRow = {
 /** Три карточки статистики под шапкой библиотеки (пока SWR грузит список). */
 export function LibraryStatsSkeletonRow() {
   return (
-    <div className="grid grid-cols-3 gap-2" aria-hidden>
+    <div className="mb-6 grid grid-cols-3 gap-2.5" aria-hidden>
       {[0, 1, 2].map((i) => (
-        <div
-          key={i}
-          className="rounded-control border border-omf-line px-3 py-3"
-        >
-          <Skeleton className="mb-2 h-2.5 w-14 rounded" />
+        <div key={i} className="glass-card flex min-h-[88px] flex-col justify-between !rounded-[20px] p-3">
+          <Skeleton className="h-2.5 w-16 rounded" />
           <Skeleton className="h-7 w-10 rounded-md" />
         </div>
       ))}
@@ -123,7 +118,7 @@ export function LibraryReleaseSkeletonGrid({
 }) {
   return (
     <motion.div
-      className={variant === "tiles" ? "grid grid-cols-2 gap-x-4 gap-y-7" : "grid grid-cols-1"}
+      className={variant === "tiles" ? "grid grid-cols-2 gap-x-4 gap-y-7" : "grid grid-cols-1 gap-2.5"}
       variants={librarySkeletonContainer}
       initial="hidden"
       animate="show"

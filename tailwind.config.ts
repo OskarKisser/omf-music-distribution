@@ -97,6 +97,65 @@ export default {
         sm: "calc(var(--radius) - 4px)"
       },
       keyframes: {
+        /* ── Magic UI (magicui.design, MIT) ── */
+        aurora: {
+          "0%": { backgroundPosition: "0% 50%", transform: "rotate(-5deg) scale(0.9)" },
+          "25%": { backgroundPosition: "50% 100%", transform: "rotate(5deg) scale(1.1)" },
+          "50%": { backgroundPosition: "100% 50%", transform: "rotate(-3deg) scale(0.95)" },
+          "75%": { backgroundPosition: "50% 0%", transform: "rotate(3deg) scale(1.05)" },
+          "100%": { backgroundPosition: "0% 50%", transform: "rotate(-5deg) scale(0.9)" }
+        },
+        "background-position-spin": {
+          "0%": { backgroundPosition: "top center" },
+          "100%": { backgroundPosition: "bottom center" }
+        },
+        meteor: {
+          "0%": { transform: "rotate(var(--angle)) translateX(0)", opacity: "1" },
+          "70%": { opacity: "1" },
+          "100%": { transform: "rotate(var(--angle)) translateX(-500px)", opacity: "0" }
+        },
+        marquee: { from: { transform: "translateX(0)" }, to: { transform: "translateX(calc(-100% - var(--gap)))" } },
+        "marquee-vertical": { from: { transform: "translateY(0)" }, to: { transform: "translateY(calc(-100% - var(--gap)))" } },
+        "shimmer-slide": { to: { transform: "translate(calc(100cqw - 100%), 0)" } },
+        "spin-around": {
+          "0%": { transform: "translateZ(0) rotate(0)" },
+          "15%, 35%": { transform: "translateZ(0) rotate(90deg)" },
+          "65%, 85%": { transform: "translateZ(0) rotate(270deg)" },
+          "100%": { transform: "translateZ(0) rotate(360deg)" }
+        },
+        ripple: {
+          "0%, 100%": { transform: "translate(-50%, -50%) scale(1)" },
+          "50%": { transform: "translate(-50%, -50%) scale(0.9)" }
+        },
+        "shiny-text": {
+          "0%, 90%, 100%": { backgroundPosition: "calc(-100% - var(--shiny-width)) 0" },
+          "30%, 60%": { backgroundPosition: "calc(100% + var(--shiny-width)) 0" }
+        },
+        gradient: { to: { backgroundPosition: "var(--bg-size, 300%) 0" } },
+        orbit: {
+          "0%": {
+            transform:
+              "rotate(calc(var(--angle) * 1deg)) translateY(calc(var(--radius) * 1px)) rotate(calc(var(--angle) * -1deg))"
+          },
+          "100%": {
+            transform:
+              "rotate(calc(var(--angle) * 1deg + 360deg)) translateY(calc(var(--radius) * 1px)) rotate(calc((var(--angle) * -1deg) - 360deg))"
+          }
+        },
+        shine: {
+          "0%": { backgroundPosition: "0% 0%" },
+          "50%": { backgroundPosition: "100% 100%" },
+          to: { backgroundPosition: "0% 0%" }
+        },
+        "magic-pulse": {
+          "0%, 100%": { boxShadow: "0 0 0 0 var(--pulse-color)" },
+          "50%": { boxShadow: "0 0 0 var(--distance) var(--pulse-color)" }
+        },
+        "pulse-ripple": {
+          "0%": { boxShadow: "0 0 0 0 var(--pulse-color)" },
+          "100%": { boxShadow: "0 0 0 var(--distance) transparent" }
+        },
+        rippling: { "0%": { opacity: "1" }, "100%": { transform: "scale(2)", opacity: "0" } },
         "accordion-down": {
           from: { height: "0" },
           to: { height: "var(--radix-accordion-content-height)" }
@@ -122,6 +181,21 @@ export default {
         }
       },
       animation: {
+        aurora: "aurora 8s ease-in-out infinite alternate",
+        "background-position-spin": "background-position-spin 3000ms infinite alternate",
+        meteor: "meteor 5s linear infinite",
+        marquee: "marquee var(--duration) infinite linear",
+        "marquee-vertical": "marquee-vertical var(--duration) linear infinite",
+        "shimmer-slide": "shimmer-slide var(--speed) ease-in-out infinite alternate",
+        "spin-around": "spin-around calc(var(--speed) * 2) infinite linear",
+        ripple: "ripple var(--duration,2s) ease calc(var(--i, 0)*.2s) infinite",
+        "shiny-text": "shiny-text 8s infinite",
+        gradient: "gradient 8s linear infinite",
+        orbit: "orbit calc(var(--duration)*1s) linear infinite",
+        shine: "shine var(--duration) infinite linear",
+        "magic-pulse": "magic-pulse var(--duration) ease-out infinite",
+        "pulse-ripple": "pulse-ripple var(--duration) cubic-bezier(0.16, 1, 0.3, 1) infinite",
+        rippling: "rippling var(--duration) ease-out",
         "accordion-down": "accordion-down 0.2s ease-out",
         "accordion-up": "accordion-up 0.2s ease-out",
         "empty-wave-breathe": "empty-wave-breathe 3.2s ease-in-out infinite",

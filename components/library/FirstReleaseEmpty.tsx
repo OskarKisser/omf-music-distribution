@@ -7,6 +7,12 @@ import { DSP_REVIEW_DAYS_TEXT } from "@/lib/release-next-step";
 import { REFEREE_DISCOUNT_RUB, formatRub } from "@/lib/referral";
 import { hapticMap } from "@/lib/haptic-map";
 import { cn } from "@/lib/utils";
+import { BlurFade } from "@/components/magicui/blur-fade";
+import { Marquee } from "@/components/magicui/marquee";
+import { ShineBorder } from "@/components/magicui/shine-border";
+
+/** Куда уйдёт релиз — бегущая строка под заголовком. */
+const PLATFORMS = ["Яндекс Музыка", "VK Музыка", "Звук", "МТС Музыка", "Spotify", "Apple Music", "YouTube Music", "Deezer"];
 
 /** С чего начинается первый релиз. Мультисингл в данных — это EP из двух треков. */
 export type FirstReleaseFormat = "single" | "multi" | "ep" | "album";
@@ -34,7 +40,8 @@ function FormatStack({ count, accent }: { count: number; accent: boolean }) {
     return (
       <span
         aria-hidden
-        className={cn("block h-14 w-14 shrink-0 rounded-[6px]", accent ? "bg-omf-ultra" : "bg-omf-surface-2")}
+        className={cn("block h-14 w-14 shrink-0 rounded-[14px]", accent ? "shadow-[var(--omf-accent-glow)]" : "bg-omf-surface-2")}
+        style={accent ? { background: "var(--omf-accent-gradient)" } : undefined}
       />
     );
   }
@@ -43,7 +50,7 @@ function FormatStack({ count, accent }: { count: number; accent: boolean }) {
       {Array.from({ length: 4 }, (_, i) => (
         <span
           key={i}
-          className={cn("rounded-[4px]", i < count ? "bg-omf-surface-2" : "border border-dashed border-[#3a404c]")}
+          className={cn("rounded-[7px]", i < count ? "bg-omf-surface-2" : "border border-dashed border-[var(--omf-line-strong)]")}
         />
       ))}
     </span>
@@ -68,7 +75,8 @@ export function FirstReleaseEmpty({
       >
         <span
           aria-hidden
-          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-omf-ultra text-[15px] font-semibold text-white"
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[15px] font-semibold text-white"
+          style={{ background: "var(--omf-accent-gradient)" }}
         >
           {(artistName.trim()[0] ?? "?").toUpperCase()}
         </span>
@@ -78,23 +86,33 @@ export function FirstReleaseEmpty({
         </span>
       </Link>
 
-      <h1 className="mt-6 text-[32px] font-bold leading-none tracking-[-0.045em] text-omf-ink">Что выпускаем?</h1>
-      <p className="mt-2.5 text-[15px] leading-snug text-omf-graphite">
-        Выбери формат — дальше пройдём по шагам. На площадках через {DSP_REVIEW_DAYS_TEXT} после проверки.
-      </p>
+      <BlurFade delay={0.05}>
+        <h1 className="mt-6 text-[32px] font-bold leading-none tracking-[-0.045em] text-omf-ink">Что выпускаем?</h1>
+        <p className="mt-2.5 text-[15px] leading-snug text-omf-graphite">
+          На площадках через {DSP_REVIEW_DAYS_TEXT} после проверки
+        </p>
+      </BlurFade>
+      <Marquee className="-mx-4 mt-3 p-1 [--duration:32s] [--gap:0.5rem]" repeat={3} aria-hidden>
+        {PLATFORMS.map((p) => (
+          <span key={p} className="glass-card !rounded-full !shadow-none px-3 py-1.5 text-[13px] text-omf-graphite">
+            {p}
+          </span>
+        ))}
+      </Marquee>
       {referralDiscountPending ? (
         <p className="mt-2 text-[14px] text-omf-yellow">
           −{formatRub(REFEREE_DISCOUNT_RUB)} на первый релиз по приглашению друга
         </p>
       ) : null}
 
-      <ul className="mt-6 flex flex-col gap-2.5">
+      <ul className="mt-4 flex flex-col gap-2.5">
         {FORMATS.map((f, i) => (
           <li key={f.key}>
+            <BlurFade delay={0.1 + i * 0.06}>
             <button
               type="button"
               onClick={() => onCreate(f.key)}
-              className="omf-focus flex w-full items-center gap-4 rounded-[18px] bg-omf-surface p-4 pr-3 text-left transition-transform active:scale-[0.98]"
+              className="omf-focus omf-card relative flex w-full items-center gap-4 p-4 pr-3 text-left transition-transform active:scale-[0.98]"
             >
               <FormatStack count={f.stack} accent={i === 0} />
               <span className="min-w-0 flex-1 pl-1">
@@ -102,7 +120,9 @@ export function FirstReleaseEmpty({
                 <span className="mt-0.5 block text-[14px] text-omf-graphite">{f.hint}</span>
               </span>
               <ChevronRight className="h-5 w-5 shrink-0 text-omf-faint" aria-hidden />
+              {i === 0 ? <ShineBorder shineColor={["#5b67f0", "#8a7cf0"]} borderWidth={1} duration={12} /> : null}
             </button>
+            </BlurFade>
           </li>
         ))}
       </ul>

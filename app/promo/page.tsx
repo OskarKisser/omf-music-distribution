@@ -3,12 +3,15 @@
 import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Download } from "lucide-react";
+import { Clapperboard, Download } from "lucide-react";
 import useSWR from "swr";
 import { AuthGuard } from "@/components/AuthGuard";
 import { PullRefreshBrand } from "@/components/PullRefreshBrand";
 import { ScreenHeader } from "@/components/ScreenHeader";
 import { EmptyShelf } from "@/components/ui/EmptyShelf";
+import { ErrorState } from "@/components/ui/ErrorState";
+import { Skeleton } from "@/components/ui/LibrarySkeleton";
+import { BlurFade } from "@/components/magicui/blur-fade";
 import { fetchMyPromoOrders, fetchPromoCatalog, type PromoExample, type PromoOrder } from "@/features/promo/api";
 import { MOOD_INFO, STATUS_CHIP, STYLE_INFO, formatRub, priceLine } from "@/features/promo/labels";
 import { hapticMap } from "@/lib/haptic-map";
@@ -25,7 +28,7 @@ function ExampleVideo({ ex }: { ex: PromoExample }) {
       <video
         src={ex.video_url}
         poster={ex.poster_url ?? undefined}
-        className="aspect-[9/16] w-full rounded-control bg-omf-surface object-cover"
+        className="aspect-[9/16] w-full rounded-[18px] bg-omf-surface object-cover shadow-[var(--omf-shadow-soft)]"
         muted
         loop
         playsInline
@@ -80,7 +83,7 @@ function ReadyVideos({ order }: { order: PromoOrder }) {
                   type="button"
                   disabled={!r}
                   onClick={() => r && downloadFile(r.url)}
-                  className="omf-focus flex min-h-[48px] items-center gap-2 rounded-control border border-omf-line bg-omf-bg px-3 text-left text-[14px] text-omf-ink disabled:opacity-40"
+                  className="omf-focus glass flex min-h-[48px] items-center gap-2 rounded-control px-3 text-left text-[14px] text-omf-ink transition-transform active:scale-[0.98] disabled:opacity-40"
                 >
                   <Download className="h-4 w-4 shrink-0 text-omf-graphite" aria-hidden />
                   <span className="min-w-0">
@@ -100,7 +103,7 @@ function ReadyVideos({ order }: { order: PromoOrder }) {
 function OrderCard({ order }: { order: PromoOrder }) {
   const snippets = [...(order.promo_snippets ?? [])].sort((a, b) => a.idx - b.idx);
   return (
-    <article className="rounded-control border border-omf-line bg-omf-surface px-4 py-3.5">
+    <article className="omf-card px-4 py-3.5">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-[12.5px] text-omf-graphite">Заказ промо #{order.id}</p>
@@ -162,10 +165,10 @@ function PromoPageInner() {
       <PullRefreshBrand />
       <ScreenHeader
         title="Промо-сторис"
-        intro="Вертикальные ролики 15–20 секунд к вашему треку для сторис и Reels. Делаем вручную в двух фирменных стилях."
+        intro="Вертикальные ролики 15–20 секунд к треку для сторис и Reels. Делаем вручную."
       />
 
-      <div role="tablist" className="mb-5 grid grid-cols-2 gap-1 rounded-control border border-omf-line bg-omf-surface p-1">
+      <div role="tablist" className="glass mb-5 grid grid-cols-2 gap-1 rounded-full p-1">
         {(
           [
             ["service", "Услуга"],
@@ -179,8 +182,8 @@ function PromoPageInner() {
             aria-selected={view === v}
             onClick={() => switchView(v)}
             className={cn(
-              "omf-focus min-h-[40px] rounded-[10px] text-[14px] font-medium transition-colors",
-              view === v ? "bg-omf-bg text-omf-ink" : "text-omf-graphite"
+              "omf-focus min-h-[40px] rounded-full text-[14px] font-medium transition-colors",
+              view === v ? "bg-[var(--omf-accent-soft)] text-omf-ink shadow-[var(--omf-shadow-soft)]" : "text-omf-graphite"
             )}
           >
             {label}
@@ -190,7 +193,9 @@ function PromoPageInner() {
 
       {view === "service" ? (
         <section className="flex flex-col gap-5">
-          {catalog.error ? <p className="text-[14px] text-omf-red">Не удалось загрузить витрину.</p> : null}
+          {catalog.error ? (
+            <ErrorState title="Не удалось загрузить витрину" onRetry={() => void catalog.mutate()} />
+          ) : null}
 
           {examples.length ? (
             <div className="-mx-1 flex snap-x gap-2.5 overflow-x-auto px-1 pb-1" aria-label="Примеры роликов">
@@ -200,12 +205,12 @@ function PromoPageInner() {
             </div>
           ) : catalog.isLoading ? (
             <div className="flex gap-2.5">
-              <div className="aspect-[9/16] w-[42%] animate-pulse rounded-control bg-omf-surface" />
-              <div className="aspect-[9/16] w-[42%] animate-pulse rounded-control bg-omf-surface" />
+              <Skeleton className="aspect-[9/16] w-[42%] rounded-[18px]" />
+              <Skeleton className="aspect-[9/16] w-[42%] rounded-[18px]" />
             </div>
           ) : null}
 
-          <ul className="flex flex-col gap-2 text-[14px] leading-relaxed text-omf-graphite">
+          <ul className="glass-card flex flex-col gap-2 px-4 py-3.5 text-[14px] leading-relaxed text-omf-graphite">
             <li>
               <span className="text-omf-ink">Что нужно от вас:</span> обложка, трек и 1–3 отрезка по 10–30 секунд.
             </li>
@@ -229,28 +234,33 @@ function PromoPageInner() {
                 </Link>
               </div>
             ) : (
-              <p className="rounded-control border border-omf-line bg-omf-surface px-4 py-3 text-[14px] text-omf-graphite">
+              <p className="glass-card px-4 py-3 text-[14px] text-omf-graphite">
                 Приём заказов скоро откроется.
               </p>
             )
+          ) : catalog.isLoading ? (
+            <Skeleton className="h-[52px] w-full rounded-full" />
           ) : null}
         </section>
       ) : (
         <section className="flex flex-col gap-2">
-          {mine.error ? <p className="text-[14px] text-omf-red">Не удалось загрузить заказы.</p> : null}
+          {mine.error ? <ErrorState title="Не удалось загрузить заказы" onRetry={() => void mine.mutate()} /> : null}
           {draft ? (
             <Link
               href="/promo/new"
-              className="omf-focus rounded-control border border-dashed border-omf-line-strong px-4 py-3 text-[14px] text-omf-ink"
+              className="omf-focus glass-card px-4 py-3 text-[14px] text-omf-ink"
             >
               Незаконченный заказ — продолжить заполнение →
             </Link>
           ) : null}
           {mine.isLoading ? (
-            <div className="h-24 animate-pulse rounded-control bg-omf-surface" />
+            <>
+              <Skeleton className="h-24 w-full rounded-[22px]" />
+              <Skeleton className="h-24 w-full rounded-[22px]" />
+            </>
           ) : mine.error ? null : orders.length === 0 && !draft ? (
             <EmptyShelf
-              sticker="промо"
+              icon={Clapperboard}
               title="Заказов пока нет"
               text="Оформите заказ — он появится здесь со статусом, а готовые ролики можно будет скачать."
               action={
@@ -260,7 +270,11 @@ function PromoPageInner() {
               }
             />
           ) : (
-            orders.map((o) => <OrderCard key={o.id} order={o} />)
+            orders.map((o, i) => (
+              <BlurFade key={o.id} delay={Math.min(i, 8) * 0.05}>
+                <OrderCard order={o} />
+              </BlurFade>
+            ))
           )}
         </section>
       )}
@@ -271,7 +285,15 @@ function PromoPageInner() {
 export default function PromoPage() {
   return (
     <AuthGuard>
-      <Suspense fallback={<div className="min-h-app" />}>
+      <Suspense
+        fallback={
+          <div className="mx-auto flex min-h-app w-full max-w-lg flex-col gap-3 px-1 pt-6">
+            <Skeleton className="h-8 w-48 rounded-full" />
+            <Skeleton className="h-12 w-full rounded-full" />
+            <Skeleton className="h-64 w-full rounded-[22px]" />
+          </div>
+        }
+      >
         <PromoPageInner />
       </Suspense>
     </AuthGuard>

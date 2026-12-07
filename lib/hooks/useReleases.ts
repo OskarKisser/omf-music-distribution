@@ -166,15 +166,36 @@ async function fetchReleases(key: ReleasesSwrKey): Promise<ReleaseListRow[]> {
 }
 
 /**
+ * Кто вошёл — запоминаем на сеанс вкладки. Без этого каждый экран начинал с «ещё не знаем»
+ * и на переходе между вкладками мигал скелетоном, хотя список уже лежит в кэше SWR.
+ * На первой загрузке страницы пусто (совпадает с серверным HTML), дальше — сразу готово.
+ */
+type KnownIdentity = {
+  userId: string;
+  authMode: "telegram" | "web";
+  user: TelegramUser | null;
+  greetingName: string;
+};
+let knownIdentity: KnownIdentity | null = null;
+
+/** Сбросить при выходе из веб-кабинета. */
+export function forgetReleasesIdentity() {
+  knownIdentity = null;
+  resolvedKeys.clear();
+}
+/** Ключи SWR, по которым первая загрузка уже состоялась в этом сеансе. */
+const resolvedKeys = new Set<string>();
+
+/**
  * Library list: Telegram — по telegram id + anon/заголовок; Web — по JWT и RLS.
  */
 export function useReleases() {
-  const [authReady, setAuthReady] = useState(false);
-  const [userId, setUserId] = useState<string | null>(null);
+  const [authReady, setAuthReady] = useState(() => knownIdentity != null);
+  const [userId, setUserId] = useState<string | null>(() => knownIdentity?.userId ?? null);
   /** telegram | web — откуда взяли userId для SWR */
-  const [authMode, setAuthMode] = useState<"telegram" | "web" | null>(null);
-  const [user, setUser] = useState<TelegramUser | null>(null);
-  const [greetingName, setGreetingName] = useState<string>("Артист");
+  const [authMode, setAuthMode] = useState<"telegram" | "web" | null>(() => knownIdentity?.authMode ?? null);
+  const [user, setUser] = useState<TelegramUser | null>(() => knownIdentity?.user ?? null);
+  const [greetingName, setGreetingName] = useState<string>(() => knownIdentity?.greetingName ?? "Артист");
   const [hasResolvedInitialFetch, setHasResolvedInitialFetch] = useState(false);
 
   useEffect(() => {
@@ -203,6 +224,15 @@ export function useReleases() {
       const tg = getTelegramWebApp()?.initDataUnsafe?.user;
       setGreetingName((prev) => tg?.first_name?.trim() || tg?.username?.trim() || prev || "Артист");
       setAuthReady(tid != null);
+      knownIdentity =
+        tid != null
+          ? {
+              userId: String(tid),
+              authMode: "telegram",
+              user: getTelegramWebApp()?.initDataUnsafe?.user ?? null,
+              greetingName: tg?.first_name?.trim() || tg?.username?.trim() || "Артист"
+            }
+          : null;
     };
 
     const tidNow = getTelegramUserIdForSupabaseRequests();
@@ -273,8 +303,10 @@ export function useReleases() {
           email?.split("@")[0]?.trim() ||
           "Артист";
         setGreetingName(name);
+        knownIdentity = { userId: session.user.id, authMode: "web", user: null, greetingName: name };
       } else {
         if (telegramModeLocked) return;
+        knownIdentity = null;
         setUserId(null);
         setAuthMode(null);
         setGreetingName((prev) => prev || "Артист");
@@ -352,6 +384,7 @@ export function useReleases() {
     }
     if (swr.data !== undefined || swr.error != null || (!swr.isLoading && !swr.isValidating)) {
       setHasResolvedInitialFetch(true);
+      if (swr.data !== undefined) resolvedKeys.add(`${swrKey[1]}:${swrKey[2]}`);
     }
   }, [swrKey, swr.data, swr.error, swr.isLoading, swr.isValidating]);
 
@@ -377,6 +410,8 @@ export function useReleases() {
     waitingForTelegramIdentity ||
     (swrKey != null &&
       !hasResolvedInitialFetch &&
+      // Список уже загружали в этом сеансе и он в кэше — показываем сразу, обновление идёт фоном.
+      !(swr.data !== undefined && resolvedKeys.has(`${swrKey[1]}:${swrKey[2]}`)) &&
       (swr.isLoading || swr.isValidating || (swr.data === undefined && swr.error == null)));
 
   if (DEBUG_TELEGRAM_AUTH) {

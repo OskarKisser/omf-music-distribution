@@ -46,7 +46,7 @@ export function MultiLinkReleaseRow({ releaseId, title, artist, smartLink, cover
 
   return (
     <div
-      className="omf-rise -mx-2 grid grid-cols-[1fr_40px] items-center gap-3 rounded-[14px] px-2 py-2"
+      className="omf-rise omf-card grid grid-cols-[1fr_40px] items-center gap-3 p-3"
       style={{ ["--i" as string]: index + 1 }}
     >
       <button
@@ -71,7 +71,7 @@ export function MultiLinkReleaseRow({ releaseId, title, artist, smartLink, cover
         type="button"
         onClick={() => void copy()}
         aria-label={`Скопировать ссылку на «${title}»`}
-        className="omf-focus flex h-10 w-10 items-center justify-center rounded-[12px] bg-omf-surface-2 text-omf-ink transition-transform active:scale-95"
+        className="omf-focus flex h-10 w-10 items-center justify-center rounded-full bg-omf-surface-2 text-omf-ink transition-transform active:scale-95"
       >
         {copied ? (
           <Check key="ok" className="omf-pop h-[18px] w-[18px] text-omf-green" aria-hidden />

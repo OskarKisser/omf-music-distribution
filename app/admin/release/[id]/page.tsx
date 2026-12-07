@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { ArrowLeft, ChevronDown, Send, Trash2 } from "lucide-react";
+import { ChevronDown, Send, Trash2 } from "lucide-react";
+import { ScreenBack } from "@/components/ui/ScreenBack";
 import { createPortal } from "react-dom";
 import useSWR from "swr";
 import { toast } from "sonner";
@@ -300,8 +301,8 @@ export default function AdminReleaseDetailPage() {
   if (loading) {
     return (
       <div className="mx-auto max-w-lg px-1 pt-10" aria-busy="true">
-        <div className="mx-auto aspect-square w-[64%] max-w-[260px] animate-pulse rounded-sleeve bg-omf-surface" />
-        <div className="mx-auto mt-6 h-7 w-1/2 animate-pulse rounded bg-omf-surface" />
+        <div className="mx-auto aspect-square w-[64%] max-w-[260px] skeleton-shimmer-bg rounded-sleeve" />
+        <div className="mx-auto mt-6 h-7 w-1/2 skeleton-shimmer-bg rounded" />
       </div>
     );
   }
@@ -380,13 +381,7 @@ export default function AdminReleaseDetailPage() {
       />
 
       <div className="mb-4 flex items-center justify-between gap-3">
-        <Link
-          href={back.href}
-          className="omf-focus -ml-2 inline-flex items-center gap-1.5 rounded-full px-2 py-1.5 text-[14px] text-omf-graphite transition-colors hover:text-omf-ink"
-        >
-          <ArrowLeft className="h-4 w-4" aria-hidden />
-          {back.label}
-        </Link>
+        <ScreenBack label={back.label} onBack={() => router.push(back.href)} />
         {canModerate && queue ? (
           <p className="text-[13px] tabular-nums text-omf-graphite">
             {remainingAfterThis > 0 ? `После этого ещё ${remainingAfterThis}` : "Последний в очереди"}
@@ -480,7 +475,7 @@ export default function AdminReleaseDetailPage() {
             />
           ) : null}
 
-          <div className="mt-6 border-t border-omf-line">
+          <div className="glass-card mt-6 px-4 [&>section:last-child]:border-b-0">
           <AdminReleaseDatePanel
             release={release}
             onChange={(fields) => setRelease((prev) => (prev ? { ...prev, ...fields } : prev))}
@@ -517,7 +512,7 @@ export default function AdminReleaseDetailPage() {
             </h2>
             {audioArchived ? (
               <p className="text-[14px] leading-snug text-omf-graphite">
-                WAV удалили из хранилища после выдачи ссылки, чтобы не занимать место.{" "}
+                WAV удалены после выдачи ссылки.{" "}
                 <button
                   type="button"
                   onClick={() => openSmartLink(smartLink)}
@@ -540,7 +535,7 @@ export default function AdminReleaseDetailPage() {
         </div>
 
         <div className={cn(wide && "lg:pt-1")}>
-          <section className={cn("mt-6 border-t border-omf-line", wide && "lg:mt-0")} aria-labelledby="admin-meta">
+          <section className={cn("glass-card mt-3 px-4", wide && "lg:mt-0")} aria-labelledby="admin-meta">
             <button
               type="button"
               id="admin-meta"
@@ -576,7 +571,7 @@ export default function AdminReleaseDetailPage() {
             />
           ) : null}
 
-          <section className="mt-2 border-t border-omf-line pt-4" aria-labelledby="admin-files">
+          <section className="glass-card mt-3 px-4 py-4" aria-labelledby="admin-files">
             <h2 id="admin-files" className="mb-2.5 text-[14px] font-semibold text-omf-graphite">
               Коллегам и файлы
             </h2>
@@ -607,7 +602,7 @@ export default function AdminReleaseDetailPage() {
           ) : null}
 
           {/* Тестовые и дубли: удалить насовсем. Внизу и неярко — чтобы не нажать вместо «Вернуть». */}
-          <section className="mt-8 border-t border-omf-line pt-4" aria-label="Удаление">
+          <section className="glass-card mt-3 px-4 py-4" aria-label="Удаление">
             <button
               type="button"
               disabled={busy}
@@ -620,7 +615,7 @@ export default function AdminReleaseDetailPage() {
               <Trash2 className="h-4 w-4" aria-hidden />
               Удалить релиз
             </button>
-            <p className="mt-0.5 text-[13px] text-omf-faint">Для тестовых и дублей. Насовсем, артисту ничего не придёт.</p>
+            <p className="mt-0.5 text-[13px] text-omf-faint">Насовсем, артисту ничего не придёт.</p>
           </section>
         </div>
       </div>

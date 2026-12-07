@@ -252,7 +252,7 @@ export default function AdminPromoSettingsPage() {
           MP4 до 160 МБ. Стиль и настроение нужны, чтобы показать пример у нужной кнопки в форме.
         </p>
 
-        <div className="mt-4 flex flex-col gap-2 rounded-control border border-omf-line p-3">
+        <div className="mt-4 flex flex-col gap-2 glass rounded-control p-3">
           <div className="grid grid-cols-2 gap-2">
             {(["story", "card"] as const).map((st) => (
               <OptionCard key={st} compact selected={newStyle === st} onSelect={() => setNewStyle(st)} title={STYLE_INFO[st].title} />

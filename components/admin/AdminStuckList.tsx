@@ -71,8 +71,7 @@ export function AdminStuckList({ stuck, onDeleted }: { stuck: AdminStuckRelease[
         Застряли до отправки: {rows.length}
       </h2>
       <p className="mt-0.5 text-[13px] text-omf-faint">
-        Начали релиз, но не нажали «Отправить». В очередь не попадут, пока артист не закончит.
-        Колокольчик — напомнить в боте, корзина — удалить тест.
+        Не нажали «Отправить» — в очередь не попадут.
       </p>
       <AdminDeleteReleaseSheet
         target={deleteTarget ? { title: deleteTarget.title, artist: deleteTarget.artist_name, accepted: false } : null}

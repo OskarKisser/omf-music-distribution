@@ -148,6 +148,8 @@ export function useStepGuard(step: CreateStep): GuardResult {
 
     // success is reachable only after explicit submit, but we allow if successSummary exists
     return { allowed: true };
+    // telegramReadyTick намеренно: пересчёт после initTelegramWebApp(), хотя внутри не читается.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     hasHydrated,
     isAssetsComplete,

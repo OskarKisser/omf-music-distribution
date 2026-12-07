@@ -3,9 +3,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Check, ChevronLeft, ImagePlus, Music2, Pause, Play, Plus, X } from "lucide-react";
+import { Check, ImagePlus, Music2, Pause, Play, Plus, X } from "lucide-react";
 import useSWR, { mutate as mutateSWR } from "swr";
 import { AuthGuard } from "@/components/AuthGuard";
+import { ScreenBack } from "@/components/ui/ScreenBack";
+import { Skeleton } from "@/components/ui/LibrarySkeleton";
 import { WizardActionBar } from "@/features/release/createRelease/components/WizardActionBar";
 import {
   fetchPromoCatalog,
@@ -359,24 +361,20 @@ function PromoWizard() {
   return (
     <div className="mx-auto min-h-app w-full max-w-lg px-1 pb-10 pt-4 text-omf-ink">
       <div className="mb-4 flex items-center justify-between">
-        <button
-          type="button"
-          className="omf-focus -ml-1 flex items-center gap-1 rounded-control px-1 py-1 text-[15px] text-omf-graphite"
-          onClick={() => {
+        <ScreenBack
+          label={step === 0 ? "Промо" : "Назад"}
+          onBack={() => {
             setError(null);
             audioRef.current?.pause();
             if (step === 0) router.push("/promo");
             else setStep((s) => s - 1);
           }}
-        >
-          <ChevronLeft className="h-5 w-5" aria-hidden />
-          {step === 0 ? "Промо" : "Назад"}
-        </button>
-        <div className="flex gap-1.5" aria-label={`Шаг ${step + 1} из ${STEPS.length}`}>
+        />
+        <div className="ml-auto flex gap-1.5" aria-label={`Шаг ${step + 1} из ${STEPS.length}`}>
           {STEPS.map((s, i) => (
             <span
               key={s}
-              className={cn("h-1.5 rounded-full transition-all", i === step ? "w-6 bg-omf-ultra" : i < step ? "w-1.5 bg-omf-ultra" : "w-1.5 bg-omf-line-strong")}
+              className={cn("h-1.5 rounded-full transition-all", i === step ? "w-6 bg-[image:var(--omf-accent-gradient)]" : i < step ? "w-1.5 bg-omf-ultra opacity-70" : "w-1.5 bg-omf-line-strong")}
             />
           ))}
         </div>
@@ -402,7 +400,7 @@ function PromoWizard() {
       />
 
       {!order ? (
-        <div className="h-64 animate-pulse rounded-control bg-omf-surface" />
+        <Skeleton className="h-64 w-full rounded-[22px]" />
       ) : step === 0 ? (
         <section className="flex flex-col gap-5">
           <div className="grid grid-cols-[112px_1fr] gap-3">
@@ -509,7 +507,7 @@ function PromoWizard() {
                 const p = parsedSnippets[i];
                 const touched = s.start !== "" && s.end !== "";
                 return (
-                  <div key={i} className="rounded-control border border-omf-line bg-omf-surface px-3 py-2.5">
+                  <div key={i} className="glass-card px-3 py-2.5">
                     <div className="flex items-center gap-2">
                       <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-omf-surface-2 text-[12px] font-semibold text-omf-graphite">
                         {i + 1}
@@ -564,7 +562,7 @@ function PromoWizard() {
               {snippets.length < PROMO_LIMITS.maxSnippets ? (
                 <button
                   type="button"
-                  className="omf-focus flex h-11 items-center justify-center gap-1.5 rounded-control border border-dashed border-omf-line-strong text-[14px] text-omf-graphite"
+                  className="omf-focus glass flex h-11 items-center justify-center gap-1.5 rounded-control text-[14px] text-omf-graphite"
                   onClick={() => {
                     hapticMap.impactLight();
                     setSnippets((list) => [...list, { start: "", end: "" }]);
@@ -731,7 +729,7 @@ function PromoWizard() {
           </p>
           <div className="mt-3 flex flex-wrap justify-center gap-1.5">
             {parsedSnippets.map((p, i) => (
-              <span key={i} className="rounded-full border border-omf-line bg-omf-surface px-3 py-1 text-[13px] tabular-nums">
+              <span key={i} className="glass rounded-full px-3 py-1 text-[13px] tabular-nums">
                 {formatMinSec(p.startSec ?? 0)}–{formatMinSec(p.endSec ?? 0)}
               </span>
             ))}
@@ -741,7 +739,7 @@ function PromoWizard() {
           ) : null}
 
           {settings && settings.price_rub > 0 ? (
-            <div className="mt-6 w-full rounded-control border border-omf-line bg-omf-surface px-4 py-3.5">
+            <div className="glass-card mt-6 w-full px-4 py-3.5">
               <div className="flex items-baseline justify-between">
                 <span className="text-[14px] text-omf-graphite">
                   {settings.price_mode === "per_video" ? `${validSnippetCount} × ${formatRub(settings.price_rub)}` : "За заказ"}

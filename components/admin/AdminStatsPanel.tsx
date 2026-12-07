@@ -4,6 +4,7 @@ import { useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { ADMIN_REJECT_PRESETS } from "@/components/AdminRejectModal";
 import { cn } from "@/lib/utils";
+import { NumberTicker } from "@/components/magicui/number-ticker";
 import type { AdminStatsResponse } from "@/types/admin";
 
 const FUNNEL_LABELS: Record<string, string> = {
@@ -23,7 +24,7 @@ export function AdminStatsPanel({ stats }: { stats: AdminStatsResponse }) {
   const showFunnel = stats.funnel_30d.some((f) => f.users > 0);
 
   return (
-    <section className="mt-10 border-t border-omf-line" aria-labelledby="admin-stats-toggle">
+    <section className="glass-card mt-6 px-4" aria-labelledby="admin-stats-toggle">
       <button
         type="button"
         id="admin-stats-toggle"
@@ -48,8 +49,8 @@ export function AdminStatsPanel({ stats }: { stats: AdminStatsResponse }) {
       </button>
 
       {open ? (
-        <div id="admin-stats-body" className="pb-2">
-          <dl className="grid grid-cols-3 gap-3 border-y border-omf-line py-4 text-center">
+        <div id="admin-stats-body" className="pb-4">
+          <dl className="grid grid-cols-3 gap-3 border-t border-[var(--omf-line)] pt-4 text-center">
             <div>
               <dt className="text-[12px] text-omf-graphite">Ждёт дольше всех</dt>
               <dd
@@ -63,7 +64,7 @@ export function AdminStatsPanel({ stats }: { stats: AdminStatsResponse }) {
             </div>
             <div>
               <dt className="text-[12px] text-omf-graphite">Принято за сегодня</dt>
-              <dd className="mt-1 text-[22px] font-extrabold tabular-nums">{stats.ready_today}</dd>
+              <dd className="mt-1 text-[22px] font-extrabold tabular-nums"><NumberTicker value={stats.ready_today} /></dd>
             </div>
             <div>
               <dt className="text-[12px] text-omf-graphite">Отказы, 30 дней</dt>
@@ -91,7 +92,7 @@ export function AdminStatsPanel({ stats }: { stats: AdminStatsResponse }) {
                   return (
                     <li
                       key={f.step}
-                      className="flex items-baseline justify-between border-b border-omf-line py-2 text-[14px]"
+                      className="flex items-baseline justify-between border-b border-[var(--omf-line)] py-2 text-[14px] last:border-b-0"
                     >
                       <span>{FUNNEL_LABELS[f.step] ?? f.step}</span>
                       <span className="tabular-nums">

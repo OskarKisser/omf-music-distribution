@@ -219,7 +219,7 @@ export function AdminPlatformIssuePanel({ release, title, placement, onChange }:
 
   if (!issue) {
     return (
-      <section className="mt-2 border-t border-omf-line pt-4" aria-label="Площадка сняла релиз">
+      <section className="glass-card mt-3 px-4 py-4" aria-label="Площадка сняла релиз">
         <button
           type="button"
           onClick={openSheet}
@@ -228,9 +228,6 @@ export function AdminPlatformIssuePanel({ release, title, placement, onChange }:
           <RefreshCw className="h-4 w-4" aria-hidden />
           Площадка сняла релиз
         </button>
-        <p className="mt-0.5 text-[13px] text-omf-faint">
-          Например, Apple Music снял из-за обложки. Артист увидит «Обновляем на площадках», а не «Ссылка готова».
-        </p>
         {sheet}
       </section>
     );
@@ -238,7 +235,7 @@ export function AdminPlatformIssuePanel({ release, title, placement, onChange }:
 
   return (
     <section
-      className="mt-6 rounded-2xl bg-[rgba(245,217,10,0.09)] p-4"
+      className="mt-6 rounded-[22px] bg-[rgba(245,217,10,0.09)] p-4"
       aria-label="Площадка сняла релиз"
     >
       <p className="text-[15px] font-semibold text-omf-yellow">{formatPlatforms(issue.platforms)} сняли релиз</p>
@@ -251,7 +248,7 @@ export function AdminPlatformIssuePanel({ release, title, placement, onChange }:
           type="button"
           disabled={busy}
           onClick={() => void resolve()}
-          className="omf-btn-primary h-10 min-h-0 flex-1 bg-omf-green px-3 text-[14px] disabled:opacity-50"
+          className="omf-btn-primary omf-btn-success h-10 min-h-0 flex-1 px-3 text-[14px] disabled:opacity-50"
         >
           {busy ? "Сохраняем…" : "Вернули на площадки"}
         </button>

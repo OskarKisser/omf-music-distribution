@@ -63,7 +63,7 @@ export function AdminReleaseDatePanel({
   };
 
   return (
-    <section className="border-b border-omf-line py-3" aria-labelledby="admin-release-date">
+    <section className="border-b border-[var(--omf-line)] py-3" aria-labelledby="admin-release-date">
       <div className="flex items-center gap-3">
         <h2 id="admin-release-date" className="w-[72px] shrink-0 text-[14px] text-omf-graphite">
           Выход
@@ -94,7 +94,7 @@ export function AdminReleaseDatePanel({
             disabled={busy}
             value={value}
             onChange={(e) => setValue(e.target.value)}
-            className="min-h-[52px] w-full rounded-control border border-omf-line bg-omf-bg px-4 py-3 text-[16px] tabular-nums text-omf-ink outline-none focus:border-omf-ultra disabled:opacity-50"
+            className="min-h-[52px] w-full glass rounded-control px-4 py-3 text-[16px] tabular-nums text-omf-ink outline-none focus:border-omf-ultra disabled:opacity-50"
           />
           <label className="mt-3 flex items-center gap-2.5 text-[14px] text-omf-ink">
             <input

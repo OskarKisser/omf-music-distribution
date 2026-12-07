@@ -25,7 +25,7 @@ export default function RequirementsPage() {
       <div className="mx-auto min-h-app w-full max-w-lg px-1 pb-40 pt-6 text-omf-ink">
         <ScreenHeader
           title="Помощь"
-          action={<BotAvatar type="blob" color="#2f3fe0" size={44} aria-label="Бот-помощник" />}
+          action={<BotAvatar type="blob" color="#3a46d4" size={44} aria-label="Бот-помощник" />}
         />
         <button
           type="button"
@@ -34,9 +34,11 @@ export default function RequirementsPage() {
             setWriteOpen(true);
           }}
           aria-haspopup="dialog"
-          className="omf-focus mb-4 flex w-full items-center gap-3 rounded-control border border-[rgba(140,155,255,0.25)] bg-[rgba(47,63,224,0.13)] px-4 py-3 text-left transition-transform active:scale-[0.99]"
+          className="omf-focus glass-card mb-4 flex w-full items-center gap-3 px-4 py-3.5 text-left transition-transform active:scale-[0.99]"
         >
-          <MessageCircle className="h-[18px] w-[18px] shrink-0 text-omf-ultra-text" aria-hidden />
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--omf-accent-soft)]">
+            <MessageCircle className="h-[18px] w-[18px] text-omf-ultra-text" aria-hidden />
+          </span>
           <span className="text-[15px] font-medium text-omf-ink">Написать нам</span>
           <span className="ml-auto truncate text-[12.5px] text-omf-graphite">ошибка, идея или вопрос</span>
         </button>

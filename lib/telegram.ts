@@ -51,8 +51,17 @@ type TelegramWebApp = {
   HapticFeedback?: HapticFeedback;
   expand?: () => void;
   ready?: () => void;
-  setHeaderColor?: (colorKey: "bg_color" | "secondary_bg_color") => void;
+  /** Ключ темы или (Bot API 6.9+) hex-цвет. */
+  setHeaderColor?: (color: string) => void;
   setBackgroundColor?: (color: string) => void;
+  /** Bot API 7.10+. */
+  setBottomBarColor?: (color: string) => void;
+  /** Bot API 7.7+: свайп вниз больше не сворачивает мини-апп (нужно для листов, которые тянут пальцем). */
+  disableVerticalSwipes?: () => void;
+  enableVerticalSwipes?: () => void;
+  isVersionAtLeast?: (version: string) => boolean;
+  onEvent?: (event: string, handler: () => void) => void;
+  offEvent?: (event: string, handler: () => void) => void;
   enableClosingConfirmation?: () => void;
   disableClosingConfirmation?: () => void;
   /** Открыть ссылку во внешнем браузере (TMA). */
@@ -214,6 +223,32 @@ export function setTelegramClosingConfirmation(enabled: boolean): void {
   else releaseTelegramClosingConfirmation();
 }
 
+/**
+ * Шапка, фон и нижняя полоса Telegram в цвет нашего фона (--omf-bg), а не системного:
+ * иначе над тёмным приложением висит светлая шапка клиента.
+ */
+let lastChromeBg: string | null = null;
+
+export function applyTelegramChromeColors(webApp: TelegramWebApp | null = getTelegramWebApp()): void {
+  if (!webApp || typeof document === "undefined") return;
+  const bg = getComputedStyle(document.documentElement).getPropertyValue("--omf-bg").trim();
+  // initTelegramWebApp зовётся перед каждым запросом к API — не дёргаем клиент без нужды.
+  if (bg === lastChromeBg) return;
+  lastChromeBg = bg;
+  const canHex = webApp.isVersionAtLeast?.("6.1") ?? false;
+  try {
+    if (canHex && /^#[0-9a-f]{6}$/i.test(bg)) {
+      webApp.setHeaderColor?.(bg);
+      webApp.setBackgroundColor?.(bg);
+      if (webApp.isVersionAtLeast?.("7.10")) webApp.setBottomBarColor?.(bg);
+    } else {
+      webApp.setHeaderColor?.("bg_color");
+    }
+  } catch {
+    /* старый клиент */
+  }
+}
+
 export function initTelegramWebApp() {
   const webApp = getTelegramWebApp();
   if (!webApp) return null;
@@ -222,7 +257,7 @@ export function initTelegramWebApp() {
     webApp.ready?.();
     /** Развернуть WebApp на весь экран (меньше «дёрганий» от системной шапки Telegram). */
     webApp.expand?.();
-    webApp.setHeaderColor?.("bg_color");
+    applyTelegramChromeColors(webApp);
     if (webApp.initData) {
       const encoded = encodeURIComponent(webApp.initData);
       const secure = window.location.protocol === "https:" ? "; Secure" : "";

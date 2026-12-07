@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect, useId, type ReactNode } from "react";
-import { createPortal } from "react-dom";
+import { Drawer } from "vaul";
 import { X } from "lucide-react";
+import { getTelegramWebApp } from "@/lib/telegram";
+import { hapticMap } from "@/lib/haptic-map";
 
 type BottomSheetProps = {
   open: boolean;
@@ -13,54 +15,61 @@ type BottomSheetProps = {
 };
 
 /**
- * Лист снизу без жестов перетаскивания: в Telegram свайп вниз закрывает само мини-приложение.
- * Закрывается фоном, крестиком и Esc; пока открыт, страница под ним не прокручивается.
- * Рисуется порталом в body: контент страницы живёт в своём слое (z-[1]) под нижним меню.
+ * Лист снизу (vaul): выезжает пружиной, закрывается свайпом за ручку, фоном, крестиком и Esc.
+ * Тянуть можно только за ручку (`handleOnly`): иначе жест конфликтует с прокруткой и колёсами
+ * выбора даты внутри листа. Пока лист открыт, вертикальный свайп Telegram выключен —
+ * без этого тот же жест сворачивал бы мини-приложение целиком.
  */
 export function BottomSheet({ open, onClose, header, children }: BottomSheetProps) {
   const titleId = useId();
 
   useEffect(() => {
     if (!open) return;
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKey);
+    hapticMap.impactLight();
+    const webApp = getTelegramWebApp();
+    const canToggle = webApp?.isVersionAtLeast?.("7.7") ?? false;
+    if (canToggle) webApp?.disableVerticalSwipes?.();
     return () => {
-      document.body.style.overflow = prevOverflow;
-      window.removeEventListener("keydown", onKey);
+      if (canToggle) webApp?.enableVerticalSwipes?.();
     };
-  }, [open, onClose]);
+  }, [open]);
 
-  if (!open || typeof document === "undefined") return null;
-
-  return createPortal(
-    <div className="fixed inset-0 z-[100] flex items-end justify-center" role="presentation">
-      <button type="button" aria-label="Закрыть" onClick={onClose} className="omf-backdrop-in absolute inset-0 cursor-default bg-black/60" />
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        className="omf-sheet-in relative max-h-[88dvh] w-full max-w-lg overflow-y-auto rounded-t-[22px] bg-omf-surface px-5 pt-2.5"
-        style={{ paddingBottom: "calc(1.75rem + env(safe-area-inset-bottom, 0px) + var(--keyboard-overlap, 0px))" }}
-      >
-        <div className="mx-auto mb-3.5 h-1 w-[38px] rounded-full bg-omf-line-strong" aria-hidden />
-        <div className="flex items-center gap-3">
-          <div className="min-w-0 flex-1">{header(titleId)}</div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Закрыть"
-            className="omf-focus flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-omf-graphite hover:bg-omf-surface-2 hover:text-omf-ink"
+  return (
+    <Drawer.Root
+      open={open}
+      onOpenChange={(next) => {
+        if (!next) onClose();
+      }}
+      handleOnly
+    >
+      <Drawer.Portal>
+        <Drawer.Overlay className="fixed inset-0 z-[100] bg-black/55 backdrop-blur-[2px]" />
+        <Drawer.Content
+          aria-describedby={undefined}
+          className="omf-sheet fixed inset-x-0 bottom-0 z-[101] mx-auto flex max-h-[88dvh] w-full max-w-lg flex-col rounded-t-[28px] outline-none"
+        >
+          <Drawer.Handle className="!mb-1.5 !mt-2.5 !h-1.5 !w-10 !rounded-full !bg-[var(--omf-line-strong)] !opacity-100" />
+          <div
+            className="overflow-y-auto px-5 pt-1"
+            style={{ paddingBottom: "calc(1.75rem + env(safe-area-inset-bottom, 0px) + var(--keyboard-overlap, 0px))" }}
           >
-            <X className="h-5 w-5" aria-hidden />
-          </button>
-        </div>
-        <div className="mt-4">{children}</div>
-      </div>
-    </div>,
-    document.body
+            <div className="flex items-center gap-3">
+              <Drawer.Title asChild>
+                <div className="min-w-0 flex-1">{header(titleId)}</div>
+              </Drawer.Title>
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label="Закрыть"
+                className="omf-focus flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-omf-surface-2 text-omf-graphite transition-colors hover:text-omf-ink"
+              >
+                <X className="h-[18px] w-[18px]" aria-hidden />
+              </button>
+            </div>
+            <div className="mt-4">{children}</div>
+          </div>
+        </Drawer.Content>
+      </Drawer.Portal>
+    </Drawer.Root>
   );
 }

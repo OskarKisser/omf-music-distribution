@@ -143,7 +143,7 @@ function LoginPageContent() {
   };
 
   const FIELD =
-    "min-h-[52px] w-full rounded-control border border-omf-line bg-omf-surface px-4 py-3 text-[16px] text-omf-ink outline-none transition-colors placeholder:text-omf-faint focus:border-omf-ultra disabled:opacity-50";
+    "glass min-h-[52px] w-full rounded-control px-4 py-3 text-[16px] text-omf-ink outline-none transition-colors placeholder:text-omf-faint focus:border-omf-ultra disabled:opacity-50";
   const LABEL = "mb-2 block text-[13px] text-omf-graphite";
 
   return (
