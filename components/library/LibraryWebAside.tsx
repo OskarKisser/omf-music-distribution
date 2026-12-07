@@ -40,13 +40,13 @@ export function LibraryWebAside({ openTopic }: { openTopic?: FaqTopicKey | null 
         onChange={(event) => setQuery(event.target.value)}
         placeholder="Найти: аудио, обложка, модерация"
         aria-label="Поиск по вопросам"
-        className="omf-focus min-h-[48px] w-full rounded-control border border-omf-line bg-omf-surface px-4 py-3 text-[16px] text-omf-ink outline-none placeholder:text-omf-faint focus:border-omf-ultra"
+        className="omf-focus min-h-[48px] w-full glass rounded-full border border-transparent px-4 py-3 text-[16px] text-omf-ink outline-none placeholder:text-omf-faint focus:border-omf-ultra"
       />
 
       <Accordion
         type="multiple"
         defaultValue={openTopic ? [openTopic] : undefined}
-        className="border-t border-omf-line"
+        className={cn("glass-card overflow-hidden px-4", !filteredItems.length && "hidden")}
       >
         {filteredItems.map((item) => {
           const Icon = item.icon;
@@ -56,7 +56,7 @@ export function LibraryWebAside({ openTopic }: { openTopic?: FaqTopicKey | null 
               key={item.id}
               id={`faq-${item.id}`}
               value={item.id}
-              className="scroll-mt-4 border-b border-omf-line"
+              className="scroll-mt-4 border-b border-[var(--omf-line)] last:border-b-0"
             >
               <AccordionTrigger className="px-0 py-4 text-left text-[17px] font-bold tracking-[-0.01em] text-omf-ink hover:no-underline">
                 <span className="mr-3 inline-flex items-center gap-3">
