@@ -7,6 +7,7 @@ import { useCreateReleaseDraftStore } from "@/features/release/createRelease/sto
 import { SuccessReleaseModal } from "@/components/SuccessReleaseModal";
 import { getTelegramUserId, isTelegramMiniApp, triggerHaptic } from "@/lib/telegram";
 import { AppOrb } from "@/components/AppOrb";
+import { Skeleton } from "@/components/ui/LibrarySkeleton";
 
 type LeavingIntent = "home" | "create" | null;
 
@@ -56,8 +57,10 @@ export default function CreateSuccessPage() {
   return (
     <CreateShell>
       {!summary ? (
-        <div className="flex min-h-[40vh] items-center justify-center">
-          <AppOrb state="composing" />
+        <div className="mx-auto flex w-full max-w-[420px] flex-col items-center gap-4 pt-6" aria-busy="true">
+          <Skeleton className="aspect-square w-[68%] max-w-[260px] rounded-sleeve" />
+          <Skeleton className="mt-5 h-8 w-3/4 rounded-full" />
+          <Skeleton className="h-4 w-2/3 rounded-full" />
         </div>
       ) : (
         <SuccessReleaseModal
