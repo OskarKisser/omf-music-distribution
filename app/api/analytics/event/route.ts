@@ -3,6 +3,7 @@ import type { NextRequest } from "next/server";
 import { z } from "zod";
 import { createHash } from "crypto";
 import { createSupabaseAdmin } from "@/lib/supabase-admin";
+import { rateLimitHit } from "@/lib/server/rate-limit";
 import { resolveReleaseActor } from "@/lib/api/resolve-submit-actor";
 import { getAdminTelegramIdForUi, telegramIdsEqual } from "@/lib/admin";
 
@@ -31,6 +32,8 @@ export async function POST(req: NextRequest) {
     if (!actor) return new NextResponse(null, { status: 204 });
     const actorKey = actor.kind === "telegram" ? `tg:${actor.telegramUserId}` : `web:${actor.authUserId}`;
     const anonId = createHash("sha256").update(actorKey).digest("hex").slice(0, 32);
+    // Воронке хватает десятков событий на сессию; больше — накрутка или зацикленный клиент.
+    if (!(await rateLimitHit(`analytics:${anonId}`, 600, 120))) return new NextResponse(null, { status: 204 });
     const parsed = bodySchema.safeParse(await req.json());
     if (!parsed.success) return new NextResponse(null, { status: 204 });
     const admin = createSupabaseAdmin();

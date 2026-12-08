@@ -1,0 +1,53 @@
+import { createSupabaseAdmin } from "@/lib/supabase-admin";
+
+/**
+ * Ограничение частоты: счётчик в Postgres (`rate_limit_hit`, атомарный upsert по ключу и окну).
+ * Если база недоступна — запасной счётчик в памяти инстанса (Fluid Compute переиспользует инстансы),
+ * чтобы сбой БД не открывал шлюз для спама, но и не ронял сам запрос.
+ */
+
+const memory = new Map<string, { windowStart: number; hits: number }>();
+const MEMORY_MAX_KEYS = 5000;
+
+function memoryHit(key: string, windowSeconds: number, max: number, now: number): boolean {
+  const windowStart = Math.floor(now / 1000 / windowSeconds) * windowSeconds;
+  const cur = memory.get(key);
+  if (!cur || cur.windowStart !== windowStart) {
+    if (memory.size >= MEMORY_MAX_KEYS) memory.clear();
+    memory.set(key, { windowStart, hits: 1 });
+    return 1 <= max;
+  }
+  cur.hits += 1;
+  return cur.hits <= max;
+}
+
+/** true — попытка в лимите (можно выполнять), false — превышен лимит `max` за окно `windowSeconds`. */
+export async function rateLimitHit(key: string, windowSeconds: number, max: number): Promise<boolean> {
+  const now = Date.now();
+  // Память проверяем всегда: дешёвый первый барьер от очевидного флуда в один инстанс.
+  if (!memoryHit(`m:${key}`, windowSeconds, max, now)) return false;
+  const admin = createSupabaseAdmin();
+  if (!admin) return true;
+  try {
+    const { data, error } = await admin.rpc("rate_limit_hit", {
+      p_key: key,
+      p_window_seconds: windowSeconds,
+      p_max: max
+    });
+    if (error) {
+      console.warn("[rate-limit] rpc:", error.message);
+      return true;
+    }
+    return data !== false;
+  } catch (e) {
+    console.warn("[rate-limit] rpc exception:", e instanceof Error ? e.message : e);
+    return true;
+  }
+}
+
+/** IP клиента за прокси Vercel (первый адрес из x-forwarded-for, иначе x-real-ip). */
+export function clientIpFromRequest(request: Request): string {
+  const fwd = request.headers.get("x-forwarded-for");
+  const first = fwd?.split(",")[0]?.trim();
+  return first || request.headers.get("x-real-ip")?.trim() || "unknown";
+}

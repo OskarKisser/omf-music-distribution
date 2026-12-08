@@ -1,8 +1,17 @@
+import { createHash } from "crypto";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { notifyAdminError } from "@/lib/admin-notify.server";
 import { createClient } from "@supabase/supabase-js";
 import { supabaseNoStoreFetch } from "@/lib/supabase-no-store-fetch";
+import { clientIpFromRequest, rateLimitHit } from "@/lib/server/rate-limit";
+
+/** С одного адреса — не больше 30 отчётов за 10 минут (страница в цикле ошибок шлёт их пачкой). */
+const PER_IP_MAX = 30;
+const PER_IP_WINDOW_S = 600;
+/** Одна и та же ошибка уходит админу в Telegram не чаще раза в 10 минут, всего — не больше 20 в час. */
+const SAME_ERROR_WINDOW_S = 600;
+const NOTIFY_MAX_PER_HOUR = 20;
 
 const bodySchema = z.object({
   userId: z.number().int().nullable().optional(),
@@ -15,6 +24,11 @@ const bodySchema = z.object({
 });
 
 export async function POST(req: Request) {
+  // Эндпоинт открыт без авторизации (ошибки бывают и до входа) — поэтому лимит по IP.
+  if (!(await rateLimitHit(`client-error:ip:${clientIpFromRequest(req)}`, PER_IP_WINDOW_S, PER_IP_MAX))) {
+    return NextResponse.json({ ok: false, error: "Too many requests" }, { status: 429 });
+  }
+
   let json: unknown;
   try {
     json = await req.json();
@@ -84,6 +98,13 @@ export async function POST(req: Request) {
     });
   }
 
-  await notifyAdminError(resolvedScreenName, errorMessage);
+  const fingerprint = createHash("sha256")
+    .update(`${resolvedScreenName}\n${errorMessage.slice(0, 500)}`)
+    .digest("hex")
+    .slice(0, 32);
+  const notify =
+    (await rateLimitHit(`client-error:same:${fingerprint}`, SAME_ERROR_WINDOW_S, 1)) &&
+    (await rateLimitHit("client-error:notify", 3600, NOTIFY_MAX_PER_HOUR));
+  if (notify) await notifyAdminError(resolvedScreenName, errorMessage);
   return NextResponse.json({ ok: true }, { status: 200 });
 }
