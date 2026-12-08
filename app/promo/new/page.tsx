@@ -466,7 +466,7 @@ function PromoWizard() {
                 {trackPct != null ? (
                   <span
                     aria-hidden
-                    className="absolute inset-y-0 left-0 bg-[rgba(47,63,224,0.25)] transition-[width]"
+                    className="absolute inset-y-0 left-0 bg-[var(--omf-accent-soft)] transition-[width]"
                     style={{ width: `${trackPct}%` }}
                   />
                 ) : null}
@@ -714,7 +714,7 @@ function PromoWizard() {
               aria-hidden
               className="absolute inset-x-10 top-10 bottom-4 rounded-full opacity-40 blur-3xl"
               style={{
-                background: coverSrc ? `center / cover url(${JSON.stringify(coverSrc)})` : "rgba(47,63,224,0.35)"
+                background: coverSrc ? `center / cover url(${JSON.stringify(coverSrc)})` : "var(--omf-accent-soft)"
               }}
             />
             {snippets.length > 1 ? (

@@ -26,7 +26,7 @@ export default function GlobalError({
           <button
             type="button"
             onClick={() => reset()}
-            style={{ marginTop: 24, width: "100%", height: 56, border: 0, borderRadius: 14, background: "#2f3fe0", color: "#fff", fontSize: 16, fontWeight: 700 }}
+            style={{ marginTop: 24, width: "100%", height: 56, border: 0, borderRadius: 14, background: "#f08a6c", color: "#2b1007", fontSize: 16, fontWeight: 700 }}
           >
             Перезапустить
           </button>

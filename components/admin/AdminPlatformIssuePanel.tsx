@@ -47,7 +47,7 @@ function BotPreview({ html }: { html: string }) {
     t.replace(/<[^>]+>/g, "").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
   const [head = "", ...rest] = html.replace(/^🔄 /, "").split("\n\n");
   return (
-    <div className="mt-3 rounded-[14px] bg-[rgba(47,63,224,0.22)] px-3.5 py-3 text-[14px] leading-snug text-omf-ink">
+    <div className="mt-3 rounded-[14px] bg-[var(--omf-accent-soft)] px-3.5 py-3 text-[14px] leading-snug text-omf-ink">
       <p className="font-semibold">{plain(head)}</p>
       <p className="mt-0.5">{plain(rest.join(" "))}</p>
     </div>

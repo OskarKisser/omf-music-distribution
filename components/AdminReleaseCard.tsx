@@ -5,7 +5,6 @@ import Link from "next/link";
 import type { Variants } from "framer-motion";
 import { Check } from "lucide-react";
 import { ReleaseSleeve } from "@/components/ReleaseSleeve";
-import { StatusRing } from "@/components/library/StatusRing";
 import { AudioPlayerLazy } from "@/components/AudioPlayerLazy";
 import {
   getReleaseDisplayTitle,
@@ -16,8 +15,7 @@ import { normalizeReleaseStatus, type CanonicalReleaseStatus } from "@/lib/relea
 import { triggerHaptic } from "@/lib/telegram";
 import { featuringNamesFromCollaboratorsJson } from "@/lib/collaborators";
 import { describeHistoryDecision, describePreviousRejection } from "@/lib/rejection-reasons";
-import { getReleaseNextStep, pluralRu } from "@/lib/release-next-step";
-import { readPlatformIssue } from "@/lib/platform-issue";
+import { pluralRu } from "@/lib/release-next-step";
 import { describePayment, type PaymentTone } from "@/lib/release-payment";
 import { cn } from "@/lib/utils";
 
@@ -56,6 +54,10 @@ export function describeQueueWait(since: string | null | undefined, now: number 
   const tone = hours >= 24 ? "text-omf-red" : hours >= 12 ? "text-omf-yellow" : "text-omf-graphite";
   return { label, tone };
 }
+
+/** Чип справа в шапке карточки: цвет берёт из класса тона (text-…), фон — тот же цвет, приглушённый. */
+const CHIP =
+  "h-fit shrink-0 whitespace-nowrap rounded-full bg-[color-mix(in_srgb,currentColor_14%,transparent)] px-2.5 py-1 text-[12px] font-medium";
 
 function releaseTypeLabel(type: ReleaseRecord["release_type"]): string {
   if (type === "single") return "Сингл";
@@ -193,15 +195,7 @@ function AdminReleaseCardInner({
             feat. {featuringLabel}
           </p>
         ) : null}
-        <p className="mt-0.5 text-[13px] text-omf-faint">
-          {metaLine}
-          {wait ? (
-            <>
-              {" · "}
-              <span className={wait.tone}>{wait.label}</span>
-            </>
-          ) : null}
-        </p>
+        <p className="mt-0.5 text-[13px] text-omf-faint">{metaLine}</p>
         {decisionLine ? (
           <p className="mt-1.5 line-clamp-2 break-words text-[13px] leading-snug text-omf-graphite">
             {decisionLine}
@@ -230,24 +224,15 @@ function AdminReleaseCardInner({
           </p>
         ) : null}
       </div>
+      {wait ? <span className={cn(CHIP, wait.tone)}>{wait.label}</span> : null}
       {!showModerationActions ? (
-        <StatusRing
-          kind={
-            getReleaseNextStep({
-              status: release.status,
-              smartLink: release.smart_link,
-              platformIssue: readPlatformIssue(release)
-            }).kind
-          }
-          size={44}
-          className="self-center"
-        />
+        <span className={cn(CHIP, statusTextClass(canonical))}>{STATUS_LABEL[canonical]}</span>
       ) : null}
     </>
   );
 
   return (
-    <article className="border-b border-omf-line py-3.5">
+    <article className="omf-card p-3.5">
       {selectMode ? (
         <button
           type="button"
@@ -288,18 +273,7 @@ function AdminReleaseCardInner({
       ) : null}
 
       {showModerationActions && !selectMode ? (
-        <div className="ml-[68px] mt-2.5 flex items-center gap-2">
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => {
-              triggerHaptic("light");
-              onOpenApprove();
-            }}
-            className="omf-btn-primary h-9 min-h-0 rounded-[10px] px-4 text-[14px] font-medium disabled:opacity-50"
-          >
-            Принять
-          </button>
+        <div className="mt-3 grid grid-cols-2 gap-2">
           <button
             type="button"
             disabled={busy}
@@ -307,15 +281,22 @@ function AdminReleaseCardInner({
               triggerHaptic("light");
               onOpenReject();
             }}
-            className="omf-focus h-9 rounded-[10px] bg-omf-surface-2 px-4 text-[14px] font-medium text-omf-ink transition-transform active:scale-[0.98] disabled:opacity-50"
+            className="omf-focus h-11 rounded-[14px] bg-omf-surface-2 text-[15px] font-semibold text-omf-ink transition-transform active:scale-[0.97] disabled:opacity-50"
           >
             Вернуть
           </button>
-          {detailHref ? (
-            <Link href={detailHref} className="omf-focus ml-auto py-2 pl-2 text-[14px] text-omf-graphite hover:text-omf-ink">
-              Открыть ›
-            </Link>
-          ) : null}
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => {
+              triggerHaptic("light");
+              onOpenApprove();
+            }}
+            className="omf-focus h-11 rounded-[14px] text-[15px] font-semibold text-omf-on-accent transition-transform active:scale-[0.97] disabled:opacity-50"
+            style={{ background: "var(--omf-accent-gradient)" }}
+          >
+            Принять
+          </button>
         </div>
       ) : null}
     </article>

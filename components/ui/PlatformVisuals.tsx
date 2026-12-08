@@ -83,7 +83,7 @@ export function PitchBeams() {
           pathColor="var(--omf-line-strong)"
           pathOpacity={1}
           gradientStartColor="#f08a6c"
-          gradientStopColor="#8a7cf0"
+          gradientStopColor="#f6a990"
           delay={i * 0.5}
           duration={4.5}
         />

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { Copy } from "lucide-react";
 import { ReleaseSleeve } from "@/components/ReleaseSleeve";
 import { hapticMap } from "@/lib/haptic-map";
 import { adminReleaseHref } from "@/lib/admin-nav";
@@ -41,36 +42,42 @@ export function AdminAwaitingLinkList({
         Когда площадки выдадут UPC, сделай ссылку BandLink и добавь её сюда. Обычно {DSP_REVIEW_DAYS_TEXT}.
         {asTab ? " Ближайшие релизы сверху." : ""}
       </p>
-      <ul className="mt-2 flex flex-col">
+      <ul className="mt-3 flex flex-col gap-3">
         {visible.map((r) => (
-          <li key={r.id} className="flex items-center gap-3 border-b border-omf-line py-3">
+          <li key={r.id} className="omf-card p-3.5">
             <Link
               href={adminReleaseHref(r.id, asTab ? "links" : "queue")}
-              className="omf-focus flex min-w-0 flex-1 items-center gap-3 rounded-[10px]"
+              className="omf-focus flex min-w-0 items-center gap-3 rounded-[10px]"
             >
               <div className="w-14 shrink-0">
                 <ReleaseSleeve seed={r.id} title={r.title} artist={r.artist_name} coverUrl={r.artwork_url} size="thumb" />
               </div>
-              <div className="min-w-0">
-                <p className="truncate text-[15px] font-bold leading-tight tracking-[-0.01em]">{r.title}</p>
-                <p className="mt-0.5 truncate text-[13px] text-omf-graphite">{r.artist_name}</p>
-                <p className="mt-0.5 text-[12px] text-omf-faint">
-                  принят {formatAgoRu(r.accepted_at)}
-                  {r.release_date ? ` · выход ${formatReleaseDateDayMonthRu(r.release_date) ?? r.release_date}` : ""}
-                  {r.upc ? ` · UPC ${r.upc}` : ""}
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-[16px] font-semibold leading-tight tracking-[-0.01em]">{r.title}</p>
+                <p className="mt-0.5 truncate text-[13px] text-omf-graphite">
+                  {r.artist_name} · принят {formatAgoRu(r.accepted_at)}
                 </p>
               </div>
+              {r.release_date ? (
+                <span className="shrink-0 whitespace-nowrap rounded-full bg-omf-surface-2 px-2.5 py-1 text-[12px] font-medium text-omf-graphite">
+                  выход {formatReleaseDateDayMonthRu(r.release_date) ?? r.release_date}
+                </span>
+              ) : null}
             </Link>
-            <button
-              type="button"
-              onClick={() => {
-                hapticMap.impactLight();
-                onAddLink(r.id);
-              }}
-              className="omf-btn-secondary h-9 min-h-0 shrink-0 rounded-[10px] px-3.5 text-[13px] font-semibold"
-            >
-              Добавить
-            </button>
+            <div className={cn("mt-3 grid gap-2", r.upc ? "grid-cols-[minmax(0,1fr)_auto]" : "grid-cols-1")}>
+              {r.upc ? <UpcCopy upc={r.upc} /> : null}
+              <button
+                type="button"
+                onClick={() => {
+                  hapticMap.impactLight();
+                  onAddLink(r.id);
+                }}
+                className="omf-focus h-11 whitespace-nowrap rounded-[12px] px-3.5 text-[14px] font-semibold text-omf-on-accent transition-transform active:scale-[0.97]"
+                style={{ background: "var(--omf-accent-gradient)" }}
+              >
+                Вставить ссылку
+              </button>
+            </div>
           </li>
         ))}
       </ul>
@@ -84,5 +91,30 @@ export function AdminAwaitingLinkList({
         </button>
       ) : null}
     </section>
+  );
+}
+
+/** UPC полем: тап копирует, видно «Скопирован». */
+function UpcCopy({ upc }: { upc: string }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        void navigator.clipboard
+          ?.writeText(upc)
+          .then(() => {
+            hapticMap.notificationSuccess();
+            setCopied(true);
+            window.setTimeout(() => setCopied(false), 1600);
+          })
+          .catch(() => undefined);
+      }}
+      aria-label={`Скопировать UPC ${upc}`}
+      className="omf-focus flex h-11 min-w-0 items-center justify-between gap-2 rounded-[12px] bg-omf-surface-2 px-3 text-left text-[14px]"
+    >
+      <span className="truncate tabular-nums text-omf-ink">{upc}</span>
+      <span className="shrink-0 text-[13px] text-omf-graphite">{copied ? "Скопирован" : <Copy className="h-4 w-4" aria-hidden />}</span>
+    </button>
   );
 }

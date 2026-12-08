@@ -2,6 +2,7 @@
 
 import { AdminEmpty } from "@/components/admin/AdminEmpty";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { motion } from "motion/react";
 import { useRouter } from "next/navigation";
 import useSWR from "swr";
 import { AdminReleaseCard } from "@/components/AdminReleaseCard";
@@ -136,7 +137,7 @@ export default function AdminModerationHistoryPage() {
       <PullRefreshBrand onRefresh={() => void mutate(undefined, { revalidate: true })} />
 
       <header className="mb-5">
-        <h1 className="text-[32px] font-bold leading-none tracking-[-0.045em]">Модерация</h1>
+        <h1 className="text-[40px] font-bold leading-none tracking-[-0.05em]">Модерация</h1>
         
       </header>
       <AdminTabs active="history" />
@@ -154,7 +155,7 @@ export default function AdminModerationHistoryPage() {
       {allRows.length > 0 ? (
         <>
           <div
-            className="mb-4 flex gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            className="mb-3 flex gap-1 rounded-[14px] bg-omf-surface p-1"
             role="tablist"
             aria-label="Фильтр истории"
           >
@@ -171,13 +172,20 @@ export default function AdminModerationHistoryPage() {
                     setStatusFilter(tab.key);
                   }}
                   className={cn(
-                    "omf-focus shrink-0 rounded-full px-3.5 py-1.5 text-[13px] transition-colors",
-                    active ? "bg-omf-surface-2 font-medium text-omf-ink" : "text-omf-graphite hover:text-omf-ink"
+                    "omf-focus relative min-h-[36px] flex-1 rounded-[10px] px-2 text-[14px] font-medium transition-colors",
+                    active ? "text-omf-ink" : "text-omf-graphite hover:text-omf-ink"
                   )}
                 >
-                  {tab.label}
-                  <span className={"ml-1.5 tabular-nums text-omf-faint"}>
-                    {counts[tab.key]}
+                  {active ? (
+                    <motion.span
+                      layoutId="admin-history-filter"
+                      className="absolute inset-0 rounded-[10px] bg-omf-surface-2"
+                      transition={{ type: "spring", stiffness: 500, damping: 40 }}
+                    />
+                  ) : null}
+                  <span className="relative whitespace-nowrap">
+                    {tab.label}
+                    <span className="ml-1 tabular-nums opacity-60">{counts[tab.key]}</span>
                   </span>
                 </button>
               );
@@ -189,7 +197,7 @@ export default function AdminModerationHistoryPage() {
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Артист, название, ID или ссылка"
             aria-label="Поиск по истории"
-            className="omf-focus mb-4 h-11 w-full glass rounded-[12px] px-3.5 text-[16px] text-omf-ink placeholder:text-omf-faint focus:outline-none focus:ring-1 focus:ring-omf-ultra"
+            className="omf-focus mb-4 h-11 w-full rounded-[14px] bg-omf-surface px-3.5 text-[16px] text-omf-ink placeholder:text-omf-faint focus:outline-none focus:ring-1 focus:ring-omf-ultra"
           />
         </>
       ) : null}
@@ -205,7 +213,7 @@ export default function AdminModerationHistoryPage() {
       )}
 
       {rows.length > 0 && (
-        <div className="flex flex-col">
+        <div className="flex flex-col gap-3">
           {visibleRows.map((row, index) => (
             <AdminReleaseCard
               key={row.release.id}

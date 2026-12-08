@@ -1,5 +1,6 @@
 "use client";
 
+import { motion } from "motion/react";
 import { AdminEmpty } from "@/components/admin/AdminEmpty";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
@@ -104,7 +105,7 @@ export default function AdminCatalogPage() {
       <PullRefreshBrand onRefresh={() => void mutate(undefined, { revalidate: true })} />
 
       <header className="mb-5">
-        <h1 className="text-[32px] font-bold leading-none tracking-[-0.045em]">Модерация</h1>
+        <h1 className="text-[40px] font-bold leading-none tracking-[-0.05em]">Модерация</h1>
         
       </header>
       <AdminTabs active="catalog" />
@@ -113,21 +114,21 @@ export default function AdminCatalogPage() {
       {showSkeleton && <AdminModerationQueueSkeleton rows={4} />}
 
       {data ? (
-        <dl className="mb-4 grid grid-cols-4 gap-1.5">
+        <p className="mb-3 text-[15px] text-omf-graphite">
           {(
             [
-              ["трека", summary.tracks],
-              ["релиза", summary.releases],
-              ["артиста", summary.artists],
-              ["за месяц", summary.tracksThisMonth]
+              [summary.tracks, pluralRu(summary.tracks, ["трек", "трека", "треков"])],
+              [summary.releases, pluralRu(summary.releases, ["релиз", "релиза", "релизов"])],
+              [summary.artists, pluralRu(summary.artists, ["артист", "артиста", "артистов"])],
+              [summary.tracksThisMonth, "за месяц"]
             ] as const
-          ).map(([label, value]) => (
-            <div key={label} className="glass rounded-[14px] px-2.5 py-2.5">
-              <dd className="text-[20px] font-bold leading-none tracking-[-0.02em] tabular-nums">{value}</dd>
-              <dt className="mt-1 text-[11px] leading-tight text-omf-graphite">{label}</dt>
-            </div>
+          ).map(([value, label], i) => (
+            <span key={label} className="whitespace-nowrap">
+              {i > 0 ? " · " : ""}
+              <b className="font-semibold tabular-nums text-omf-ink">{value}</b> {label}
+            </span>
           ))}
-        </dl>
+        </p>
       ) : null}
 
       {data?.truncated ? (
@@ -136,7 +137,7 @@ export default function AdminCatalogPage() {
 
       {releases.length > 0 ? (
         <>
-          <div className="mb-4 flex gap-1" role="tablist" aria-label="Что показать">
+          <div className="mb-3 flex gap-1 rounded-[14px] bg-omf-surface p-1" role="tablist" aria-label="Что показать">
             {(
               [
                 { key: "tracks", label: "Треки", count: tracks.length },
@@ -155,13 +156,20 @@ export default function AdminCatalogPage() {
                     setTab(t.key);
                   }}
                   className={cn(
-                    "omf-focus shrink-0 rounded-full px-3.5 py-1.5 text-[13px] transition-colors",
-                    active ? "bg-omf-surface-2 font-medium text-omf-ink" : "text-omf-graphite hover:text-omf-ink"
+                    "omf-focus relative min-h-[36px] flex-1 rounded-[10px] px-2 text-[14px] font-medium transition-colors",
+                    active ? "text-omf-ink" : "text-omf-graphite hover:text-omf-ink"
                   )}
                 >
-                  {t.label}
-                  <span className={"ml-1.5 tabular-nums text-omf-faint"}>
-                    {t.count}
+                  {active ? (
+                    <motion.span
+                      layoutId="admin-catalog-tab"
+                      className="absolute inset-0 rounded-[10px] bg-omf-surface-2"
+                      transition={{ type: "spring", stiffness: 500, damping: 40 }}
+                    />
+                  ) : null}
+                  <span className="relative">
+                    {t.label}
+                    <span className="ml-1 tabular-nums opacity-60">{t.count}</span>
                   </span>
                 </button>
               );
@@ -173,7 +181,7 @@ export default function AdminCatalogPage() {
             onChange={(e) => setQuery(e.target.value)}
             placeholder={tab === "tracks" ? "Трек, релиз или артист" : "Артист"}
             aria-label="Поиск по каталогу"
-            className="omf-focus mb-2 h-11 w-full glass rounded-[12px] px-3.5 text-[16px] text-omf-ink placeholder:text-omf-faint focus:outline-none focus:ring-1 focus:ring-omf-ultra"
+            className="omf-focus mb-2 h-11 w-full rounded-[14px] bg-omf-surface px-3.5 text-[16px] text-omf-ink placeholder:text-omf-faint focus:outline-none focus:ring-1 focus:ring-omf-ultra"
           />
         </>
       ) : null}
@@ -187,7 +195,7 @@ export default function AdminCatalogPage() {
       )}
 
       {tab === "tracks" && tracks.length > 0 ? (
-        <ul className="flex flex-col">
+        <ul className="flex flex-col divide-y divide-[var(--omf-line)]">
           {tracks.slice(0, visibleCount).map((t) => (
             <li key={t.key}>
               <Link
@@ -216,7 +224,7 @@ export default function AdminCatalogPage() {
                     ) : null}
                     {t.pitched ? (
                       <span
-                        className="shrink-0 rounded-[4px] bg-omf-surface-2 px-1 text-[10px] font-semibold leading-[16px] text-omf-green"
+                        className="shrink-0 rounded-full bg-[color-mix(in_srgb,var(--omf-violet)_16%,transparent)] px-2 text-[11px] font-medium leading-[18px] text-omf-violet"
                         title="Артист заполнил питчинг"
                       >
                         питчинг

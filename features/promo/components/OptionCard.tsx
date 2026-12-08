@@ -31,7 +31,7 @@ export function OptionCard({
       }}
       className={cn(
         "omf-focus flex w-full flex-col overflow-hidden rounded-control border text-left transition-colors",
-        selected ? "border-omf-ultra bg-[rgba(47,63,224,0.13)]" : "border-omf-line bg-omf-surface",
+        selected ? "border-omf-ultra bg-[var(--omf-accent-soft)]" : "border-omf-line bg-omf-surface",
         compact ? "min-h-[52px] justify-center px-4 py-2.5" : ""
       )}
     >
