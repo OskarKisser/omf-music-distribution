@@ -18,6 +18,7 @@ import { getReleaseDisplayTitle, type ReleaseRecord } from "@/repositories/relea
 import { runAiMetadataPrecheckForRelease } from "@/lib/release-ai-moderation.server";
 import { requestPaymentConfirmationOnSubmit } from "@/lib/server/payment-confirm";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { findNonWavTracks } from "@/lib/server/wav-header-check";
 
 /** Уведомление в Telegram только если у релиза есть реальный `telegram_id` (не веб-only). */
 async function notifyReleaseSubmittedForModeration(
@@ -144,6 +145,17 @@ async function handleFinalizeSubmit(request: NextRequest, actor: ReleaseActor): 
     }
   } else {
     console.warn("[finalize-submit] submit without termsAccepted (old app version?)", releaseId);
+  }
+
+  const badTracks = await findNonWavTracks(admin, releaseId);
+  if (badTracks.length > 0) {
+    return NextResponse.json(
+      {
+        ok: false,
+        error: `Файл трека ${badTracks.join(", ")} не похож на WAV. Загрузите трек заново в формате WAV.`
+      },
+      { status: 400 }
+    );
   }
 
   const aiUserId = numericUserIdForReleaseAiLogs(actor, rowObj);

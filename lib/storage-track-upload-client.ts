@@ -46,7 +46,7 @@ async function uploadReleaseTrackFileViaTus(
       metadata: {
         bucketName: ticket.bucket,
         objectName: ticket.path,
-        contentType: file.type?.trim() || "audio/wav",
+        contentType: "audio/wav",
         cacheControl: "3600"
       },
       onProgress(bytesUploaded, bytesTotal) {
