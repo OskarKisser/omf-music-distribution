@@ -20,3 +20,13 @@ describe("supabaseNoStoreFetch", () => {
     expect((f.mock.calls[0][1] as RequestInit).signal).toBe(ac.signal);
   });
 });
+
+describe("supabaseNoStoreFetch: повторы", () => {
+  it("первая сетевая ошибка — обычная (postgrest-js повторит), на повторе — AbortError", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => { throw new TypeError("fetch failed"); }));
+    await expect(supabaseNoStoreFetch("https://abc.supabase.co/rest/v1/x")).rejects.toMatchObject({ name: "TypeError" });
+    await expect(
+      supabaseNoStoreFetch("https://abc.supabase.co/rest/v1/x", { headers: { "X-Retry-Count": "1" } })
+    ).rejects.toMatchObject({ name: "AbortError" });
+  });
+});

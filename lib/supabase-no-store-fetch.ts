@@ -15,11 +15,35 @@ function urlOf(input: Parameters<typeof fetch>[0]): string {
   return input.url;
 }
 
-export const supabaseNoStoreFetch: typeof fetch = (input, init) => {
+/**
+ * postgrest-js повторяет сетевую ошибку GET до 3 раз с паузами 1, 2 и 4 с: при недоступной базе
+ * каждый запрос висел 7 с (releases/my — 14 с). Оставляем один повтор: ошибку на повторной попытке
+ * отдаём как AbortError — такие postgrest-js не повторяет.
+ */
+const MAX_NETWORK_RETRIES = 1;
+
+function retryCount(init: RequestInit | undefined): number {
+  const raw = init?.headers ? new Headers(init.headers).get("X-Retry-Count") : null;
+  const n = Number(raw);
+  return Number.isFinite(n) && n > 0 ? n : 0;
+}
+
+function asAbort(e: unknown): Error {
+  const err = new Error(`Supabase недоступна: ${e instanceof Error ? e.message : String(e)}`);
+  err.name = "AbortError";
+  return err;
+}
+
+export const supabaseNoStoreFetch: typeof fetch = async (input, init) => {
   if (urlOf(input).includes("/storage/v1/")) {
     return fetch(input, { ...init, cache: "no-store" });
   }
   const timeout = AbortSignal.timeout(REST_TIMEOUT_MS);
   const signal = init?.signal ? AbortSignal.any([init.signal, timeout]) : timeout;
-  return fetch(input, { ...init, cache: "no-store", signal });
+  try {
+    return await fetch(input, { ...init, cache: "no-store", signal });
+  } catch (e) {
+    if (retryCount(init) >= MAX_NETWORK_RETRIES) throw asAbort(e);
+    throw e;
+  }
 };
