@@ -155,7 +155,7 @@ test.describe("@full-submit Create release submit full-flow with mocked backend"
     await page.getByRole("button", { name: /отправить на проверку/i }).click();
 
     await page.waitForURL(/\/create\/success/, { timeout: 15_000 });
-    await expect(page.getByText(/отправлено на проверку/i)).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByText(/ушёл на проверку/i)).toBeVisible({ timeout: 10_000 });
     await expect(page.getByRole("button", { name: /к моим релизам/i })).toBeVisible();
   });
 

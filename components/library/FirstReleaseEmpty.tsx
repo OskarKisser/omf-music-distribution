@@ -134,6 +134,7 @@ export function FirstReleaseEmpty({ artistName, username, onCreate, referralDisc
           type="button"
           whileTap={{ scale: 0.98 }}
           onClick={() => pick("single")}
+          aria-label="Сингл, один трек"
           className="omf-focus relative mt-6 flex h-[164px] w-full overflow-hidden rounded-[26px] p-5 text-left text-[var(--omf-on-accent)]"
           style={{ background: "var(--omf-accent-gradient)", boxShadow: "0 18px 40px -22px color-mix(in srgb, var(--omf-ultra) 75%, transparent)" }}
         >
