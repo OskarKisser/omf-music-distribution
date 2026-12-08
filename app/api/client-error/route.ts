@@ -9,9 +9,10 @@ import { clientIpFromRequest, rateLimitHit } from "@/lib/server/rate-limit";
 /** С одного адреса — не больше 30 отчётов за 10 минут (страница в цикле ошибок шлёт их пачкой). */
 const PER_IP_MAX = 30;
 const PER_IP_WINDOW_S = 600;
-/** Одна и та же ошибка уходит админу в Telegram не чаще раза в 10 минут, всего — не больше 20 в час. */
+/** Одна и та же ошибка уходит админу в Telegram не чаще раза в 10 минут (подробнее — maybeNotifyAdmin). */
 const SAME_ERROR_WINDOW_S = 600;
 const NOTIFY_MAX_PER_HOUR = 20;
+const NOTIFY_MAX_PER_IP_HOUR = 5;
 
 const bodySchema = z.object({
   userId: z.number().int().nullable().optional(),
@@ -22,6 +23,27 @@ const bodySchema = z.object({
   componentStack: z.string().max(32000).nullable().optional(),
   extra: z.record(z.string(), z.unknown()).nullable().optional()
 });
+
+/**
+ * Уведомление админу в Telegram. Строка в error_logs пишется всегда, режем только сообщения:
+ * дубликаты — раз в 10 минут, с одного IP — не больше 5 в час (один шумный клиент не съест общий бюджет),
+ * всего — 20 в час. Если общий бюджет кончился, один раз за час приходит явное «уведомления приглушены»,
+ * чтобы флуд не мог тихо спрятать настоящие ошибки.
+ */
+async function maybeNotifyAdmin(ip: string, fingerprint: string, screenName: string, errorMessage: string) {
+  if (!(await rateLimitHit(`client-error:same:${fingerprint}`, SAME_ERROR_WINDOW_S, 1))) return;
+  if (!(await rateLimitHit(`client-error:notify-ip:${ip}`, 3600, NOTIFY_MAX_PER_IP_HOUR))) return;
+  if (await rateLimitHit("client-error:notify", 3600, NOTIFY_MAX_PER_HOUR)) {
+    await notifyAdminError(screenName, errorMessage);
+    return;
+  }
+  if (await rateLimitHit("client-error:notify-muted", 3600, 1)) {
+    await notifyAdminError(
+      "client-error",
+      `Больше ${NOTIFY_MAX_PER_HOUR} ошибок клиента за час — уведомления приглушены до конца часа. Все отчёты есть в error_logs.`
+    );
+  }
+}
 
 export async function POST(req: Request) {
   // Эндпоинт открыт без авторизации (ошибки бывают и до входа) — поэтому лимит по IP.
@@ -102,9 +124,6 @@ export async function POST(req: Request) {
     .update(`${resolvedScreenName}\n${errorMessage.slice(0, 500)}`)
     .digest("hex")
     .slice(0, 32);
-  const notify =
-    (await rateLimitHit(`client-error:same:${fingerprint}`, SAME_ERROR_WINDOW_S, 1)) &&
-    (await rateLimitHit("client-error:notify", 3600, NOTIFY_MAX_PER_HOUR));
-  if (notify) await notifyAdminError(resolvedScreenName, errorMessage);
+  await maybeNotifyAdmin(clientIpFromRequest(req), fingerprint, resolvedScreenName, errorMessage);
   return NextResponse.json({ ok: true }, { status: 200 });
 }
