@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { isAllowedStorageUrl } from "./storage-url-allowlist";
 
 export type ParsedSupabaseObject = {
   bucket: string;
@@ -64,6 +65,10 @@ export async function downloadStorageObjectBytes(
   if (!trimmed) {
     throw new Error("Empty URL");
   }
+  // В БД могли остаться старые значения с любого хоста — скачиваем только из наших хранилищ.
+  if (!isAllowedStorageUrl(trimmed)) {
+    throw new Error("Asset URL is not on an allowed storage host");
+  }
 
   const parsed = parseSupabaseStorageObjectUrl(trimmed);
   if (parsed) {
@@ -77,7 +82,7 @@ export async function downloadStorageObjectBytes(
     }
   }
 
-  const res = await fetch(trimmed, { cache: "no-store", redirect: "follow" });
+  const res = await fetch(trimmed, { cache: "no-store", redirect: "error", signal: AbortSignal.timeout(60_000) });
   if (!res.ok) {
     throw new Error(`Failed to fetch asset: HTTP ${res.status}`);
   }

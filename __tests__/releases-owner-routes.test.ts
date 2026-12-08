@@ -100,7 +100,7 @@ describe("POST /api/releases/save-draft-patch", () => {
       artist_links: { spotify: "https://open.spotify.com/artist/x" },
       has_existing_profiles: true,
       collaborators: [],
-      artwork_url: "https://example.com/c.png"
+      artwork_url: "https://store.public.blob.vercel-storage.com/c.png"
     };
     const res = await POST(post("/api/releases/save-draft-patch", { releaseId: RELEASE_ID, patch }));
     expect(res.status).toBe(200);
@@ -215,7 +215,7 @@ describe("/api/releases/tracks", () => {
     index: 0,
     title: "Song",
     explicit: false,
-    audioUrl: "https://example.com/a.wav",
+    audioUrl: "https://store.public.blob.vercel-storage.com/a.wav",
     lyrics: "  "
   };
 
