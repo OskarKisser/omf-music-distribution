@@ -28,7 +28,7 @@ function writeSeen(): void {
 }
 
 function celebrate(): void {
-  const colors = ["#f5d90a", "#8c9bff", "#2f3fe0", "#ffffff"];
+  const colors = ["#f3d98a", "#f08a6c", "#a9c7e3", "#f4eee6"];
   const base = { colors, disableForReducedMotion: true, zIndex: 10_000 };
   void confetti({ ...base, particleCount: 80, spread: 70, startVelocity: 38, origin: { y: 0.4 } });
   window.setTimeout(() => {

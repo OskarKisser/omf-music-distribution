@@ -177,7 +177,7 @@ function AdminReleaseCardInner({
           <span
             className={cn(
               "absolute -right-1.5 -top-1.5 flex h-6 w-6 items-center justify-center rounded-full border-2 transition-colors",
-              selected ? "border-omf-bg bg-omf-ultra text-white" : "border-white/80 bg-black/40"
+              selected ? "border-omf-bg bg-omf-ultra text-omf-on-accent" : "border-white/80 bg-black/40"
             )}
             aria-hidden
           >

@@ -455,7 +455,7 @@ function LibraryPageInner() {
             >
               <span
                 aria-hidden
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[15px] font-semibold text-white shadow-[var(--omf-accent-glow)]"
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[15px] font-semibold text-omf-on-accent shadow-[var(--omf-accent-glow)]"
                 style={{ background: "var(--omf-accent-gradient)" }}
               >
                 {(heroArtistName.trim()[0] ?? "?").toUpperCase()}

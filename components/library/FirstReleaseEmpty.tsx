@@ -75,7 +75,7 @@ export function FirstReleaseEmpty({
       >
         <span
           aria-hidden
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[15px] font-semibold text-white"
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[15px] font-semibold text-omf-on-accent"
           style={{ background: "var(--omf-accent-gradient)" }}
         >
           {(artistName.trim()[0] ?? "?").toUpperCase()}
@@ -120,7 +120,7 @@ export function FirstReleaseEmpty({
                 <span className="mt-0.5 block text-[14px] text-omf-graphite">{f.hint}</span>
               </span>
               <ChevronRight className="h-5 w-5 shrink-0 text-omf-faint" aria-hidden />
-              {i === 0 ? <ShineBorder shineColor={["#5b67f0", "#8a7cf0"]} borderWidth={1} duration={12} /> : null}
+              {i === 0 ? <ShineBorder shineColor={["#f08a6c", "#f3d98a"]} borderWidth={1} duration={12} /> : null}
             </button>
             </BlurFade>
           </li>

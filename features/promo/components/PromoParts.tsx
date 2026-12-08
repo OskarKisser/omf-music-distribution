@@ -39,7 +39,7 @@ export function Segmented<T extends string | boolean>({
             }}
             className={cn(
               "omf-focus h-10 truncate rounded-[10px] px-2 text-[14px] font-medium transition-colors",
-              on ? "bg-omf-ultra text-white" : "text-omf-graphite hover:text-omf-ink"
+              on ? "bg-omf-ultra text-omf-on-accent" : "text-omf-graphite hover:text-omf-ink"
             )}
           >
             {text}
@@ -228,7 +228,7 @@ export function TrackPlayer({
             if (a.paused) void a.play();
             else a.pause();
           }}
-          className="omf-focus flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-omf-ultra text-white disabled:opacity-40"
+          className="omf-focus flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-omf-ultra text-omf-on-accent disabled:opacity-40"
         >
           {playing ? <Pause className="h-5 w-5" aria-hidden /> : <Play className="ml-0.5 h-5 w-5" aria-hidden />}
         </button>
@@ -278,7 +278,7 @@ export function TrackPlayer({
         {ranges.map((r, i) => (
           <div
             key={i}
-            className="absolute top-1/2 h-3 -translate-y-1/2 rounded-[3px] border border-[rgba(140,155,255,0.9)] bg-[rgba(140,155,255,0.3)]"
+            className="absolute top-1/2 h-3 -translate-y-1/2 rounded-[3px] border border-[rgba(240,138,108,0.9)] bg-[rgba(240,138,108,0.3)]"
             style={{ left: `${pct(r.start)}%`, width: `${Math.max(1, pct(r.end) - pct(r.start))}%` }}
           />
         ))}

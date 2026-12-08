@@ -208,7 +208,7 @@ export default function SettingsPage() {
 
       <header className="mt-4 flex items-center gap-3.5">
         <span
-          className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full text-[26px] font-bold text-white shadow-[var(--omf-accent-glow)]"
+          className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full text-[26px] font-bold text-omf-on-accent shadow-[var(--omf-accent-glow)]"
           style={{ background: "var(--omf-accent-gradient)" }}
           aria-hidden
         >

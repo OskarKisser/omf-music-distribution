@@ -119,7 +119,7 @@ export function AdminRejectModal({ open, busy, count = 1, onClose, onSubmit }: P
                       <span
                         className={cn(
                           "mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-[6px] border",
-                          on ? "border-omf-ultra bg-omf-ultra text-white" : "border-omf-line-strong"
+                          on ? "border-omf-ultra bg-omf-ultra text-omf-on-accent" : "border-omf-line-strong"
                         )}
                         aria-hidden
                       >

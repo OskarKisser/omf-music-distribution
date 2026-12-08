@@ -102,7 +102,7 @@ export function CreateShell({
                   key={s.key}
                   className={cn(
                     "h-1 flex-1 rounded-full transition-colors duration-300",
-                    i < activeIndex ? "bg-omf-ultra opacity-70" : i === activeIndex ? "bg-[image:var(--omf-accent-gradient)]" : "bg-omf-surface-2"
+                    i < activeIndex ? "bg-omf-ultra opacity-70" : i === activeIndex ? "bg-omf-ultra" : "bg-omf-surface-2"
                   )}
                 />
               ))}

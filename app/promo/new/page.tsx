@@ -374,7 +374,7 @@ function PromoWizard() {
           {STEPS.map((s, i) => (
             <span
               key={s}
-              className={cn("h-1.5 rounded-full transition-all", i === step ? "w-6 bg-[image:var(--omf-accent-gradient)]" : i < step ? "w-1.5 bg-omf-ultra opacity-70" : "w-1.5 bg-omf-line-strong")}
+              className={cn("h-1.5 rounded-full transition-all", i === step ? "w-6 bg-omf-ultra" : i < step ? "w-1.5 bg-omf-ultra opacity-70" : "w-1.5 bg-omf-line-strong")}
             />
           ))}
         </div>
