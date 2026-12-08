@@ -32,6 +32,9 @@ type Props = {
 /** Релиз во вкладке «Питчинг»: строка со статусом, по тапу форма пресс-релиза выезжает листом снизу. */
 export function PitchingReleaseCard({ releaseId, title, artist, coverUrl, kit, open, onToggle, onSaved }: Props) {
   const filled = isPressKitFilled(kit);
+  /** Пресс-релиз из двух частей: текст и фото. */
+  const parts = [Boolean(normalizePressText(kit?.press_text)), Boolean(kit?.photo_url)];
+  const done = parts.filter(Boolean).length;
   return (
     <>
       <button
@@ -48,8 +51,20 @@ export function PitchingReleaseCard({ releaseId, title, artist, coverUrl, kit, o
         </span>
         <span className="min-w-0">
           <span className="block truncate text-[16px] font-semibold tracking-[-0.01em] text-omf-ink">{title}</span>
-          <span className={cn("mt-0.5 block truncate text-[12.5px]", filled ? "text-omf-green" : "text-omf-ultra-text")}>
-            {filled ? "Отправлено модератору" : "Заполни пресс-релиз"}
+          {filled ? null : (
+            <span className="mt-1.5 flex items-center gap-2" aria-hidden>
+              <span className="grid flex-1 grid-cols-2 gap-1">
+                {parts.map((ok, i) => (
+                  <span key={i} className={cn("h-1 rounded-full", ok ? "bg-omf-ultra" : "bg-omf-surface-2")} />
+                ))}
+              </span>
+              <span className="shrink-0 text-[12px] text-omf-graphite">
+                {done} из {parts.length}
+              </span>
+            </span>
+          )}
+          <span className={cn("mt-1 block truncate text-[13px]", filled ? "text-omf-green" : "text-omf-ultra-text")}>
+            {filled ? "Отправлено модератору" : done > 0 ? "Дописать пресс-релиз" : "Заполнить пресс-релиз"}
           </span>
         </span>
         <ChevronRight className="h-[18px] w-[18px] text-omf-faint" aria-hidden />
