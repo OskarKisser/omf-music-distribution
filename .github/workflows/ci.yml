@@ -15,7 +15,7 @@ jobs:
     name: Lint & TypeCheck
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -41,7 +41,7 @@ jobs:
       # Webhook tests require the secret env var to be set for the missing-env case to work
       SUPABASE_WEBHOOK_SECRET: ""
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -80,7 +80,7 @@ jobs:
       ALLOW_DEV_API_AUTH: "true"
       NEXT_PUBLIC_ALLOW_DEV_API_AUTH: "true"
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
