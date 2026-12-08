@@ -31,10 +31,11 @@ async function fillMetadataMinimum(page: Page) {
   await page.getByPlaceholder(/имя на обложке/i).fill("Regression Artist");
   await page.getByPlaceholder(/основное название релиза/i).fill("Regression Release");
   await page.locator("select[name='language']").selectOption({ index: 1 });
-  await page.locator("select[name='genre']").selectOption("Techno");
-  // Барабан открывается на самой ранней доступной дате — её и берём.
-  await page.locator("#meta-release-date").click();
-  await page.getByRole("button", { name: "Готово" }).click();
+  // Techno не в первых чипах — раскрываем список «Ещё N».
+  await page.getByRole("button", { name: /^ещё \d+$/i }).click();
+  await page.getByRole("button", { name: "Techno", exact: true }).click();
+  // Первая из ближайших пятниц — не раньше минимально допустимой даты.
+  await page.getByRole("group", { name: "Дата выхода" }).getByRole("button").first().click();
   await page.getByPlaceholder("Иванов Иван Иванович").fill("Регрессов Тест Тестович");
   await page.getByPlaceholder(/ник или фио битмейкера/i).fill("Regression Beatmaker");
   await page.locator("select[name='licenseType']").selectOption("own");
@@ -160,7 +161,10 @@ test.describe("@regression Create release wizard — metadata form behavior", ()
     await expect(page.getByPlaceholder(/основное название релиза/i)).toHaveValue(
       "Regression Release"
     );
-    await expect(page.locator("select[name='genre']")).toHaveValue("Techno");
+    await expect(page.getByRole("button", { name: "Techno", exact: true })).toHaveAttribute(
+      "aria-pressed",
+      "true"
+    );
   });
 
   test("single release mode remains selected after form interactions", async ({ page }) => {

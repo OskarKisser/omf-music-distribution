@@ -55,7 +55,8 @@ import { BusyLabel } from "@/components/BusyLabel";
 import {
   GENRE_OPTIONS,
   LICENSE_TYPE_LABELS,
-  LICENSE_TYPE_VALUES
+  LICENSE_TYPE_VALUES,
+  normalizeGenre
 } from "@/lib/release-rights";
 
 const ArtistProfileLinksSection = dynamic(
@@ -71,6 +72,15 @@ const RELEASE_TYPE_SEGMENTS: { value: ReleaseType; label: string }[] = [
   { value: "ep", label: "EP" },
   { value: "album", label: "Альбом" }
 ];
+
+/** Сколько жанров видно чипами сразу; остальные — по «Ещё N». */
+const GENRE_CHIPS_VISIBLE = 10;
+const SHORT_MONTHS = ["янв", "фев", "мар", "апр", "мая", "июн", "июл", "авг", "сен", "окт", "ноя", "дек"];
+/** «2026-12-18» → «18 дек». */
+function formatShortDay(ymd: string): string {
+  const [, m, d] = ymd.split("-").map(Number);
+  return `${d} ${SHORT_MONTHS[(m ?? 1) - 1] ?? ""}`.trim();
+}
 
 function borderForField(
   hasError: boolean,
@@ -363,6 +373,27 @@ function CreateMetadataPageInner() {
       new Date(`${minReleaseDate}T12:00:00`).toLocaleDateString("ru-RU", { day: "numeric", month: "long" }),
     [minReleaseDate]
   );
+
+  /** Три ближайшие пятницы не раньше минимальной даты: релизы на площадках выходят по пятницам. */
+  const fridayOptions = useMemo(() => {
+    const d = new Date(`${minReleaseDate}T12:00:00`);
+    d.setDate(d.getDate() + ((5 - d.getDay() + 7) % 7));
+    return [0, 7, 14].map((offset) => {
+      const x = new Date(d);
+      x.setDate(d.getDate() + offset);
+      return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`;
+    });
+  }, [minReleaseDate]);
+  const [dateOtherMode, setDateOtherMode] = useState(false);
+
+  const currentGenre = normalizeGenre(values.genre);
+  const [showAllGenres, setShowAllGenres] = useState(false);
+  /** Сохранённый жанр среди скрытых чипов — сразу показываем все, чтобы выбор был виден. */
+  useEffect(() => {
+    if (showAllGenres || !currentGenre) return;
+    const idx = GENRE_OPTIONS.findIndex((g) => g.value === currentGenre);
+    if (idx >= GENRE_CHIPS_VISIBLE) setShowAllGenres(true);
+  }, [currentGenre, showAllGenres]);
 
   const isEarlyReleaseDate = useMemo(() => {
     const d = values.releaseDate?.trim();
@@ -670,44 +701,115 @@ function CreateMetadataPageInner() {
                 <FormFieldError message={errors.releaseTitle?.message} />
               </div>
 
-              <div className="grid grid-cols-2 gap-2.5">
-                <MetadataSelectField
-                  label="Жанр"
-                  errorMessage={errors.genre?.message}
-                  {...register("genre")}
-                  selectClassName={borderForField(Boolean(errors.genre), touchedFields.genre, dirtyFields.genre)}
-                >
-                  <option value="" disabled hidden>
-                    —
-                  </option>
-                  {GENRE_OPTIONS.map((g) => (
-                    <option key={g.value} value={g.value}>
-                      {g.label}
-                    </option>
-                  ))}
-                </MetadataSelectField>
-                <MetadataSelectField
-                  label="Язык"
-                  errorMessage={errors.language?.message}
-                  {...register("language")}
-                  selectClassName={borderForField(Boolean(errors.language), touchedFields.language, dirtyFields.language)}
-                >
-                  {PERFORMANCE_LANGUAGE_VALUES.map((code) => (
-                    <option key={code} value={code}>
-                      {PERFORMANCE_LANGUAGE_LABELS[code]}
-                    </option>
-                  ))}
-                </MetadataSelectField>
+              <div className="min-w-0 space-y-2">
+                <span id="meta-genre-label" className={`block ${WIZARD_FIELD_LABEL_CLASS}`}>
+                  Жанр
+                </span>
+                <div role="group" aria-labelledby="meta-genre-label" className="flex flex-wrap gap-2">
+                  {(showAllGenres ? GENRE_OPTIONS : GENRE_OPTIONS.slice(0, GENRE_CHIPS_VISIBLE)).map((g) => {
+                    const on = currentGenre === g.value;
+                    return (
+                      <motion.button
+                        key={g.value}
+                        type="button"
+                        whileTap={{ scale: 0.95 }}
+                        aria-pressed={on}
+                        onClick={() => {
+                          hapticMap.impactLight();
+                          setValue("genre", g.value, { shouldValidate: true, shouldDirty: true, shouldTouch: true });
+                        }}
+                        className={`omf-focus h-9 rounded-full px-3.5 text-[14px] font-medium transition-colors ${
+                          on ? "text-omf-on-accent" : "bg-omf-surface text-omf-ink"
+                        }`}
+                        style={on ? { background: "var(--omf-accent-gradient)" } : undefined}
+                      >
+                        {g.label}
+                      </motion.button>
+                    );
+                  })}
+                  {!showAllGenres ? (
+                    <button
+                      type="button"
+                      onClick={() => setShowAllGenres(true)}
+                      className="omf-focus h-9 rounded-full border border-[var(--omf-line-strong)] px-3.5 text-[14px] text-omf-graphite"
+                    >
+                      Ещё {GENRE_OPTIONS.length - GENRE_CHIPS_VISIBLE}
+                    </button>
+                  ) : null}
+                </div>
+                <FormFieldError message={errors.genre?.message} />
               </div>
+
+              <MetadataSelectField
+                label="Язык"
+                errorMessage={errors.language?.message}
+                {...register("language")}
+                selectClassName={borderForField(Boolean(errors.language), touchedFields.language, dirtyFields.language)}
+              >
+                {PERFORMANCE_LANGUAGE_VALUES.map((code) => (
+                  <option key={code} value={code}>
+                    {PERFORMANCE_LANGUAGE_LABELS[code]}
+                  </option>
+                ))}
+              </MetadataSelectField>
 
               <div className="min-w-0 space-y-1.5">
                 <label htmlFor="meta-release-date" className={`block ${WIZARD_FIELD_LABEL_CLASS}`}>
                   Дата выхода
                 </label>
+                <p className="text-[13px] leading-snug text-omf-graphite">
+                  Площадкам нужно время, поэтому не раньше {minReleaseDateLabel}
+                </p>
                 <Controller
                   name="releaseDate"
                   control={control}
-                  render={({ field }) => (
+                  render={({ field }) => {
+                    const pickedFriday = fridayOptions.includes(field.value ?? "");
+                    const otherOn = dateOtherMode || (Boolean(field.value) && !pickedFriday);
+                    return (
+                    <>
+                    <div className="grid grid-cols-4 gap-2" role="group" aria-label="Дата выхода">
+                      {fridayOptions.map((ymd) => {
+                        const on = field.value === ymd && !dateOtherMode;
+                        return (
+                          <motion.button
+                            key={ymd}
+                            type="button"
+                            whileTap={{ scale: 0.95 }}
+                            aria-pressed={on}
+                            onClick={() => {
+                              hapticMap.impactLight();
+                              setDateOtherMode(false);
+                              field.onChange(ymd);
+                              field.onBlur();
+                            }}
+                            className={`omf-focus h-12 rounded-[14px] text-[14px] font-semibold transition-colors ${
+                              on ? "text-omf-on-accent" : "bg-omf-surface text-omf-ink"
+                            }`}
+                            style={on ? { background: "var(--omf-accent-gradient)" } : undefined}
+                          >
+                            {formatShortDay(ymd)}
+                          </motion.button>
+                        );
+                      })}
+                      <motion.button
+                        type="button"
+                        whileTap={{ scale: 0.95 }}
+                        aria-pressed={otherOn}
+                        onClick={() => {
+                          setDateOtherMode(true);
+                          // Колесо с датами открывается тем же листом, что и раньше.
+                          document.getElementById("meta-release-date")?.click();
+                        }}
+                        className={`omf-focus h-12 rounded-[14px] text-[14px] font-semibold transition-colors ${
+                          otherOn ? "text-omf-on-accent" : "bg-omf-surface text-omf-ink"
+                        }`}
+                        style={otherOn ? { background: "var(--omf-accent-gradient)" } : undefined}
+                      >
+                        Другая
+                      </motion.button>
+                    </div>
+                    <div className={otherOn ? "pt-1" : "hidden"}>
                     <WheelDatePicker
                       id="meta-release-date"
                       title="Дата выхода"
@@ -722,10 +824,12 @@ function CreateMetadataPageInner() {
                         dirtyFields.releaseDate
                       )}`}
                     />
-                  )}
+                    </div>
+                    </>
+                    );
+                  }}
                 />
                 <FormFieldError message={errors.releaseDate?.message} />
-                <p className="text-[12px] leading-snug text-omf-faint">Не раньше {minReleaseDateLabel}</p>
               </div>
               {isEarlyReleaseDate && (
                 <p className="text-[12.5px] leading-snug text-omf-yellow">
