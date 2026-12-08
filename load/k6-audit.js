@@ -18,6 +18,13 @@ export const options =
   PROFILE === "smoke"
     ? { vus: 1, duration: "30s", thresholds: { http_req_failed: ["rate<0.5"] } }
     : {
+        // Подметрики по эндпоинтам — чтобы в --summary-export были p50/p95 каждого запроса.
+        thresholds: Object.fromEntries(
+          ["health", "page_library", "releases_my_noauth", "releases_my_badhash", "releases_my_auth"].map((n) => [
+            `http_req_duration{name:${n}}`,
+            ["p(95)<600000"]
+          ])
+        ),
         stages: [
           { duration: "20s", target: 5 },
           { duration: "40s", target: 20 },
