@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { NextResponse, after } from "next/server";
 import type { NextRequest } from "next/server";
 import { z } from "zod";
 import { resolveReleaseActor } from "@/lib/api/resolve-submit-actor";
@@ -20,13 +20,31 @@ import { requestPaymentConfirmationOnSubmit } from "@/lib/server/payment-confirm
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { findNonWavTracks } from "@/lib/server/wav-header-check";
 
-/** Уведомление в Telegram только если у релиза есть реальный `telegram_id` (не веб-only). */
+/**
+ * Кэш «Мои релизы» сбрасываем до ответа (клиент сразу перечитывает список),
+ * а сообщения в Telegram уходят после ответа: артист не ждёт бота.
+ */
 async function notifyReleaseSubmittedForModeration(
   admin: SupabaseClient,
   record: ReleaseRecord,
   appOrigin: string
 ): Promise<void> {
   await invalidateMyReleasesCache(record as Record<string, unknown>);
+  after(async () => {
+    try {
+      await sendSubmitNotifications(admin, record, appOrigin);
+    } catch (e) {
+      console.error("[finalize-submit] notifications:", e);
+    }
+  });
+}
+
+/** Уведомление в Telegram только если у релиза есть реальный `telegram_id` (не веб-only). */
+async function sendSubmitNotifications(
+  admin: SupabaseClient,
+  record: ReleaseRecord,
+  appOrigin: string
+): Promise<void> {
   await notifyAdminReleaseSubmitted({
     releaseId: record.id,
     title: getReleaseDisplayTitle(record),

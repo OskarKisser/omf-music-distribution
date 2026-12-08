@@ -5,6 +5,13 @@ import { createSupabaseMock, type MockCall, type MockResult } from "./helpers/su
 const requestPayment = vi.fn();
 let dbMock = createSupabaseMock(() => ({ data: null, error: null }));
 
+// after() вне Next недоступен: в тесте выполняем отложенную работу сразу.
+vi.mock("next/server", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("next/server")>()),
+  after: (fn: () => unknown) => {
+    void fn();
+  }
+}));
 vi.mock("../lib/api/resolve-submit-actor", () => ({
   resolveReleaseActor: async () => ({ kind: "telegram", telegramUserId: 123 })
 }));
