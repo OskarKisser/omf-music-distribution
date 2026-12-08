@@ -12,7 +12,7 @@ import {
   type PaymentRelease
 } from "@/lib/server/payment-confirm";
 import { parsePaymentStatus } from "@/lib/release-payment";
-import { getJsonCache, setJsonCache } from "@/lib/server/redis-cache";
+import { rateLimitHit, rateLimitUndo } from "@/lib/server/rate-limit";
 
 export const runtime = "nodejs";
 
@@ -47,12 +47,15 @@ async function handleReleasePayment(request: NextRequest): Promise<Response> {
 
   if (action === "remind_artist") {
     const cooldownKey = `remind-pay:release:${releaseId}`;
-    if (await getJsonCache<boolean>(cooldownKey)) {
+    // Счётчик в Postgres: Redis на проде не подключён, и старый кулдаун не работал.
+    if (!(await rateLimitHit(cooldownKey, REMIND_COOLDOWN_SECONDS, 1))) {
       return NextResponse.json({ ok: false, error: "Уже просили сегодня." }, { status: 429 });
     }
     const reminded = await remindArtistToPay(guard.supabase, releaseId);
-    if (!reminded.ok) return NextResponse.json({ ok: false, error: reminded.error }, { status: reminded.status });
-    await setJsonCache(cooldownKey, true, REMIND_COOLDOWN_SECONDS);
+    if (!reminded.ok) {
+      await rateLimitUndo(cooldownKey, REMIND_COOLDOWN_SECONDS);
+      return NextResponse.json({ ok: false, error: reminded.error }, { status: reminded.status });
+    }
     return NextResponse.json({ ok: true });
   }
 

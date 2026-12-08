@@ -6,7 +6,7 @@ import { getTelegramAuthContextFromRequest } from "@/lib/api/with-telegram-auth"
 import type { ReleaseRecord } from "@/repositories/releases.repo";
 import { buildReminderText } from "@/lib/server/artist-reminder";
 import { artistTelegramId, notifyArtist } from "@/lib/server/artist-notify";
-import { getJsonCache, setJsonCache } from "@/lib/server/redis-cache";
+import { rateLimitHit, rateLimitUndo } from "@/lib/server/rate-limit";
 
 export const runtime = "nodejs";
 
@@ -56,18 +56,19 @@ async function handleRemindArtist(request: NextRequest): Promise<Response> {
   }
 
   const cooldownKey = `remind:release:${releaseId}`;
-  if (await getJsonCache<boolean>(cooldownKey)) {
+  // Счётчик в Postgres: Redis на проде не подключён, и старый кулдаун не работал.
+  if (!(await rateLimitHit(cooldownKey, REMIND_COOLDOWN_SECONDS, 1))) {
     return NextResponse.json({ ok: false, error: "Уже напоминали сегодня." }, { status: 429 });
   }
 
   const sent = await notifyArtist(record, buildReminderText(record));
   if (!sent) {
+    await rateLimitUndo(cooldownKey, REMIND_COOLDOWN_SECONDS);
     return NextResponse.json(
       { ok: false, error: "Артист выключил уведомления — бот не пишет." },
       { status: 422 }
     );
   }
-  await setJsonCache(cooldownKey, true, REMIND_COOLDOWN_SECONDS);
   return NextResponse.json({ ok: true });
 }
 

@@ -45,7 +45,21 @@ export async function rateLimitHit(key: string, windowSeconds: number, max: numb
   }
 }
 
-/** IP клиента за прокси Vercel (первый адрес из x-forwarded-for, иначе x-real-ip). */
+/** Вернуть попытку, засчитанную rateLimitHit: действие не выполнилось и не должно занимать лимит. */
+export async function rateLimitUndo(key: string, windowSeconds: number): Promise<void> {
+  const windowStart = Math.floor(Date.now() / 1000 / windowSeconds) * windowSeconds;
+  const cur = memory.get(`m:${key}`);
+  if (cur && cur.windowStart === windowStart && cur.hits > 0) cur.hits -= 1;
+  const admin = createSupabaseAdmin();
+  if (!admin) return;
+  try {
+    const { error } = await admin.rpc("rate_limit_undo", { p_key: key, p_window_seconds: windowSeconds });
+    if (error) console.warn("[rate-limit] undo:", error.message);
+  } catch (e) {
+    console.warn("[rate-limit] undo exception:", e instanceof Error ? e.message : e);
+  }
+}
+
 /**
  * IP клиента. На Vercel x-real-ip и x-vercel-forwarded-for выставляет сама платформа
  * (клиентские значения перезаписываются), поэтому они идут первыми; x-forwarded-for — запасной вариант.

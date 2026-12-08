@@ -43,3 +43,19 @@ $$;
 REVOKE ALL ON FUNCTION public.rate_limit_hit(text, integer, integer) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.rate_limit_hit(text, integer, integer) TO service_role;
 REVOKE ALL ON TABLE public.rate_limits FROM anon, authenticated;
+
+/** Вернуть попытку в текущем окне: действие не выполнилось (например, бот не смог написать). */
+CREATE OR REPLACE FUNCTION public.rate_limit_undo(p_key text, p_window_seconds integer)
+RETURNS void
+LANGUAGE sql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+  UPDATE public.rate_limits
+     SET hits = greatest(hits - 1, 0)
+   WHERE key = p_key
+     AND window_start = to_timestamp(floor(extract(epoch FROM now()) / p_window_seconds) * p_window_seconds);
+$$;
+
+REVOKE ALL ON FUNCTION public.rate_limit_undo(text, integer) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.rate_limit_undo(text, integer) TO service_role;
