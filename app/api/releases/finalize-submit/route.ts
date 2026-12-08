@@ -165,6 +165,24 @@ async function handleFinalizeSubmit(request: NextRequest, actor: ReleaseActor): 
     console.warn("[finalize-submit] submit without termsAccepted (old app version?)", releaseId);
   }
 
+  const { count: tracksCount, error: tracksCountErr } = await admin
+    .from("tracks")
+    .select("*", { count: "exact", head: true })
+    .eq("release_id", releaseId);
+  if (tracksCountErr) {
+    console.error("[finalize-submit] tracks count:", tracksCountErr.message);
+    return NextResponse.json(
+      { ok: false, error: "Не удалось проверить треки перед отправкой." },
+      { status: 500 }
+    );
+  }
+  if ((tracksCount ?? 0) < 1) {
+    return NextResponse.json(
+      { ok: false, error: "Нельзя отправить релиз без загруженных треков." },
+      { status: 409 }
+    );
+  }
+
   const badTracks = await findNonWavTracks(admin, releaseId);
   if (badTracks.length > 0) {
     return NextResponse.json(
@@ -221,77 +239,20 @@ async function handleFinalizeSubmit(request: NextRequest, actor: ReleaseActor): 
         return NextResponse.json({ ok: true, record: rec });
       }
     }
-  } else {
-    const isMissing =
-      rpcError.message?.includes("could not find") ||
-      rpcError.message?.includes("function") ||
-      rpcError.code === "PGRST202";
-    if (!isMissing) {
-      console.error("[finalize-submit] rpc:", rpcError.message);
-    }
   }
 
-  if (current.status !== "pending") {
+  if (rpcError) {
+    console.error("[finalize-submit] rpc:", rpcError.message);
+    const clientError = /client_request_id_mismatch|invalid_status_for_finalize/.test(rpcError.message ?? "");
     return NextResponse.json(
-      {
-        ok: false,
-        error: rpcError
-          ? formatErrorMessage(rpcError, "Не удалось завершить отправку.")
-          : "Финализация доступна только для релиза в статусе pending."
-      },
-      { status: 400 }
+      { ok: false, error: formatErrorMessage(rpcError, "Не удалось завершить отправку.") },
+      { status: clientError ? 400 : 500 }
     );
   }
-
-  const { count: tracksCount, error: tracksCountErr } = await admin
-    .from("tracks")
-    .select("*", { count: "exact", head: true })
-    .eq("release_id", releaseId);
-  if (tracksCountErr) {
-    console.error("[finalize-submit] tracks count:", tracksCountErr.message);
-    return NextResponse.json(
-      { ok: false, error: "Не удалось проверить треки перед отправкой." },
-      { status: 500 }
-    );
-  }
-  if ((tracksCount ?? 0) < 1) {
-    return NextResponse.json(
-      { ok: false, error: "Нельзя отправить релиз без загруженных треков." },
-      { status: 409 }
-    );
-  }
-
-  const { data: upd, error: upErr } = await admin
-    .from("releases")
-    .update({ status: "processing", error_message: null })
-    .eq("id", releaseId)
-    .eq("client_request_id", clientRequestId)
-    .eq("status", "pending")
-    .select("*");
-
-  if (upErr) {
-    console.error("[finalize-submit] fallback update:", upErr.message);
-    return NextResponse.json(
-      {
-        ok: false,
-        error: rpcError
-          ? formatErrorMessage(rpcError, "Не удалось завершить отправку.")
-          : formatErrorMessage(upErr, "Не удалось обновить статус.")
-      },
-      { status: 500 }
-    );
-  }
-
-  const rows = upd as ReleaseRecord[] | null;
-  if (!rows || rows.length === 0) {
-    return NextResponse.json(
-      { ok: false, error: "Обновление не применилось (конкурентное изменение?)." },
-      { status: 409 }
-    );
-  }
-
-  await notifyReleaseSubmittedForModeration(admin, rows[0], request.nextUrl.origin);
-  return NextResponse.json({ ok: true, record: rows[0] });
+  return NextResponse.json(
+    { ok: false, error: "Обновление не применилось (конкурентное изменение?)." },
+    { status: 409 }
+  );
 }
 
 export async function POST(request: NextRequest): Promise<Response> {

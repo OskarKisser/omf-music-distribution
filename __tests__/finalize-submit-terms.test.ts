@@ -35,6 +35,7 @@ vi.mock("../lib/server/payment-confirm", () => ({
 
 const ID = "11111111-1111-4111-8111-111111111111";
 const CRID = "22222222-2222-4222-8222-222222222222";
+let rpcCalls = 0;
 const row = { id: ID, client_request_id: CRID, status: "pending", title: "Лето", artist_name: "Ваня" };
 
 function post(body: Record<string, unknown>) {
@@ -54,8 +55,11 @@ beforeEach(() => {
     if (call.table === "tracks") return { data: null, error: null, count: 1 } as MockResult;
     return { data: row, error: null };
   });
-  // RPC finalize_release недоступна → маршрут идёт фолбэком через update.
-  (dbMock.client as { rpc?: unknown }).rpc = async () => ({ data: null, error: { message: "could not find function", code: "PGRST202" } });
+  rpcCalls = 0;
+  (dbMock.client as { rpc?: unknown }).rpc = async () => {
+    rpcCalls += 1;
+    return { data: [{ ...row, status: "processing" }], error: null };
+  };
 });
 
 describe("finalize-submit: условия выпуска и оплата не блокируют отправку", () => {
@@ -65,7 +69,7 @@ describe("finalize-submit: условия выпуска и оплата не б
     expect(res.status).toBe(200);
     const updates = dbMock.calls.filter((c) => c.table === "releases" && c.op === "update");
     expect(updates.some((c) => "terms_accepted_at" in (c.payload as object))).toBe(false);
-    expect(updates.some((c) => (c.payload as { status?: string }).status === "processing")).toBe(true);
+    expect(rpcCalls).toBe(1);
     expect(requestPayment).toHaveBeenCalledTimes(1);
   });
 
@@ -82,7 +86,18 @@ describe("finalize-submit: условия выпуска и оплата не б
     expect(res.status).toBe(200);
     const updates = dbMock.calls.filter((c) => c.table === "releases" && c.op === "update");
     expect(updates[0].payload).toHaveProperty("terms_accepted_at");
-    expect(updates.some((c) => (c.payload as { status?: string }).status === "processing")).toBe(true);
+    expect(rpcCalls).toBe(1);
     expect(requestPayment).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("finalize-submit: только транзакционный путь", () => {
+  it("ошибка RPC — ответ с ошибкой, без обхода через update", async () => {
+    (dbMock.client as { rpc?: unknown }).rpc = async () => ({ data: null, error: { message: "boom", code: "XX000" } });
+    const { POST } = await import("@/app/api/releases/finalize-submit/route");
+    const res = await POST(post({ termsAccepted: true }));
+    expect(res.status).toBe(500);
+    const updates = dbMock.calls.filter((c) => c.table === "releases" && c.op === "update");
+    expect(updates.some((c) => (c.payload as { status?: string }).status === "processing")).toBe(false);
   });
 });
