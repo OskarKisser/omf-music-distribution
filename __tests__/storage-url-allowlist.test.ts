@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { isAllowedStorageUrl } from "../lib/storage-url-allowlist";
+import { isAllowedStorageUrl, isReleaseFileUrl } from "../lib/storage-url-allowlist";
 
 const env = { ...process.env };
 
@@ -30,5 +30,17 @@ describe("isAllowedStorageUrl", () => {
     expect(isAllowedStorageUrl("http://localhost:3000/api/admin")).toBe(false);
     expect(isAllowedStorageUrl("https://u:p@abc.supabase.co/storage/v1/object/public/artwork/x")).toBe(false);
     expect(isAllowedStorageUrl("not a url")).toBe(false);
+  });
+});
+
+describe("isReleaseFileUrl", () => {
+  const rel = "11111111-1111-4111-8111-111111111111";
+  const row = { user_id: 7, telegram_id: "7" };
+  it("пускает только файлы в папке своего релиза", () => {
+    expect(isReleaseFileUrl(`https://abc.supabase.co/storage/v1/object/public/artwork/7/${rel}/cover.jpg`, row, rel)).toBe(true);
+    expect(isReleaseFileUrl(`https://x.public.blob.vercel-storage.com/7/${rel}/tracks/0-AbC.wav`, row, rel)).toBe(true);
+    expect(isReleaseFileUrl(`https://abc.supabase.co/storage/v1/object/public/artwork/8/${rel}/cover.jpg`, row, rel)).toBe(false);
+    expect(isReleaseFileUrl("https://x.public.blob.vercel-storage.com/7/other/tracks/0.wav", row, rel)).toBe(false);
+    expect(isReleaseFileUrl(`https://x.public.blob.vercel-storage.com/7/${rel}/../../8/x.wav`, row, rel)).toBe(false);
   });
 });

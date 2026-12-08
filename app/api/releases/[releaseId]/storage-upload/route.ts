@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { z } from "zod";
 import { jsonError, loadOwnedRelease, readJsonBody, rejectIfLocked } from "@/lib/api/release-owner-route";
+import { releaseStorageOwnerSegment } from "@/lib/storage-url-allowlist";
 import { MAX_WAV_MB, STORAGE_BUCKET_ARTWORK, STORAGE_BUCKET_RELEASE_TRACKS } from "@/lib/storage-buckets";
 import { getReleaseArtworkPath, getReleaseTrackAudioPath } from "@/lib/storagePaths";
 import { RELEASE_FILE_LIMITS } from "@/repositories/releases/types";
@@ -23,11 +24,7 @@ const bodySchema = z.discriminatedUnion("kind", [
   })
 ]);
 
-/** Сегмент владельца в путях Storage: тот же `user_id`, что пишет `create-draft` (Telegram id или стабильный числовой id веба). */
-function ownerSegment(row: Record<string, unknown>): number | null {
-  const n = Number(row.user_id ?? row.telegram_id);
-  return Number.isFinite(n) && n > 0 ? Math.trunc(n) : null;
-}
+const ownerSegment = releaseStorageOwnerSegment;
 
 /**
  * Подписанная ссылка на загрузку обложки или WAV трека в Supabase Storage.

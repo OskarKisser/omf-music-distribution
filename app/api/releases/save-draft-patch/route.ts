@@ -9,7 +9,7 @@ import { mergeFormCollaboratorsWithExistingDb } from "@/lib/collaborators";
 import { isOwnerEditableStatus } from "@/lib/api/release-owner-route";
 import { invalidateMyReleasesCache } from "@/lib/server/release-list-cache";
 import { RELEASE_TYPE_VALUES } from "@/lib/db-enums";
-import { isAllowedStorageUrl, STORAGE_URL_NOT_ALLOWED } from "@/lib/storage-url-allowlist";
+import { isAllowedStorageUrl, isReleaseFileUrl, STORAGE_URL_NOT_ALLOWED } from "@/lib/storage-url-allowlist";
 import { LICENSE_TYPE_VALUES } from "@/lib/release-rights";
 
 /**
@@ -116,6 +116,9 @@ async function handleSaveDraftPatch(request: NextRequest): Promise<Response> {
   }
 
   const patchObj = patch as Record<string, unknown>;
+  if (typeof patchObj.artwork_url === "string" && !isReleaseFileUrl(patchObj.artwork_url, rowObj, releaseId)) {
+    return NextResponse.json({ ok: false, error: STORAGE_URL_NOT_ALLOWED }, { status: 400 });
+  }
   let updatePayload: Record<string, unknown> = patchObj;
   if (Object.prototype.hasOwnProperty.call(patchObj, "collaborators")) {
     updatePayload = {

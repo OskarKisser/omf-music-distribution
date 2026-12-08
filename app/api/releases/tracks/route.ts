@@ -9,7 +9,7 @@ import {
 } from "@/lib/api/release-owner-route";
 import { formatErrorMessage } from "@/lib/errors";
 import { sanitizeTrackFilename } from "@/lib/track-filename";
-import { isAllowedStorageUrl, STORAGE_URL_NOT_ALLOWED } from "@/lib/storage-url-allowlist";
+import { isAllowedStorageUrl, isReleaseFileUrl, STORAGE_URL_NOT_ALLOWED } from "@/lib/storage-url-allowlist";
 
 export const runtime = "nodejs";
 
@@ -42,6 +42,9 @@ async function handleUpsertTrack(request: NextRequest): Promise<Response> {
   const { admin, row } = owned.value;
   const locked = rejectIfLocked(row);
   if (locked) return locked;
+  if (!isReleaseFileUrl(input.audioUrl, row, input.releaseId)) {
+    return jsonError(400, STORAGE_URL_NOT_ALLOWED);
+  }
 
   const lyrics = input.lyrics == null || input.lyrics.trim() === "" ? null : input.lyrics.trim();
   const ownerUserId = Number(row.user_id);
