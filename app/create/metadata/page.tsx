@@ -6,7 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 import { Controller, useForm, type FieldErrors } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion } from "motion/react";
 import { FormFieldError } from "@/components/FormFieldError";
 import { MetadataSelectField } from "@/features/release/createRelease/components/MetadataSelectField";
 import { CreateShell } from "@/features/release/createRelease/components/CreateShell";
@@ -556,12 +556,30 @@ function CreateMetadataPageInner() {
               )}
             </AnimatePresence>
             <section aria-labelledby="meta-about" className="flex flex-col gap-4">
-              <h2 id="meta-about" className="text-[15px] font-semibold tracking-[-0.01em] text-omf-ink">
-                О релизе
-              </h2>
+              <div className="flex items-center gap-4">
+                {/* Живое превью: имя и название сразу видны так, как на обложке. */}
+                <span
+                  aria-hidden
+                  className="flex h-[88px] w-[88px] shrink-0 flex-col justify-end overflow-hidden rounded-[16px] p-2.5"
+                  style={{ background: "linear-gradient(150deg, var(--omf-surface-2), color-mix(in srgb, var(--omf-ultra) 35%, var(--omf-surface)))" }}
+                >
+                  <span className="block truncate text-[12px] font-bold leading-tight text-omf-ink">
+                    {values.primaryArtist?.trim() || "Артист"}
+                  </span>
+                  <span className="block truncate text-[11px] leading-tight text-omf-graphite">
+                    {values.releaseTitle?.trim() || "Название"}
+                  </span>
+                </span>
+                <span className="min-w-0">
+                  <h2 id="meta-about" className="text-[22px] font-bold leading-tight tracking-[-0.03em] text-omf-ink">
+                    О релизе
+                  </h2>
+                  <p className="mt-1 text-[14px] text-omf-graphite">Так релиз увидят на площадках</p>
+                </span>
+              </div>
 
               <div className="min-w-0">
-                <div className="glass grid grid-cols-3 gap-1 rounded-full p-1" role="group" aria-label="Тип релиза">
+                <div className="grid grid-cols-3 gap-1 rounded-full bg-omf-surface p-1" role="group" aria-label="Тип релиза">
                   {RELEASE_TYPE_SEGMENTS.map(({ value: rt, label }) => {
                     const active = values.releaseType === rt;
                     return (
@@ -578,11 +596,18 @@ function CreateMetadataPageInner() {
                         }}
                         whileTap={{ scale: 0.96 }}
                         aria-pressed={active}
-                        className={`omf-focus min-h-[40px] rounded-full text-[14px] transition-colors duration-150 ${
-                          active ? "bg-[var(--omf-accent-soft)] font-semibold text-omf-ink shadow-[var(--omf-shadow-soft)]" : "text-omf-graphite hover:text-omf-ink"
+                        className={`omf-focus relative min-h-[40px] rounded-full text-[15px] font-semibold transition-colors duration-150 ${
+                          active ? "text-omf-ink" : "text-omf-graphite hover:text-omf-ink"
                         }`}
                       >
-                        {label}
+                        {active ? (
+                          <motion.span
+                            layoutId="meta-release-type"
+                            className="absolute inset-0 rounded-full bg-omf-surface-2"
+                            transition={{ type: "spring", stiffness: 500, damping: 40 }}
+                          />
+                        ) : null}
+                        <span className="relative">{label}</span>
                       </motion.button>
                     );
                   })}
