@@ -46,8 +46,15 @@ export async function rateLimitHit(key: string, windowSeconds: number, max: numb
 }
 
 /** IP клиента за прокси Vercel (первый адрес из x-forwarded-for, иначе x-real-ip). */
+/**
+ * IP клиента. На Vercel x-real-ip и x-vercel-forwarded-for выставляет сама платформа
+ * (клиентские значения перезаписываются), поэтому они идут первыми; x-forwarded-for — запасной вариант.
+ */
 export function clientIpFromRequest(request: Request): string {
-  const fwd = request.headers.get("x-forwarded-for");
-  const first = fwd?.split(",")[0]?.trim();
-  return first || request.headers.get("x-real-ip")?.trim() || "unknown";
+  const real = request.headers.get("x-real-ip")?.trim();
+  if (real) return real;
+  const vercel = request.headers.get("x-vercel-forwarded-for")?.split(",")[0]?.trim();
+  if (vercel) return vercel;
+  const fwd = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
+  return fwd || "unknown";
 }

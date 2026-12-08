@@ -31,16 +31,21 @@ const bodySchema = z.object({
  * чтобы флуд не мог тихо спрятать настоящие ошибки.
  */
 async function maybeNotifyAdmin(ip: string, fingerprint: string, screenName: string, errorMessage: string) {
-  if (!(await rateLimitHit(`client-error:same:${fingerprint}`, SAME_ERROR_WINDOW_S, 1))) return;
-  if (!(await rateLimitHit(`client-error:notify-ip:${ip}`, 3600, NOTIFY_MAX_PER_IP_HOUR))) return;
-  if (await rateLimitHit("client-error:notify", 3600, NOTIFY_MAX_PER_HOUR)) {
-    await notifyAdminError(screenName, errorMessage);
+  // Сначала бюджет IP: один адрес не может занять слоты дедупликации чужих ошибок сверх своего лимита.
+  // Отброшенное по любому лимиту ведёт к разовому «приглушено», а не к тишине.
+  const allowed =
+    (await rateLimitHit(`client-error:notify-ip:${ip}`, 3600, NOTIFY_MAX_PER_IP_HOUR)) &&
+    (await rateLimitHit("client-error:notify", 3600, NOTIFY_MAX_PER_HOUR));
+  if (allowed) {
+    if (await rateLimitHit(`client-error:same:${fingerprint}`, SAME_ERROR_WINDOW_S, 1)) {
+      await notifyAdminError(screenName, errorMessage);
+    }
     return;
   }
   if (await rateLimitHit("client-error:notify-muted", 3600, 1)) {
     await notifyAdminError(
       "client-error",
-      `Больше ${NOTIFY_MAX_PER_HOUR} ошибок клиента за час — уведомления приглушены до конца часа. Все отчёты есть в error_logs.`
+      `Слишком много ошибок клиента за час (лимит ${NOTIFY_MAX_PER_HOUR} всего, ${NOTIFY_MAX_PER_IP_HOUR} с одного IP) — уведомления приглушены до конца часа. Все отчёты есть в error_logs.`
     );
   }
 }

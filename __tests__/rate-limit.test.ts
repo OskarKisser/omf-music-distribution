@@ -36,6 +36,10 @@ describe("rateLimitHit", () => {
 });
 
 describe("clientIpFromRequest", () => {
+  it("предпочитает x-real-ip, выставленный платформой", () => {
+    const r = new Request("http://x", { headers: { "x-forwarded-for": "6.6.6.6", "x-real-ip": "1.2.3.4" } });
+    expect(clientIpFromRequest(r)).toBe("1.2.3.4");
+  });
   it("берёт первый адрес из x-forwarded-for", () => {
     const r = new Request("http://x", { headers: { "x-forwarded-for": "1.2.3.4, 10.0.0.1" } });
     expect(clientIpFromRequest(r)).toBe("1.2.3.4");
