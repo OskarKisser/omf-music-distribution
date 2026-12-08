@@ -10,7 +10,6 @@ import { StatusBadge } from "@/components/ui/StatusBadge";
 import { AccentButton } from "@/components/ui/AccentButton";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { BlurFade } from "@/components/magicui/blur-fade";
-import { Particles } from "@/components/magicui/particles";
 import { AnimatedSubscribeButton } from "@/components/magicui/animated-subscribe-button";
 import { ReleaseSleeve } from "@/components/ReleaseSleeve";
 import { cn } from "@/lib/utils";
@@ -42,6 +41,7 @@ import {
   type ReleaseNextStep
 } from "@/lib/release-next-step";
 import { StatusRing } from "@/components/library/StatusRing";
+import { CoverWithVinyl } from "@/components/ui/CoverWithVinyl";
 import { ReleaseJourney } from "@/components/library/ReleaseJourney";
 import { formatPlatforms, readPlatformIssue } from "@/lib/platform-issue";
 import { ReleaseTakedownRequest } from "@/components/ReleaseTakedownRequest";
@@ -433,7 +433,7 @@ export default function ReleaseDetailsClient() {
 
   return shell(
     <>
-      {/* Фон экрана — та же обложка, размытая (на всю ширину), и пыль в её свете (Magic UI Particles). */}
+      {/* Фон экрана — та же обложка, размытая на всю ширину. */}
       {coverBlurSrc ? (
         <div className="pointer-events-none absolute left-1/2 top-0 -z-10 h-[440px] w-screen -translate-x-1/2 overflow-hidden" aria-hidden>
           <Image
@@ -445,27 +445,32 @@ export default function ReleaseDetailsClient() {
             className="scale-125 object-cover opacity-45 blur-3xl saturate-150"
           />
           <div className="absolute inset-0 bg-[linear-gradient(180deg,transparent_25%,var(--omf-bg))]" />
-          <Particles className="absolute inset-0" quantity={28} color="#ffffff" size={0.4} staticity={60} />
         </div>
       ) : null}
       {backButton}
 
-      <div className="omf-sleeve-in mx-auto w-[58%] max-w-[232px]">
-        <ReleaseSleeve
-          seed={release.id}
-          title={displayTitle}
-          artist={release.artist_name}
-          coverUrl={release.artwork_url}
-          size="hero"
-          priority
-        />
+      <div className="mt-3">
+        <CoverWithVinyl size={200}>
+          <ReleaseSleeve
+            seed={release.id}
+            title={displayTitle}
+            artist={release.artist_name}
+            coverUrl={release.artwork_url}
+            size="hero"
+            priority
+          />
+        </CoverWithVinyl>
       </div>
 
-      <h1 className="mt-5 break-words text-center text-[28px] font-bold leading-none tracking-[-0.045em]">
-        {displayTitle}
-      </h1>
-      <p className="mt-1.5 text-center text-[14px] text-omf-graphite">{release.artist_name}</p>
-      <div className="mt-2.5 flex justify-center">
+      <h1 className="mt-6 break-words text-[36px] font-bold leading-none tracking-[-0.045em]">{displayTitle}</h1>
+      <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1.5 text-[15px] text-omf-graphite">
+        <span>{release.artist_name}</span>
+        {dataSummary ? (
+          <>
+            <span aria-hidden>·</span>
+            <span>{dataSummary}</span>
+          </>
+        ) : null}
         <StatusBadge status={normalizeReleaseStatus(release.status)} />
       </div>
 
@@ -514,17 +519,10 @@ export default function ReleaseDetailsClient() {
 
         {smartLink ? (
           <>
-            <div className="mt-4 grid grid-cols-[1fr_52px] gap-2">
-              <AccentButton
-                type="button"
-                onClick={() => {
-                  hapticMap.impactLight();
-                  shareSmartLink(smartLink, `${release.artist_name} — ${displayTitle}`);
-                }}
-              >
-                <Send className="h-[18px] w-[18px]" aria-hidden />
-                Поделиться ссылкой
-              </AccentButton>
+            <div className="mt-4 flex h-[52px] items-center gap-2 rounded-[14px] bg-omf-surface-2 pl-4 pr-1">
+              <span className="min-w-0 flex-1 truncate text-[16px] font-medium">
+                {smartLink.replace(/^https?:\/\//, "").replace(/\/$/, "")}
+              </span>
               {/* Magic UI AnimatedSubscribeButton: значок «копировать» сменяется галочкой. */}
               <AnimatedSubscribeButton
                 subscribeStatus={copied}
@@ -537,20 +535,32 @@ export default function ReleaseDetailsClient() {
                   });
                 }}
                 aria-label={copied ? "Ссылка скопирована" : "Скопировать ссылку"}
-                className="omf-focus h-[52px] w-[52px] rounded-[16px] bg-omf-surface-2 px-0 text-omf-ink"
+                className="omf-focus h-11 w-11 shrink-0 rounded-[10px] bg-transparent px-0 text-omf-graphite"
               >
                 <span><Copy className="h-5 w-5" aria-hidden /></span>
                 <span className="text-omf-green"><Check className="h-5 w-5" aria-hidden /></span>
               </AnimatedSubscribeButton>
             </div>
-            <button
-              type="button"
-              onClick={() => openSmartLink(smartLink)}
-              className="omf-focus mx-auto mt-2.5 flex items-center gap-1 rounded-full px-2 py-1 text-[13px] text-omf-ultra-text hover:text-omf-ink"
-            >
-              {smartLink.replace(/^https?:\/\//, "").replace(/\/$/, "")}
-              <ArrowUpRight className="h-3.5 w-3.5" aria-hidden />
-            </button>
+            <div className="mt-2.5 grid grid-cols-[1fr_auto] gap-2">
+              <AccentButton
+                type="button"
+                onClick={() => {
+                  hapticMap.impactLight();
+                  shareSmartLink(smartLink, `${release.artist_name} — ${displayTitle}`);
+                }}
+              >
+                <Send className="h-[18px] w-[18px]" aria-hidden />
+                Поделиться
+              </AccentButton>
+              <button
+                type="button"
+                onClick={() => openSmartLink(smartLink)}
+                className="omf-focus flex h-[52px] items-center gap-1.5 rounded-[16px] bg-omf-surface-2 px-4 text-[15px] font-semibold"
+              >
+                Открыть
+                <ArrowUpRight className="h-4 w-4 text-omf-graphite" aria-hidden />
+              </button>
+            </div>
             {platformIssue ? (
               <p className="mt-1 text-center text-[13px] text-omf-faint">
                 Ссылка работает. Когда площадки вернут релиз, он появится в ней сам.
