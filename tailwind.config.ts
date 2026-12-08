@@ -44,6 +44,8 @@ export default {
           faint: "var(--omf-faint)",
           ultra: "var(--omf-ultra)",
           "ultra-text": "var(--omf-ultra-text)",
+          violet: "var(--omf-violet)",
+          "on-accent": "var(--omf-on-accent)",
           yellow: "var(--omf-yellow)",
           "yellow-ink": "var(--omf-yellow-ink)",
           green: "var(--omf-green)",

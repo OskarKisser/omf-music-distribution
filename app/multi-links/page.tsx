@@ -207,11 +207,11 @@ function MultiLinksPageInner() {
           {rest.length > 0 ? (
             <section aria-labelledby={hero ? "links-more" : undefined}>
               {hero ? (
-                <h2 id="links-more" className="mb-1 text-[15px] font-semibold text-omf-graphite">
+                <h2 id="links-more" className="mb-1 text-[13px] font-medium text-omf-faint">
                   Другие ссылки
                 </h2>
               ) : null}
-              <div className="flex flex-col gap-2.5">
+              <div className="flex flex-col divide-y divide-[var(--omf-line)]">
                 {rest.map((r, i) => (
                   <MultiLinkReleaseRow
                     key={r.id}
@@ -231,10 +231,10 @@ function MultiLinksPageInner() {
 
       {!showSkeleton && !searching && upcoming.length > 0 ? (
         <section aria-labelledby="links-soon" className="mt-8">
-          <h2 id="links-soon" className="mb-1 text-[15px] font-semibold text-omf-graphite">
-            Скоро
+          <h2 id="links-soon" className="mb-1 text-[13px] font-medium text-omf-faint">
+            Появятся скоро
           </h2>
-          <ul className="flex flex-col gap-2.5">
+          <ul className="flex flex-col divide-y divide-[var(--omf-line)]">
             {upcoming.map((r) => {
               const waiting = normalizeReleaseStatus(r.status) === "processing";
               return (
@@ -242,7 +242,7 @@ function MultiLinksPageInner() {
                   <Link
                     href={`/release/${r.id}`}
                     onClick={() => prefetchReleaseDetails(r.id)}
-                    className="omf-focus omf-card grid grid-cols-[48px_1fr] items-center gap-3.5 p-3 transition-transform active:scale-[0.98]"
+                    className="omf-focus grid grid-cols-[48px_1fr] items-center gap-3.5 py-2.5 transition-transform active:scale-[0.98]"
                   >
                     <span className="block w-12">
                       <ReleaseSleeve

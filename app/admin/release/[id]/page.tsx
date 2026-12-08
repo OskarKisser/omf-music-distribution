@@ -24,6 +24,7 @@ import { AdminSmartLinkPanel } from "@/components/admin/AdminSmartLinkPanel";
 import { adminBackTarget, parseAdminReleaseFrom, type AdminReleaseFrom } from "@/lib/admin-nav";
 import { isPitchingOpen, type PressKit } from "@/lib/press-kit";
 import { ReleaseSleeve } from "@/components/ReleaseSleeve";
+import { CoverWithVinyl } from "@/components/ui/CoverWithVinyl";
 import { AdminApproveSmartLinkModal, type ApproveModalMode } from "@/components/AdminApproveSmartLinkModal";
 import { AdminRejectModal } from "@/components/AdminRejectModal";
 import { approveRelease, deleteRelease, publishReleaseWithSmartLink, rejectRelease } from "@/features/admin/actions";
@@ -391,35 +392,51 @@ export default function AdminReleaseDetailPage() {
 
       <div className={cn(wide && "lg:grid lg:grid-cols-[minmax(0,360px)_minmax(0,1fr)] lg:items-start lg:gap-10")}>
         <div className={cn(wide && "lg:sticky lg:top-6")}>
-          <header className={cn("flex items-start gap-4", wide && "lg:flex-col")}>
-            <div className={cn("w-[112px] shrink-0", wide && "lg:w-full lg:max-w-[360px]")}>
-              <ReleaseSleeve
-                seed={release.id}
-                title={title}
-                artist={release.artist_name}
-                coverUrl={release.artwork_url}
-                priority
-              />
-            </div>
-            <div className="min-w-0 flex-1 pt-1">
-              <h1 className="break-words text-[22px] font-bold leading-[1.1] tracking-[-0.03em]">{title}</h1>
-              <p className="mt-1.5 text-[15px] text-omf-graphite">{release.artist_name}</p>
+          <header className={cn("flex flex-col gap-4", wide && "lg:flex-col")}>
+            {wide ? (
+              <div className="w-full max-w-[360px]">
+                <ReleaseSleeve
+                  seed={release.id}
+                  title={title}
+                  artist={release.artist_name}
+                  coverUrl={release.artwork_url}
+                  priority
+                />
+              </div>
+            ) : (
+              <CoverWithVinyl size={150}>
+                <ReleaseSleeve
+                  seed={release.id}
+                  title={title}
+                  artist={release.artist_name}
+                  coverUrl={release.artwork_url}
+                  priority
+                />
+              </CoverWithVinyl>
+            )}
+            <div className="min-w-0">
+              <h1 className="break-words text-[32px] font-bold leading-[1.05] tracking-[-0.04em]">{title}</h1>
+              <p className="mt-1 text-[17px] text-omf-graphite">{release.artist_name}</p>
               {featuringNames.length > 0 ? (
                 <p className="mt-0.5 truncate text-[13px] text-omf-graphite" title={featuringNames.join(", ")}>
                   feat. {featuringNames.join(", ")}
                 </p>
               ) : null}
-              <p
-                className={cn(
-                  "mt-2 text-[13px] font-medium",
-                  platformUpdating ? "text-omf-yellow" : (ADMIN_STATUS_TONE[canonical] ?? "text-omf-graphite")
-                )}
-              >
-                {platformUpdating ? "Обновляем на площадках" : (ADMIN_STATUS_TEXT[canonical] ?? "Статус не определён")}
-              </p>
-              {summary.length > 0 ? (
-                <p className="mt-1 text-[13px] leading-snug text-omf-faint">{summary.join(" · ")}</p>
-              ) : null}
+              <div className="mt-3 flex flex-wrap gap-1.5">
+                <span
+                  className={cn(
+                    "whitespace-nowrap rounded-full bg-[color-mix(in_srgb,currentColor_14%,transparent)] px-2.5 py-1 text-[12px] font-medium",
+                    platformUpdating ? "text-omf-yellow" : (ADMIN_STATUS_TONE[canonical] ?? "text-omf-graphite")
+                  )}
+                >
+                  {platformUpdating ? "Обновляем на площадках" : (ADMIN_STATUS_TEXT[canonical] ?? "Статус не определён")}
+                </span>
+                {summary.map((part, i) => (
+                  <span key={`${i}-${part}`} className="whitespace-nowrap rounded-full bg-omf-surface-2 px-2.5 py-1 text-[12px] font-medium text-omf-graphite">
+                    {part}
+                  </span>
+                ))}
+              </div>
               {artistUsername ? (
                 <button
                   type="button"
@@ -657,7 +674,7 @@ export default function AdminReleaseDetailPage() {
                   triggerHaptic("light");
                   setApproveModal({ id: release.id, mode: "accept" });
                 }}
-                className={cn("omf-btn-ink flex-1 disabled:opacity-50", wide && "lg:w-44 lg:flex-none")}
+                className={cn("omf-btn-primary flex-[1.4] disabled:opacity-50", wide && "lg:w-44 lg:flex-none")}
               >
                 Принять
               </button>

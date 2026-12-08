@@ -76,13 +76,13 @@ export function AdminTabs({
             aria-current={isActive ? "page" : undefined}
             onClick={() => hapticMap.impactLight()}
             className={cn(
-              "omf-focus flex h-9 shrink-0 items-center gap-1 rounded-full px-2 text-[13.5px] tracking-[-0.01em] transition-colors",
-              isActive ? "bg-omf-surface-2 font-medium text-omf-ink" : "text-omf-graphite hover:text-omf-ink"
+              "omf-focus flex h-10 shrink-0 items-center gap-1 rounded-full px-3.5 text-[14px] font-medium tracking-[-0.01em] transition-colors",
+              isActive ? "bg-omf-surface-2 text-omf-ink" : "text-omf-graphite hover:text-omf-ink"
             )}
           >
             {tab.label}
             {count != null && count > 0 ? (
-              <span className="tabular-nums text-omf-faint">
+              <span className="tabular-nums opacity-60">
                 {count}
               </span>
             ) : null}

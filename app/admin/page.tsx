@@ -375,7 +375,7 @@ function AdminPageInner() {
       <PullRefreshBrand onRefresh={() => void refreshAll()} />
 
       <header className="mb-5">
-        <h1 className="text-[32px] font-bold leading-none tracking-[-0.045em]">Модерация</h1>
+        <h1 className="text-[40px] font-bold leading-none tracking-[-0.05em]">Модерация</h1>
         <p className="mt-2 text-[14px] text-omf-graphite">
           {view === "links" ? (
             awaitingLink && awaitingLink.length > 0 ? (
@@ -383,20 +383,30 @@ function AdminPageInner() {
             ) : (
               "Принятые релизы без ссылки"
             )
-          ) : moderationQueue.length > 0 ? (
+          ) : moderationQueue.length > 0 && !stats ? (
             <>
               {moderationQueue.length} {pluralRu(moderationQueue.length, ["ждёт", "ждут", "ждут"])} решения
-              {stats?.oldest_wait_hours != null ? (
-                <>
-                  {" · самый долгий "}
-                  <span className={stats.oldest_wait_hours >= 24 ? "text-omf-red" : "text-omf-ink"}>
-                    {stats.oldest_wait_hours} ч
-                  </span>
-                </>
-              ) : null}
             </>
           ) : null}
         </p>
+        {view === "queue" && stats && moderationQueue.length > 0 ? (
+          <div className="omf-card mt-4 grid grid-cols-3 divide-x divide-[var(--omf-line)] py-3">
+            {[
+              { n: String(moderationQueue.length), l: "в очереди", c: "text-omf-ink" },
+              {
+                n: stats.oldest_wait_hours != null ? `${stats.oldest_wait_hours} ч` : "—",
+                l: "ждёт самый долгий",
+                c: (stats.oldest_wait_hours ?? 0) >= 24 ? "text-omf-red" : "text-omf-ink"
+              },
+              { n: String(stats.ready_today), l: "принято сегодня", c: "text-omf-green" }
+            ].map((x) => (
+              <span key={x.l} className="min-w-0 px-3">
+                <span className={cn("block whitespace-nowrap text-[24px] font-bold leading-tight tracking-[-0.03em]", x.c)}>{x.n}</span>
+                <span className="block text-[12px] leading-tight text-omf-graphite">{x.l}</span>
+              </span>
+            ))}
+          </div>
+        ) : null}
       </header>
       <AdminTabs active={view} counts={{ queue: moderationQueue.length, links: awaitingLink?.length }} />
 
@@ -515,7 +525,7 @@ function AdminPageInner() {
       )}
 
       {moderationQueueFiltered.length > 0 && (
-        <div className="flex flex-col">
+        <div className="flex flex-col gap-3">
           {moderationQueueFiltered.map((row, index) => (
             <AdminReleaseCard
               key={row.release.id}

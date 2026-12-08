@@ -24,7 +24,7 @@ const STATUS_META: Record<CanonicalReleaseStatus, Omit<ReleaseStatusMeta, "canon
   },
   pending: {
     label: "Ожидает отправки",
-    badgeClassName: "border-violet-500/35 bg-violet-500/12 text-violet-200",
+    badgeClassName: "border-[rgba(169,199,227,0.35)] bg-[rgba(169,199,227,0.12)] text-omf-violet",
     badgeShimmerClassName: "status-badge-shimmer"
   },
   processing: {

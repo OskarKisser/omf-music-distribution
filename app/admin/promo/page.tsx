@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { Settings2 } from "lucide-react";
+import { motion } from "motion/react";
 import useSWR from "swr";
 import { PullRefreshBrand } from "@/components/PullRefreshBrand";
 import { AdminTabs } from "@/components/admin/AdminTabs";
@@ -34,7 +35,7 @@ function OrderRow({ o }: { o: AdminPromoOrder }) {
     <li>
       <Link
         href={`/admin/promo/${o.id}`}
-        className="omf-focus -mx-2 flex items-center gap-3 rounded-[14px] px-2 py-2.5 transition-colors hover:bg-omf-surface active:bg-omf-surface"
+        className="omf-focus omf-card flex items-center gap-3 p-3.5 transition-transform active:scale-[0.98]"
       >
         {o.cover_url ? (
           // eslint-disable-next-line @next/next/no-img-element
@@ -44,20 +45,24 @@ function OrderRow({ o }: { o: AdminPromoOrder }) {
         )}
         <div className="min-w-0 flex-1">
           <p className="truncate text-[16px] font-semibold leading-tight">
-            #{o.id} · {o.artist} — {o.title}
+            {o.artist} — {o.title}
           </p>
           <p className="mt-0.5 truncate text-[13px] text-omf-graphite">
             {o.style ? STYLE_INFO[o.style].title : "?"} · {o.mood ? MOOD_INFO[o.mood].title : "?"} · {n}{" "}
             {n === 1 ? "ролик" : n < 5 ? "ролика" : "роликов"}
-            {o.price_rub != null ? ` · ${formatRub(o.price_rub)}` : ""}
           </p>
           <p className="mt-0.5 truncate text-[12px] text-omf-faint">
-            {o.telegram_username ? `@${o.telegram_username}` : o.telegram_id ? `tg ${o.telegram_id}` : "веб"} ·{" "}
+            №{o.id} · {o.telegram_username ? `@${o.telegram_username}` : o.telegram_id ? `tg ${o.telegram_id}` : "веб"} ·{" "}
             {formatDay(o.submitted_at)}
           </p>
         </div>
-        <span className={cn("shrink-0 rounded-full border px-2 py-0.5 text-[11.5px]", STATUS_CHIP[o.status])}>
-          {PROMO_STATUS_LABEL[o.status]}
+        <span className="flex shrink-0 flex-col items-end gap-1.5">
+          {o.price_rub != null ? (
+            <span className="whitespace-nowrap text-[16px] font-bold tracking-[-0.02em]">{formatRub(o.price_rub)}</span>
+          ) : null}
+          <span className={cn("rounded-full border px-2 py-0.5 text-[11.5px]", STATUS_CHIP[o.status])}>
+            {PROMO_STATUS_LABEL[o.status]}
+          </span>
         </span>
       </Link>
     </li>
@@ -87,19 +92,20 @@ export default function AdminPromoPage() {
       <PullRefreshBrand onRefresh={() => void mutate()} />
       <header className="mb-5 flex items-end justify-between gap-3">
         <div>
-          <h1 className="text-[32px] font-bold leading-none tracking-[-0.045em]">Модерация</h1>
+          <h1 className="text-[40px] font-bold leading-none tracking-[-0.05em]">Модерация</h1>
           
         </div>
         <Link
           href="/admin/promo/settings"
-          className="omf-focus flex items-center gap-1.5 glass rounded-control px-3 py-2 text-[14px] text-omf-ink"
+          aria-label="Цена и примеры"
+          className="omf-focus flex h-11 w-11 items-center justify-center rounded-full bg-omf-surface text-omf-graphite"
         >
-          <Settings2 className="h-4 w-4" aria-hidden /> Цена и примеры
+          <Settings2 className="h-5 w-5" aria-hidden />
         </Link>
       </header>
       <AdminTabs active="promo" counts={{ promo: counts.awaiting_payment }} />
 
-      <div className="-mx-1 mb-4 flex gap-1.5 overflow-x-auto px-1 pb-1" role="tablist" aria-label="Статус заказа">
+      <div className="-mx-1 mb-4 flex gap-1 overflow-x-auto px-1 pb-1 [scrollbar-width:none]" role="tablist" aria-label="Статус заказа">
         {FILTERS.map((f) => {
           const n = f.key ? counts[f.key] : undefined;
           return (
@@ -113,12 +119,21 @@ export default function AdminPromoPage() {
                 setFilter(f.key);
               }}
               className={cn(
-                "omf-focus shrink-0 rounded-full border px-3 py-1.5 text-[13.5px] transition-colors",
-                filter === f.key ? "border-omf-ultra bg-[rgba(47,63,224,0.13)] text-omf-ink" : "border-omf-line text-omf-graphite"
+                "omf-focus relative shrink-0 rounded-full px-3.5 py-2 text-[14px] font-medium transition-colors",
+                filter === f.key ? "text-omf-ink" : "text-omf-graphite"
               )}
             >
-              {f.label}
-              {n ? <span className="ml-1 text-omf-faint">{n}</span> : null}
+              {filter === f.key ? (
+                <motion.span
+                  layoutId="admin-promo-filter"
+                  className="absolute inset-0 rounded-full bg-omf-surface-2"
+                  transition={{ type: "spring", stiffness: 500, damping: 40 }}
+                />
+              ) : null}
+              <span className="relative">
+                {f.label}
+                {n ? <span className="ml-1 opacity-60">{n}</span> : null}
+              </span>
             </button>
           );
         })}
@@ -134,7 +149,7 @@ export default function AdminPromoPage() {
       ) : orders.length === 0 && !error ? (
         <p className="py-10 text-center text-[14px] text-omf-graphite">Здесь пока пусто.</p>
       ) : (
-        <ul className="flex flex-col">{orders.map((o) => <OrderRow key={o.id} o={o} />)}</ul>
+        <ul className="flex flex-col gap-3">{orders.map((o) => <OrderRow key={o.id} o={o} />)}</ul>
       )}
     </div>
   );

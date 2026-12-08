@@ -1,7 +1,6 @@
 "use client";
 
 import { Suspense, useCallback, useState } from "react";
-import { MessageCircle } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { BotAvatar } from "bot-avatars";
 import { AuthGuard } from "@/components/AuthGuard";
@@ -12,37 +11,27 @@ import { hapticMap } from "@/lib/haptic-map";
 import { LibraryWebAside } from "@/components/library/LibraryWebAside";
 import { parseFaqTopic } from "@/lib/faq-topics";
 
-function FaqWithTopic() {
+function FaqWithTopic({ onWrite }: { onWrite: () => void }) {
   const topic = parseFaqTopic(useSearchParams().get("topic"));
-  return <LibraryWebAside openTopic={topic} />;
+  return <LibraryWebAside openTopic={topic} onWrite={onWrite} />;
 }
 
 export default function RequirementsPage() {
   const [writeOpen, setWriteOpen] = useState(false);
   const closeWrite = useCallback(() => setWriteOpen(false), []);
+  const openWrite = useCallback(() => {
+    hapticMap.impactLight();
+    setWriteOpen(true);
+  }, []);
   return (
     <AuthGuard>
       <div className="mx-auto min-h-app w-full max-w-lg px-1 pb-40 pt-6 text-omf-ink">
         <ScreenHeader
           title="Помощь"
-          action={<BotAvatar type="blob" color="#3a46d4" size={44} aria-label="Бот-помощник" />}
+          action={<BotAvatar type="blob" color="#f08a6c" size={44} aria-label="Бот-помощник" />}
         />
-        <button
-          type="button"
-          onClick={() => {
-            hapticMap.impactLight();
-            setWriteOpen(true);
-          }}
-          aria-haspopup="dialog"
-          className="omf-focus glass-card mb-4 flex w-full items-center gap-3 px-4 py-3.5 text-left transition-transform active:scale-[0.99]"
-        >
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--omf-accent-soft)]">
-            <MessageCircle className="h-[18px] w-[18px] text-omf-ultra-text" aria-hidden />
-          </span>
-          <span className="text-[15px] font-medium text-omf-ink">Написать нам</span>
-        </button>
-        <Suspense fallback={<LibraryWebAside />}>
-          <FaqWithTopic />
+        <Suspense fallback={<LibraryWebAside onWrite={openWrite} />}>
+          <FaqWithTopic onWrite={openWrite} />
         </Suspense>
       </div>
       <BottomSheet

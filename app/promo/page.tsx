@@ -3,7 +3,8 @@
 import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Clapperboard, Download } from "lucide-react";
+import { Clapperboard, Download, Film, Music2, Upload } from "lucide-react";
+import { motion } from "motion/react";
 import useSWR from "swr";
 import { AuthGuard } from "@/components/AuthGuard";
 import { PullRefreshBrand } from "@/components/PullRefreshBrand";
@@ -13,7 +14,7 @@ import { ErrorState } from "@/components/ui/ErrorState";
 import { Skeleton } from "@/components/ui/LibrarySkeleton";
 import { BlurFade } from "@/components/magicui/blur-fade";
 import { fetchMyPromoOrders, fetchPromoCatalog, type PromoExample, type PromoOrder } from "@/features/promo/api";
-import { MOOD_INFO, STATUS_CHIP, STYLE_INFO, formatRub, priceLine } from "@/features/promo/labels";
+import { MOOD_INFO, STATUS_CHIP, STYLE_INFO, formatRub } from "@/features/promo/labels";
 import { hapticMap } from "@/lib/haptic-map";
 import { PROMO_KEEP_FILES_DAYS, PROMO_STATUS_LABEL, formatMinSec } from "@/lib/promo/order";
 import { getTelegramWebApp } from "@/lib/telegram";
@@ -136,6 +137,12 @@ function OrderCard({ order }: { order: PromoOrder }) {
   );
 }
 
+const PROMO_STEPS = [
+  { icon: Upload, t: "Пришли обложку и трек", s: "И 1–3 отрезка по 10–30 секунд" },
+  { icon: Film, t: "Соберём ролик", s: "MP4 1080×1920, полная и лёгкая версии" },
+  { icon: Music2, t: "Публикуй в сторис и Reels", s: "Оплата в чате с менеджером" }
+];
+
 function PromoPageInner() {
   const viewParam = useSearchParams().get("view");
   const [view, setView] = useState<View>("service");
@@ -168,7 +175,7 @@ function PromoPageInner() {
         intro="Вертикальные ролики 15–20 секунд к треку для сторис и Reels. Делаем вручную."
       />
 
-      <div role="tablist" className="glass mb-5 grid grid-cols-2 gap-1 rounded-full p-1">
+      <div role="tablist" className="mb-5 grid grid-cols-2 gap-1 rounded-full bg-omf-surface p-1">
         {(
           [
             ["service", "Услуга"],
@@ -182,11 +189,18 @@ function PromoPageInner() {
             aria-selected={view === v}
             onClick={() => switchView(v)}
             className={cn(
-              "omf-focus min-h-[40px] rounded-full text-[14px] font-medium transition-colors",
-              view === v ? "bg-[var(--omf-accent-soft)] text-omf-ink shadow-[var(--omf-shadow-soft)]" : "text-omf-graphite"
+              "omf-focus relative min-h-[40px] rounded-full text-[14px] font-semibold transition-colors",
+              view === v ? "text-omf-ink" : "text-omf-graphite"
             )}
           >
-            {label}
+            {view === v ? (
+              <motion.span
+                layoutId="promo-view-tab"
+                className="absolute inset-0 rounded-full bg-omf-surface-2"
+                transition={{ type: "spring", stiffness: 500, damping: 40 }}
+              />
+            ) : null}
+            <span className="relative">{label}</span>
           </button>
         ))}
       </div>
@@ -210,27 +224,35 @@ function PromoPageInner() {
             </div>
           ) : null}
 
-          <ul className="glass-card flex flex-col gap-2 px-4 py-3.5 text-[14px] leading-relaxed text-omf-graphite">
-            <li>
-              <span className="text-omf-ink">Что нужно от вас:</span> обложка, трек и 1–3 отрезка по 10–30 секунд.
-            </li>
-            <li>
-              <span className="text-omf-ink">Что получите:</span> MP4 1080×1920, полная версия и лёгкая для быстрой
-              загрузки в соцсети.
-            </li>
-            <li>
-              <span className="text-omf-ink">Оплата:</span> лично в чате с менеджером, после оформления заказа.
-            </li>
-          </ul>
+          <ol className="flex flex-col gap-2.5" aria-label="Как это работает">
+            {PROMO_STEPS.map(({ icon: Icon, t, s }) => (
+              <li key={t} className="flex items-center gap-3 rounded-[16px] bg-omf-surface p-3.5">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] bg-[var(--omf-accent-soft)] text-omf-ultra-text">
+                  <Icon className="h-5 w-5" aria-hidden />
+                </span>
+                <span>
+                  <span className="block text-[15px] font-semibold">{t}</span>
+                  <span className="block text-[13px] text-omf-graphite">{s}</span>
+                </span>
+              </li>
+            ))}
+          </ol>
 
           {settings ? (
             settings.is_enabled ? (
-              <div className="flex flex-col gap-2">
+              <div className="flex items-center gap-3">
                 {settings.price_rub > 0 ? (
-                  <p className="text-[15px] font-semibold text-omf-ink">{priceLine(settings.price_rub, settings.price_mode)}</p>
+                  <span className="shrink-0">
+                    <span className="block whitespace-nowrap text-[26px] font-bold tracking-[-0.03em]">
+                      {formatRub(settings.price_rub)}
+                    </span>
+                    <span className="block text-[13px] text-omf-graphite">
+                      {settings.price_mode === "per_order" ? "за заказ" : "за ролик"}
+                    </span>
+                  </span>
                 ) : null}
-                <Link href="/promo/new" className="omf-btn-primary w-full" onClick={() => hapticMap.impactLight()}>
-                  {draft ? "Продолжить заказ" : "Заказать"}
+                <Link href="/promo/new" className="omf-btn-primary min-w-0 flex-1" onClick={() => hapticMap.impactLight()}>
+                  {draft ? "Продолжить заказ" : "Заказать ролик"}
                 </Link>
               </div>
             ) : (

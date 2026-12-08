@@ -4,7 +4,7 @@ import { useState, useCallback, useEffect } from "react";
 import useSWR from "swr";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ChevronRight, Shield } from "lucide-react";
+import { ChevronRight, HelpCircle, Shield } from "lucide-react";
 import { ScreenBack } from "@/components/ui/ScreenBack";
 import { NumberTicker } from "@/components/magicui/number-ticker";
 import { isAdminUi, isAdminUiByWebSession, peekWebAdminUi } from "@/lib/admin";
@@ -208,14 +208,14 @@ export default function SettingsPage() {
 
       <header className="mt-4 flex items-center gap-3.5">
         <span
-          className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full text-[26px] font-bold text-white shadow-[var(--omf-accent-glow)]"
+          className="flex h-[72px] w-[72px] shrink-0 items-center justify-center rounded-full text-[28px] font-bold text-omf-on-accent shadow-[var(--omf-accent-glow)]"
           style={{ background: "var(--omf-accent-gradient)" }}
           aria-hidden
         >
           {initial}
         </span>
         <div className="min-w-0">
-          <h1 className="truncate text-[28px] font-bold leading-none tracking-[-0.045em]">{artistName}</h1>
+          <h1 className="truncate text-[30px] font-bold leading-none tracking-[-0.04em]">{artistName}</h1>
           {accountLine || isAdmin ? (
             <p className="mt-1.5 truncate text-[13px] text-omf-graphite">
               {[accountLine, isAdmin ? "админ" : null].filter(Boolean).join(", ")}
@@ -227,17 +227,17 @@ export default function SettingsPage() {
       {isAdmin ? <AdminShortcut /> : null}
 
       {total > 0 ? (
-        <dl className="glass-card mt-6 grid grid-cols-3 !rounded-[20px] px-4 py-3.5">
+        <dl className="mt-6 grid grid-cols-3 gap-2">
           {[
             [total, pluralRu(total, ["релиз", "релиза", "релизов"])],
             [live, "на площадках"],
             [inReview, "на проверке"]
           ].map(([n, label]) => (
-            <div key={String(label)} className="min-w-0">
+            <div key={String(label)} className="min-w-0 rounded-[16px] bg-omf-surface px-3 py-3">
               <dt className="sr-only">{label}</dt>
               <dd>
-                <NumberTicker value={Number(n)} className="block text-[22px] font-bold leading-none tracking-[-0.03em]" />
-                <span className="mt-1.5 block text-[13px] leading-tight text-omf-graphite">{label}</span>
+                <NumberTicker value={Number(n)} className="block text-[26px] font-bold leading-none tracking-[-0.03em]" />
+                <span className="mt-1 block text-[12px] leading-tight text-omf-graphite">{label}</span>
               </dd>
             </div>
           ))}
@@ -314,7 +314,13 @@ export default function SettingsPage() {
         <SectionTitle id="more-title">Ещё</SectionTitle>
         <Group>
           <Link href="/requirements" className={`omf-focus ${rowClass}`}>
-            <span className="flex-1 text-omf-ink">Помощь и правила</span>
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-omf-surface-2 text-omf-graphite">
+              <HelpCircle className="h-[18px] w-[18px]" aria-hidden />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block font-semibold text-omf-ink">Помощь и правила</span>
+              <span className="block text-[13px] text-omf-graphite">Аудио, обложка, сроки</span>
+            </span>
             <ChevronRight className="h-4 w-4 text-omf-faint" aria-hidden />
           </Link>
           <WebLogoutButton />

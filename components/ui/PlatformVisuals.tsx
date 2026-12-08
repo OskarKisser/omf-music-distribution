@@ -27,7 +27,7 @@ function Hub({ icon: Icon, refProp }: { icon: typeof Link2; refProp?: RefObject<
   return (
     <div
       ref={refProp}
-      className="relative z-10 flex h-16 w-16 items-center justify-center rounded-[20px] text-white shadow-[var(--omf-accent-glow)]"
+      className="relative z-10 flex h-16 w-16 items-center justify-center rounded-[20px] text-omf-on-accent shadow-[var(--omf-accent-glow)]"
       style={{ background: "var(--omf-accent-gradient)" }}
     >
       <Icon className="h-7 w-7" aria-hidden />
@@ -82,8 +82,8 @@ export function PitchBeams() {
           curvature={(1 - i) * 45}
           pathColor="var(--omf-line-strong)"
           pathOpacity={1}
-          gradientStartColor="#5b67f0"
-          gradientStopColor="#8a7cf0"
+          gradientStartColor="#f08a6c"
+          gradientStopColor="#f6a990"
           delay={i * 0.5}
           duration={4.5}
         />

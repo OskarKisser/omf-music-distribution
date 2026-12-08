@@ -16,6 +16,9 @@ import { useReleases } from "@/lib/hooks/useReleases";
 import { isPitchingOpen, type PressKit } from "@/lib/press-kit";
 import { SWR_LIST_OPTIONS } from "@/lib/swr-config";
 import { getReleaseDisplayTitle } from "@/repositories/releases.repo";
+import { normalizeReleaseStatus } from "@/lib/release-status";
+
+const PITCH_PLACES = ["Яндекс Музыка", "Сберзвук", "VK Музыка"];
 
 function PitchingPageInner() {
   const { authReady, userId, releases, isBootstrapping, error, mutate: reloadReleases } = useReleases();
@@ -28,6 +31,9 @@ function PitchingPageInner() {
     [releases]
   );
   const ids = useMemo(() => open.map((r) => r.id), [open]);
+  /** Релиз на проверке — подсказываем, что он скоро появится в питчинге. */
+  const waiting = releases.find((r) => normalizeReleaseStatus(r.status) === "processing");
+  const waitingTitle = waiting ? getReleaseDisplayTitle(waiting) || "Релиз" : null;
 
   const {
     data: kits,
@@ -52,10 +58,14 @@ function PitchingPageInner() {
   return (
     <div className="mx-auto min-h-app w-full max-w-lg px-1 pb-40 pt-6 text-omf-ink">
       <PullRefreshBrand />
-      <ScreenHeader
-        title="Питчинг"
-        intro="Покажем трек редакторам Яндекс Музыки, Сберзвука и VK. Нужны пара предложений и фото."
-      />
+      <ScreenHeader title="Питчинг" intro="Покажем трек редакторам плейлистов. От тебя пара предложений о треке и фото." />
+      <div className="-mt-2 mb-6 flex flex-wrap gap-2" aria-label="Куда отправляем">
+        {PITCH_PLACES.map((p) => (
+          <span key={p} className="rounded-full bg-omf-surface px-3 py-1.5 text-[13px] text-omf-graphite">
+            {p}
+          </span>
+        ))}
+      </div>
 
       {loadError ? (
         <ErrorState
@@ -84,6 +94,10 @@ function PitchingPageInner() {
           }
         />
       ) : (
+        <section aria-labelledby="pitch-open">
+          <h2 id="pitch-open" className="mb-2 text-[13px] font-medium text-omf-faint">
+            Можно отправить
+          </h2>
         <div className="flex flex-col gap-2.5">
           {open.map((r) => (
             <PitchingReleaseCard
@@ -99,7 +113,13 @@ function PitchingPageInner() {
             />
           ))}
         </div>
+        </section>
       )}
+      {!showSkeleton && waitingTitle ? (
+        <p className="mt-6 rounded-[16px] bg-omf-surface px-4 py-3 text-[14px] leading-snug text-omf-graphite">
+          «{waitingTitle}» появится здесь, когда модератор его примет.
+        </p>
+      ) : null}
     </div>
   );
 }

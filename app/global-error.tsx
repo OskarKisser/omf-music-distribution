@@ -16,7 +16,7 @@ export default function GlobalError({
   return (
     <html lang="ru">
       <body
-        style={{ minHeight: "100dvh", background: "#101218", color: "#eceef0", margin: 0, padding: "40px 20px", fontFamily: "system-ui, sans-serif" }}
+        style={{ minHeight: "100dvh", background: "#1a1816", color: "#f4eee6", margin: 0, padding: "40px 20px", fontFamily: "system-ui, sans-serif" }}
       >
         <div style={{ maxWidth: 440, margin: "0 auto" }}>
           <h1 style={{ fontSize: 28, fontWeight: 800, lineHeight: 0.95, margin: 0 }}>Приложение остановилось</h1>
@@ -26,7 +26,7 @@ export default function GlobalError({
           <button
             type="button"
             onClick={() => reset()}
-            style={{ marginTop: 24, width: "100%", height: 56, border: 0, borderRadius: 14, background: "#2f3fe0", color: "#fff", fontSize: 16, fontWeight: 700 }}
+            style={{ marginTop: 24, width: "100%", height: 56, border: 0, borderRadius: 14, background: "#f08a6c", color: "#2b1007", fontSize: 16, fontWeight: 700 }}
           >
             Перезапустить
           </button>

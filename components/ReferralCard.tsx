@@ -50,7 +50,7 @@ export function ReferralCard() {
   return (
     <section className="glass-card relative !rounded-[20px] p-4" aria-labelledby="referral-title">
       {/* Magic UI ShineBorder: блик по рамке — приглашение заметно, но не кричит. */}
-      <ShineBorder shineColor={["#5b67f0", "#8a7cf0"]} borderWidth={1} duration={14} />
+      <ShineBorder shineColor={["#f08a6c", "#f3d98a"]} borderWidth={1} duration={14} />
       <p id="referral-title" className="text-[16px] font-semibold text-omf-ink">
         Пригласи друга
       </p>

@@ -131,7 +131,7 @@ export default function AdminPitchingPage() {
       <PullRefreshBrand onRefresh={() => void mutate(undefined, { revalidate: true })} />
 
       <header className="mb-5">
-        <h1 className="text-[32px] font-bold leading-none tracking-[-0.045em]">Модерация</h1>
+        <h1 className="text-[40px] font-bold leading-none tracking-[-0.05em]">Модерация</h1>
         <p className="mt-2 text-[14px] text-omf-graphite">
           {total.upcoming.length > 0
             ? `${total.upcoming.length} ${pluralRu(total.upcoming.length, ["релиз ждёт", "релиза ждут", "релизов ждут"])} отправки редакциям`
@@ -150,7 +150,7 @@ export default function AdminPitchingPage() {
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Релиз или артист"
           aria-label="Поиск по питчингу"
-          className="omf-focus mb-2 h-11 w-full glass rounded-[12px] px-3.5 text-[16px] text-omf-ink placeholder:text-omf-faint focus:outline-none focus:ring-1 focus:ring-omf-ultra"
+          className="omf-focus mb-2 h-11 w-full rounded-[14px] bg-omf-surface px-3.5 text-[16px] text-omf-ink placeholder:text-omf-faint focus:outline-none focus:ring-1 focus:ring-omf-ultra"
         />
       ) : null}
 
@@ -167,7 +167,7 @@ export default function AdminPitchingPage() {
 
       {upcoming.length > 0 ? (
         <section aria-labelledby="pitch-upcoming" className="mt-2">
-          <h2 id="pitch-upcoming" className="text-[15px] font-bold tracking-tight">
+          <h2 id="pitch-upcoming" className="text-[13px] font-semibold uppercase tracking-[0.06em] text-omf-faint">
             До выхода
           </h2>
           <ul className="mt-1 flex flex-col">
@@ -180,7 +180,7 @@ export default function AdminPitchingPage() {
 
       {released.length > 0 ? (
         <section aria-labelledby="pitch-released" className={cn(upcoming.length > 0 ? "mt-8" : "mt-2")}>
-          <h2 id="pitch-released" className="text-[15px] font-bold tracking-tight">
+          <h2 id="pitch-released" className="text-[13px] font-semibold uppercase tracking-[0.06em] text-omf-faint">
             Уже вышли
           </h2>
           <ul className="mt-1 flex flex-col">

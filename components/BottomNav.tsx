@@ -107,7 +107,7 @@ const BottomNavInner = memo(function BottomNavInner() {
                         />
                       ) : null}
                       <Icon
-                        className={`relative ${isActive ? "text-white" : ""}`}
+                        className={`relative ${isActive ? "text-omf-ink" : ""}`}
                         size={20}
                         strokeWidth={isActive ? 2.3 : 1.8}
                         aria-hidden
