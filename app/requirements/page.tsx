@@ -25,7 +25,7 @@ export default function RequirementsPage() {
       <div className="mx-auto min-h-app w-full max-w-lg px-1 pb-40 pt-6 text-omf-ink">
         <ScreenHeader
           title="Помощь"
-          action={<BotAvatar type="blob" color="#3a46d4" size={44} aria-label="Бот-помощник" />}
+          action={<BotAvatar type="blob" color="#f08a6c" size={44} aria-label="Бот-помощник" />}
         />
         <button
           type="button"

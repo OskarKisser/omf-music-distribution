@@ -39,7 +39,7 @@ const STICKERS: Record<CanonicalReleaseStatus, StickerStyle | null> = {
 
 /** Обложки без картинки: цвет конверта из фиксированного набора, выбирается по id релиза. */
 const BLANK_SLEEVES: { background: string; color: string }[] = [
-  { background: "var(--omf-ultra)", color: "var(--omf-ink)" },
+  { background: "var(--omf-ultra)", color: "var(--omf-on-accent)" },
   { background: "var(--omf-ink)", color: "var(--omf-bg)" },
   { background: "var(--omf-surface-2)", color: "var(--omf-graphite)" },
   { background: "#3a2f8f", color: "var(--omf-yellow)" }

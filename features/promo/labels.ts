@@ -19,7 +19,7 @@ export const MOOD_INFO: Record<PromoMood, { title: string; text: string }> = {
 export const STATUS_CHIP: Record<PromoStatus, string> = {
   draft: "border-omf-line text-omf-graphite",
   awaiting_payment: "border-[rgba(255,214,0,0.35)] text-omf-yellow",
-  in_progress: "border-[rgba(140,155,255,0.35)] text-omf-ultra-text",
+  in_progress: "border-[rgba(240,138,108,0.35)] text-omf-ultra-text",
   ready: "border-[rgba(60,200,120,0.4)] text-omf-green",
   cancelled: "border-omf-line text-omf-faint"
 };
