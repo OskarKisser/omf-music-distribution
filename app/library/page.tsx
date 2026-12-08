@@ -9,9 +9,8 @@ import { ReleaseRow } from "@/components/library/ReleaseRow";
 import { ReferralInviteLink } from "@/components/ReferralCard";
 import { ReferralWelcome, useReferralDiscountPending } from "@/components/ReferralWelcome";
 import { FirstReleaseEmpty, type FirstReleaseFormat } from "@/components/library/FirstReleaseEmpty";
-import { LibraryReleaseSkeletonGrid, LibraryStatsSkeletonRow, Skeleton } from "@/components/ui/LibrarySkeleton";
-import { LibraryStats } from "@/components/library/LibraryStats";
-import { AccentButton } from "@/components/ui/AccentButton";
+import { LibraryReleaseSkeletonGrid, Skeleton } from "@/components/ui/LibrarySkeleton";
+import { motion } from "motion/react";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { BottomSheet } from "@/components/ui/BottomSheet";
 import { reopenRejectedRelease, resumeDraftFromRelease } from "@/features/release/createRelease/actions";
@@ -57,6 +56,12 @@ function matchesStatusFilter(status: string | null | undefined, filter: LibraryS
   const s = normalizeReleaseStatus(status);
   if (filter === "draft") return s === "draft" || s === "pending";
   return s === filter;
+}
+
+/** Принят или уже снят с площадок — путь релиза пройден. */
+function isOutStatus(status: string | null | undefined): boolean {
+  const s = normalizeReleaseStatus(status);
+  return s === "ready" || s === "removed";
 }
 
 function parseLibraryView(value: string | null): LibraryView {
@@ -413,8 +418,9 @@ function LibraryPageInner() {
             .join(" · "),
           className: NEXT_STEP_TONE_CLASS[nextStep.tone]
         }}
+        releaseDate={release.release_date}
+        linkReady={Boolean(release.smart_link)}
         priority={listIndex < 6}
-        index={listIndex}
         busy={isDraft && resumingId === release.id}
         isNew={isUnseenDecision(normalized, seenStatuses[release.id])}
         onClick={() => openRelease(release)}
@@ -425,6 +431,29 @@ function LibraryPageInner() {
   const heroTitle =
     selectedView === "drafts" ? "Черновики" : selectedView === "moderation" ? "На модерации" : "Релизы";
   const firstReturned = returnedReleases[0] ?? null;
+  /** Релиз у модератора — отдельной карточкой с этапами над списком. */
+  const reviewRelease =
+    selectedView === "all" ? (releases.find((r) => normalizeReleaseStatus(r.status) === "processing") ?? null) : null;
+  const reviewStep = reviewRelease
+    ? getReleaseNextStep({
+        status: reviewRelease.status,
+        smartLink: reviewRelease.smart_link,
+        submittedAt: reviewRelease.submitted_at,
+        platformIssue: readPlatformIssue(reviewRelease)
+      })
+    : null;
+  /** «Все»: сначала то, что готовится, потом вышедшие и принятые. Карточки сверху в списке не дублируем. */
+  const pinnedIds = new Set<string>(
+    [reviewRelease?.id, returnedReleases.length === 1 ? firstReturned?.id : undefined].filter((x): x is string => Boolean(x))
+  );
+  const listRows = selectedView === "all" && statusFilter === "all" ? filteredReleases.filter((r) => !pinnedIds.has(r.id)) : filteredReleases;
+  const listGroups =
+    selectedView === "all" && statusFilter === "all"
+      ? [
+          { title: "Готовятся", rows: listRows.filter((r) => !isOutStatus(r.status)) },
+          { title: "Вышли и выходят", rows: listRows.filter((r) => isOutStatus(r.status)) }
+        ]
+      : [{ title: "", rows: listRows }];
   const firstReturnedReason = firstReturned
     ? describeRejection({
         adminNotes: firstReturned.admin_notes,
@@ -469,12 +498,18 @@ function LibraryPageInner() {
                 ) : null}
               </span>
             </Link>
-            <AccentButton size="pill" type="button" onClick={() => handleCreate()} className="shrink-0 gap-1.5">
-              <Plus className="h-4 w-4" strokeWidth={2.4} aria-hidden />
-              Новый релиз
-            </AccentButton>
+            <motion.button
+              type="button"
+              whileTap={{ scale: 0.94 }}
+              onClick={() => handleCreate()}
+              aria-label="Новый релиз"
+              className="omf-focus flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-omf-on-accent shadow-[var(--omf-accent-glow)]"
+              style={{ background: "var(--omf-accent-gradient)" }}
+            >
+              <Plus className="h-5 w-5" strokeWidth={2.4} aria-hidden />
+            </motion.button>
           </div>
-          <h1 className="mt-6 text-[32px] font-bold leading-none tracking-[-0.045em] text-omf-ink">{heroTitle}</h1>
+          <h1 className="mt-6 text-[40px] font-bold leading-none tracking-[-0.05em] text-omf-ink">{heroTitle}</h1>
           {firstReturned && selectedView === "all" ? (
             <button
               type="button"
@@ -509,12 +544,55 @@ function LibraryPageInner() {
               </span>
             </button>
           ) : null}
+          {reviewRelease ? (
+            <button
+              type="button"
+              onClick={() => openRelease(reviewRelease)}
+              className="omf-focus omf-card mt-4 w-full p-4 text-left transition-transform active:scale-[0.98]"
+            >
+              <span className="flex items-center gap-3">
+                <span className="block w-[52px] shrink-0">
+                  <ReleaseSleeve
+                    seed={reviewRelease.id}
+                    title={getReleaseDisplayTitle(reviewRelease) || "Без названия"}
+                    coverUrl={reviewRelease.artwork_url}
+                    size="thumb"
+                  />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[17px] font-semibold text-omf-ink">
+                    {getReleaseDisplayTitle(reviewRelease) || "Без названия"}
+                  </span>
+                  <span className={cn("block truncate text-[14px]", NEXT_STEP_TONE_CLASS[reviewStep!.tone])}>
+                    {reviewStep!.cardLine || reviewStep!.title}
+                  </span>
+                </span>
+              </span>
+              <span className="mt-4 grid grid-cols-3 gap-1.5" aria-label="Этап: проверка">
+                {["Отправлен", "Проверка", "На площадках"].map((label, i) => (
+                  <span key={label} className="min-w-0">
+                    <span className="relative block h-1.5 overflow-hidden rounded-full bg-omf-surface-2">
+                      {i === 0 ? <span className="absolute inset-0 bg-omf-ultra" /> : null}
+                      {i === 1 ? (
+                        <motion.span
+                          className="absolute inset-0 origin-left bg-omf-ultra"
+                          initial={{ scaleX: 0 }}
+                          animate={{ scaleX: 0.45 }}
+                          transition={{ duration: 0.8, delay: 0.3, ease: "easeOut" }}
+                        />
+                      ) : null}
+                    </span>
+                    <span className={cn("mt-1.5 block truncate text-[12px]", i <= 1 ? "text-omf-ink" : "text-omf-faint")}>{label}</span>
+                  </span>
+                ))}
+              </span>
+            </button>
+          ) : null}
         </header>
         )}
 
         {!hasReleases && showListSkeleton && !showAuthWait ? (
           <div aria-busy="true" aria-label="Загружаем релизы">
-            <LibraryStatsSkeletonRow />
             <LibraryReleaseSkeletonGrid count={5} variant="rows" />
           </div>
         ) : !hasReleases && showAuthWait ? (
@@ -526,7 +604,6 @@ function LibraryPageInner() {
                   ? "Подключаем Telegram…"
                   : "Загружаем релизы…"}
             </span>
-            <LibraryStatsSkeletonRow />
             <LibraryReleaseSkeletonGrid count={5} variant="rows" />
           </div>
         ) : !showListSkeleton && error != null ? (
@@ -546,12 +623,9 @@ function LibraryPageInner() {
           />
         ) : (
           <>
-            {selectedView === "all" && error == null ? (
-              <LibraryStats total={releases.length} processing={statusCounts.processing} ready={statusCounts.ready} />
-            ) : null}
             {releases.length >= STATUS_FILTER_MIN_RELEASES && error == null && selectedView === "all" && (
               <div
-                className="omf-fade-right -mr-1 mb-5 flex gap-1.5 overflow-x-auto pr-8 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                className="omf-fade-right -mr-1 mb-2 flex gap-1.5 overflow-x-auto pr-8 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
                 role="tablist"
                 aria-label="Фильтр по статусу"
               >
@@ -570,14 +644,23 @@ function LibraryPageInner() {
                         setStatusFilter(chip.id);
                       }}
                       className={cn(
-                        "omf-focus shrink-0 rounded-full px-3.5 py-1.5 text-[14px] transition-colors",
-                        active
-                          ? "bg-omf-ink font-semibold text-omf-bg shadow-[var(--omf-shadow-soft)]"
-                          : "glass-card !rounded-full !shadow-none text-omf-graphite hover:text-omf-ink"
+                        "omf-focus relative shrink-0 rounded-full px-4 py-2 text-[14px] font-medium transition-colors",
+                        active ? "text-omf-bg" : "text-omf-graphite hover:text-omf-ink"
                       )}
                     >
-                      {chip.label}
-                      <span className={cn("ml-1 tabular-nums", active ? "opacity-60" : "text-omf-faint")}>{count}</span>
+                      {active ? (
+                        <motion.span
+                          layoutId="library-status-filter"
+                          className="absolute inset-0 rounded-full bg-omf-ink"
+                          transition={{ type: "spring", stiffness: 500, damping: 40 }}
+                        />
+                      ) : (
+                        <span className="absolute inset-0 rounded-full border border-[var(--omf-line-strong)]" />
+                      )}
+                      <span className="relative">
+                        {chip.label}
+                        <span className="ml-1 tabular-nums opacity-60">{count}</span>
+                      </span>
                     </button>
                   );
                 })}
@@ -592,12 +675,19 @@ function LibraryPageInner() {
               <p className="mb-6 text-[14px] text-omf-graphite">Здесь пока пусто.</p>
             )}
 
-            <div
-              key={statusFilter}
-              className={cn("flex flex-col gap-2.5", isWeb && "sm:grid sm:grid-cols-2 sm:gap-x-4 sm:gap-y-3")}
-            >
-              {filteredReleases.map((release, i) => renderReleaseRow(release, i))}
-            </div>
+            {listGroups.map((group, gi) =>
+              group.rows.length ? (
+                <section key={group.title || `rows-${gi}`} className="mt-4">
+                  {group.title ? <h2 className="mb-1 text-[13px] font-medium text-omf-faint">{group.title}</h2> : null}
+                  <div
+                    key={statusFilter}
+                    className={cn("flex flex-col divide-y divide-[var(--omf-line)]", isWeb && "sm:grid sm:grid-cols-2 sm:gap-x-6 sm:divide-y-0")}
+                  >
+                    {group.rows.map((release) => renderReleaseRow(release, filteredReleases.indexOf(release)))}
+                  </div>
+                </section>
+              ) : null
+            )}
 
             {isTelegram && selectedView === "all" ? (
               <div className="mt-5 flex justify-center">
@@ -649,7 +739,6 @@ export default function LibraryPage() {
           <div className="min-h-app px-5 pb-40 pt-10">
             <div className="mx-auto max-w-lg">
               <Skeleton className="mb-8 h-[84px] w-3/4 rounded-[20px]" />
-              <LibraryStatsSkeletonRow />
               <LibraryReleaseSkeletonGrid count={4} variant="rows" />
             </div>
           </div>
