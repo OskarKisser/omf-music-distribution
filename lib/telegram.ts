@@ -354,7 +354,7 @@ function getDevUserIdForApiHeaders(): number | null {
  * Заголовки для `fetch` к API с `withTelegramAuth`.
  * - Сначала подписанный `X-Telegram-Init-Data` (если есть).
  * - В `next dev` без initData всегда шлём `X-Dev-Telegram-User-Id` (совпадает с `user_id` / Storage),
- *   чтобы сборка чанков WAV (`stitch-track-parts`) и прочие API не отдавали 401 в обычном браузере.
+ *   чтобы API не отдавали 401 в обычном браузере.
  * - Опционально `NEXT_PUBLIC_ALLOW_DEV_API_AUTH=false` отключает этот заголовок (строгий локальный режим).
  * - При несовпадении токена бота в dev сервер может принять запрос, если id из initData совпадает с заголовком.
  */

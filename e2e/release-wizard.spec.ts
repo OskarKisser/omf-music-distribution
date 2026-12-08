@@ -77,6 +77,8 @@ test.describe("@smoke @regression Create release wizard — metadata step", () =
     await navigateTo(page, "/create/metadata");
     await page.waitForLoadState("networkidle");
     await fillMetadataMinimum(page);
+    // На телефоне кнопка шага прячется, пока открыта клавиатура (WizardActionBar): закрываем её.
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
 
     // Черновик создаётся на сервере — подменяем, чтобы прогон не писал в базу.
     await page.route("**/api/releases/create-draft", (route) =>

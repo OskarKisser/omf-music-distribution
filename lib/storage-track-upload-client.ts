@@ -2,8 +2,8 @@
  * Resumable WAV upload to Supabase Storage via TUS.
  */
 
-import { MAX_WAV_MB, STORAGE_BUCKET_RELEASE_TRACKS } from "@/lib/storage-buckets";
-import { getTelegramUserIdForSupabaseRequests } from "@/lib/telegram";
+import { MAX_WAV_MB } from "@/lib/storage-buckets";
+import { requestStorageUploadTicket } from "@/lib/storage-upload-client";
 import { Upload } from "tus-js-client";
 import { getTelegramApiAuthHeaders } from "@/lib/telegram";
 
@@ -18,31 +18,35 @@ function getSupabasePublicConfig(): { url: string; anonKey: string } {
   return { url, anonKey };
 }
 
+/**
+ * WAV в Supabase Storage по TUS (докачка при обрыве). Права на путь выдаёт сервер одноразовой подписью
+ * (`/api/releases/{id}/storage-upload`), anon-ключом писать в бакет больше нельзя.
+ */
 async function uploadReleaseTrackFileViaTus(
-  objectPath: string,
+  releaseId: string,
+  trackIndex: number,
   file: File,
   onProgress?: (percent: number) => void
-): Promise<void> {
+): Promise<string> {
   const { url, anonKey } = getSupabasePublicConfig();
-  const rlsUserId = getTelegramUserIdForSupabaseRequests();
+  const ticket = await requestStorageUploadTicket(releaseId, { kind: "track", trackIndex, size: file.size });
 
   await new Promise<void>((resolve, reject) => {
     const upload = new Upload(file, {
-      endpoint: `${url.replace(/\/$/, "")}/storage/v1/upload/resumable`,
+      endpoint: `${url.replace(/\/$/, "")}/storage/v1/upload/resumable/sign`,
       retryDelays: [0, 1000, 3000, 5000],
       uploadDataDuringCreation: true,
       removeFingerprintOnSuccess: true,
       chunkSize: 6 * 1024 * 1024,
       headers: {
-        authorization: `Bearer ${anonKey}`,
         apikey: anonKey,
-        "x-upsert": "true",
-        ...(rlsUserId != null ? { "x-telegram-user-id": String(rlsUserId) } : {})
+        "x-signature": ticket.token,
+        "x-upsert": "true"
       },
       metadata: {
-        bucketName: STORAGE_BUCKET_RELEASE_TRACKS,
-        objectName: objectPath,
-        contentType: file.type?.trim() || "audio/wav",
+        bucketName: ticket.bucket,
+        objectName: ticket.path,
+        contentType: "audio/wav",
         cacheControl: "3600"
       },
       onProgress(bytesUploaded, bytesTotal) {
@@ -71,6 +75,7 @@ async function uploadReleaseTrackFileViaTus(
 
     upload.start();
   });
+  return ticket.publicUrl;
 }
 
 /** Куда грузить WAV: "blob" (Vercel Blob), "s3" (S3-совместимое хранилище) или null (Supabase Storage). */
@@ -174,8 +179,7 @@ async function uploadReleaseTrackFileToS3(
 }
 
 /**
- * Загружает WAV трека. Возвращает публичный URL, если файл ушёл во внешнее хранилище,
- * или null, если в Supabase Storage (тогда URL строит вызывающий код).
+ * Загружает WAV трека и возвращает его публичный URL (Vercel Blob, S3 или Supabase Storage).
  */
 export async function uploadReleaseTrackFileClient(
   objectPath: string,
@@ -185,7 +189,7 @@ export async function uploadReleaseTrackFileClient(
     releaseId?: string;
     trackIndex?: number;
   }
-): Promise<string | null> {
+): Promise<string> {
   if (typeof window === "undefined") {
     throw new Error("Загрузка трека доступна только в браузере.");
   }
@@ -204,6 +208,8 @@ export async function uploadReleaseTrackFileClient(
     return uploadReleaseTrackFileToS3(options.releaseId, options.trackIndex, file, options.onProgress);
   }
 
-  await uploadReleaseTrackFileViaTus(objectPath, file, options?.onProgress);
-  return null;
+  if (options?.releaseId == null || options.trackIndex == null) {
+    throw new Error("Загрузка трека: не указан релиз или номер трека.");
+  }
+  return uploadReleaseTrackFileViaTus(options.releaseId, options.trackIndex, file, options.onProgress);
 }

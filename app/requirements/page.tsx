@@ -1,15 +1,21 @@
 "use client";
 
 import { Suspense, useCallback, useState } from "react";
+import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
-import { BotAvatar } from "bot-avatars";
 import { AuthGuard } from "@/components/AuthGuard";
-import { FeedbackCard } from "@/components/FeedbackCard";
 import { ScreenHeader } from "@/components/ScreenHeader";
 import { BottomSheet } from "@/components/ui/BottomSheet";
 import { hapticMap } from "@/lib/haptic-map";
 import { LibraryWebAside } from "@/components/library/LibraryWebAside";
 import { parseFaqTopic } from "@/lib/faq-topics";
+
+// Отдельные чанки: аватар бота (тяжёлая библиотека) и форма отзыва (нужна только в открытом листе).
+// Аватар по-прежнему рендерится на сервере, так что вид страницы не меняется.
+const BotAvatar = dynamic(() => import("bot-avatars").then((m) => m.BotAvatar), {
+  loading: () => <span className="inline-block h-11 w-11" aria-hidden />
+});
+const FeedbackCard = dynamic(() => import("@/components/FeedbackCard").then((m) => m.FeedbackCard));
 
 function FaqWithTopic({ onWrite }: { onWrite: () => void }) {
   const topic = parseFaqTopic(useSearchParams().get("topic"));

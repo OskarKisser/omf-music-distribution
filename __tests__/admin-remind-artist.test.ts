@@ -17,10 +17,14 @@ vi.mock("../lib/server/artist-notify", async () => {
   const actual = await vi.importActual<typeof import("../lib/server/artist-notify")>("../lib/server/artist-notify");
   return { artistTelegramId: actual.artistTelegramId, notifyArtist: (...a: unknown[]) => notifyArtist(...a) };
 });
-vi.mock("../lib/server/redis-cache", () => ({
-  getJsonCache: async (k: string) => cache.get(k) ?? null,
-  setJsonCache: async (k: string, v: unknown) => {
-    cache.set(k, v);
+vi.mock("../lib/server/rate-limit", () => ({
+  rateLimitHit: async (k: string) => {
+    if (cache.has(k)) return false;
+    cache.set(k, true);
+    return true;
+  },
+  rateLimitUndo: async (k: string) => {
+    cache.delete(k);
   }
 }));
 

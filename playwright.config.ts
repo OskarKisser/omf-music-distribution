@@ -22,6 +22,12 @@ export default defineConfig({
     {
       name: "chromium",
       use: { ...devices["Desktop Chrome"] }
+    },
+    {
+      // Мини-апп открывают с телефона: дымовые тесты ещё и в мобильном вьюпорте с тачем.
+      name: "mobile-chromium",
+      grep: /@smoke/,
+      use: { ...devices["Pixel 7"] }
     }
   ],
 

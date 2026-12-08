@@ -45,6 +45,8 @@ function buildUserText(input: AiModerationInput): string {
   )}`;
 }
 
+export const GEMINI_TIMEOUT_MS = 20_000;
+
 /**
  * Gemini generateContent with structured JSON via \`responseJsonSchema\` (see also \`responseSchema\` in SDK).
  */
@@ -66,7 +68,9 @@ export async function moderateReleaseMetadataGemini(
       systemInstruction: MUSIC_DISTRIBUTOR_QA_SYSTEM_PROMPT,
       temperature: 0.2,
       responseMimeType: "application/json",
-      responseJsonSchema: GEMINI_MODERATION_RESPONSE_JSON_SCHEMA
+      responseJsonSchema: GEMINI_MODERATION_RESPONSE_JSON_SCHEMA,
+      // Зависший Gemini не должен держать отправку релиза: по таймауту проверка пропускается.
+      abortSignal: AbortSignal.timeout(GEMINI_TIMEOUT_MS)
     }
   });
 

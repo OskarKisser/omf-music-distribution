@@ -60,7 +60,9 @@ export async function middleware(request: NextRequest) {
   }
 
   /** Playwright / локальный dev: тот же `devUserId`, что и для API-заголовков (см. e2e/release-wizard.spec.ts). */
-  const allowDevE2e = process.env.NEXT_PUBLIC_ALLOW_DEV_API_AUTH === "true";
+  // Только `next dev`: случайно оставленная переменная в prod не должна открывать оболочки страниц.
+  const allowDevE2e =
+    process.env.NODE_ENV === "development" && process.env.NEXT_PUBLIC_ALLOW_DEV_API_AUTH === "true";
   const devUserIdParam = request.nextUrl.searchParams.get("devUserId");
   if (
     allowDevE2e &&

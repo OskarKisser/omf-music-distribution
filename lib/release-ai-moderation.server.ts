@@ -161,7 +161,8 @@ export async function runAiMetadataPrecheck(
     /**
      * Не блокируем отправку релиза (ручная модерация), если:
      * - модель недоступна / переименована (404);
-     * - квота или лимит free tier (429 RESOURCE_EXHAUSTED).
+     * - квота или лимит free tier (429 RESOURCE_EXHAUSTED);
+     * - Gemini не ответил за GEMINI_TIMEOUT_MS.
      */
     const skipPrecheck =
       /is not found for API version|models\/[\w.-]+ is not found|NOT_FOUND|"status":"NOT_FOUND"/i.test(
@@ -169,7 +170,9 @@ export async function runAiMetadataPrecheck(
       ) ||
       /"code":429|"status":"RESOURCE_EXHAUSTED"|RESOURCE_EXHAUSTED|quota exceeded|exceeded your current quota|free_tier/i.test(
         msg
-      );
+      ) ||
+      (e instanceof Error && (e.name === "AbortError" || e.name === "TimeoutError")) ||
+      /aborted|timed? ?out/i.test(msg);
     if (skipPrecheck) {
       console.warn(
         "[release-ai-moderation] AI precheck skipped (model/quota). Проверьте GEMINI_METADATA_MODEL и квоты: https://ai.google.dev/gemini-api/docs/rate-limits — релиз уходит без автопроверки."

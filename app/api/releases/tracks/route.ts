@@ -9,6 +9,7 @@ import {
 } from "@/lib/api/release-owner-route";
 import { formatErrorMessage } from "@/lib/errors";
 import { sanitizeTrackFilename } from "@/lib/track-filename";
+import { isAllowedStorageUrl, isReleaseFileUrl, STORAGE_URL_NOT_ALLOWED } from "@/lib/storage-url-allowlist";
 
 export const runtime = "nodejs";
 
@@ -18,7 +19,7 @@ const upsertSchema = z.object({
   title: z.string().trim().min(1).max(256),
   explicit: z.boolean(),
   /** Публичный URL после загрузки в Storage — колонка `file_path`. */
-  audioUrl: z.string().url().max(2048),
+  audioUrl: z.string().url().max(2048).refine(isAllowedStorageUrl, STORAGE_URL_NOT_ALLOWED),
   lyrics: z.string().max(32000).nullable().optional(),
   /** Имя файла у клиента. Нет при синхронизации без файла — тогда сохранённое имя не трогаем. */
   originalFilename: z.string().max(1024).nullable().optional()
@@ -41,6 +42,9 @@ async function handleUpsertTrack(request: NextRequest): Promise<Response> {
   const { admin, row } = owned.value;
   const locked = rejectIfLocked(row);
   if (locked) return locked;
+  if (!isReleaseFileUrl(input.audioUrl, row, input.releaseId)) {
+    return jsonError(400, STORAGE_URL_NOT_ALLOWED);
+  }
 
   const lyrics = input.lyrics == null || input.lyrics.trim() === "" ? null : input.lyrics.trim();
   const ownerUserId = Number(row.user_id);

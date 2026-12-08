@@ -1,0 +1,232 @@
+import { expect, test, type Page, type Route } from "@playwright/test";
+import { blockWrites, collectIssues, mockTelegramEnv, Q, type Issue } from "./helpers/env";
+
+/**
+ * Аудит 2026-12-08: основные пользовательские потоки на мобильном вьюпорте Telegram, тёмная тема.
+ * Бэкенд подменён: Supabase — заглушка, ответы API задаются здесь. Каждый тест в конце проверяет,
+ * что в консоли нет ошибок и наш сервер не отдал неожиданных 4xx/5xx.
+ */
+
+const NOW = "2026-12-01T10:00:00.000Z";
+
+type Row = Record<string, unknown>;
+
+function release(over: Row = {}): Row {
+  return {
+    id: "rel-ready-1",
+    title: "Ночной рейс",
+    track_name: "Ночной рейс",
+    artist_name: "Audit Artist",
+    artwork_url: null,
+    status: "ready",
+    created_at: NOW,
+    error_message: null,
+    admin_notes: null,
+    draft_upload_started: false,
+    isrc: null,
+    upc: null,
+    release_type: "single",
+    smart_link: "https://band.link/audit",
+    release_date: "2026-12-12",
+    rejection_reasons: null,
+    platform_issue_platforms: null,
+    platform_issue_at: null,
+    ...over
+  };
+}
+
+const json = (route: Route, body: unknown, status = 200) =>
+  route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
+
+async function mockUserApi(page: Page, rows: Row[]) {
+  await page.route("**/api/releases/my**", (r) => json(r, { ok: true, rows }));
+  await page.route("**/api/referral/me**", (r) => json(r, { ok: true, code: "AUDIT1", invited: 0, rewards: 0 }));
+  await page.route("**/api/settings/preferences**", (r) => json(r, { ok: true, preferences: {} }));
+}
+
+let issues: Issue[] = [];
+const allowed: RegExp[] = [];
+
+test.beforeEach(async ({ page }) => {
+  allowed.length = 0;
+  await mockTelegramEnv(page);
+  await blockWrites(page);
+  issues = collectIssues(page);
+});
+
+test.afterEach(async ({}, info) => {
+  const unexpected = issues.filter((i) => !allowed.some((re) => re.test(i.text)));
+  if (unexpected.length) {
+    await info.attach("issues", { body: JSON.stringify(unexpected, null, 2), contentType: "application/json" });
+  }
+  expect(unexpected, "ошибки консоли / HTTP во время потока").toEqual([]);
+});
+
+test.describe("Создание релиза: выбор формата", () => {
+  const formats = [
+    { card: /^Сингл/, type: "Сингл" },
+    { card: /Мульти.?сингл/, type: "EP", hint: /Мультисингл из двух треков/ },
+    { card: /^EP/, type: "EP" },
+    { card: /^Альбом/, type: "Альбом" }
+  ];
+
+  for (const f of formats) {
+    test(`первый релиз → ${f.card.source} → паспорт с типом «${f.type}»`, async ({ page }) => {
+      await mockUserApi(page, []);
+      await page.goto(`/library${Q}`);
+      await page.getByRole("button", { name: f.card }).first().click();
+      await expect(page).toHaveURL(/\/create\/metadata/);
+      const group = page.getByRole("group", { name: "Тип релиза" });
+      await expect(group.getByRole("button", { name: f.type, exact: true })).toHaveAttribute("aria-pressed", "true");
+      if (f.hint) await expect(page.getByText(f.hint)).toBeVisible();
+    });
+  }
+});
+
+test.describe("Создание релиза: поля и текст песни", () => {
+  test("паспорт: пустая форма не пускает дальше и показывает ошибки", async ({ page }) => {
+    await page.goto(`/create/metadata${Q}`);
+    // Пустой паспорт: кнопка шага неактивна, под ней счётчик незаполненных полей.
+    await expect(page.getByRole("button", { name: "Дальше: обложка" })).toBeDisabled();
+    await expect(page.getByText(/Осталось|Заполните|не заполнен/i).first()).toBeVisible();
+  });
+
+  test("треки: есть поле «Текст песни», лимит не ломает форму", async ({ page }) => {
+    await page.addInitScript(() => {
+      const state = {
+        userId: "1",
+        releaseId: "rel-draft-1",
+        clientRequestId: "audit-req",
+        metadata: {
+          primaryArtist: "Audit Artist",
+          releaseTitle: "Audit Single",
+          language: "RU",
+          explicit: false,
+          genre: "Pop",
+          releaseType: "single",
+          releaseDate: "2099-12-25",
+          label: "OMF",
+          authorFullName: "Аудитов Тест Тестович",
+          musicAuthor: "Audit Beatmaker",
+          licenseType: "own",
+          tiktokStart: "0:45"
+        },
+        artworkUrl: "https://e2e.supabase.co/storage/v1/object/public/artwork/1/e2e/cover.png",
+        tracks: [{ title: "Audit Track", explicit: false, lyrics: "", featuringArtistNames: [] }],
+        trackAudioUrlsFromDb: [],
+        releaseArtistLinks: {},
+        lastModified: Date.now(),
+        successSummary: null,
+        hasHydrated: true
+      };
+      localStorage.setItem("omf_create_release_draft_v2", JSON.stringify({ state, version: 0 }));
+    });
+    await page.route("**/api/releases/rel-draft-1**", (r) =>
+      json(r, { ok: true, record: release({ id: "rel-draft-1", status: "draft" }), tracks: [] })
+    );
+    await page.route("**/api/releases/draft-upload-state**", (r) => json(r, { ok: true }));
+    await page.goto(`/create/tracks${Q}`);
+    allowed.push(/_next\/image → 500/, /status of 500/); // обложка-заглушка на несуществующем хосте
+    await page.getByRole("button", { name: "Текст песни" }).first().click();
+    const lyrics = page.locator("textarea[id$='-lyrics']").first();
+    await lyrics.scrollIntoViewIfNeeded();
+    await lyrics.fill("Первая строка\nВторая строка");
+    await expect(lyrics).toHaveValue(/Вторая строка/);
+  });
+});
+
+test.describe("Библиотека и ссылки", () => {
+  const rows = [
+    release(),
+    release({ id: "rel-proc-1", status: "processing", track_name: "На проверке", title: "На проверке", smart_link: null }),
+    release({ id: "rel-fail-1", status: "failed", track_name: "Вернули", title: "Вернули", smart_link: null, error_message: "Обложка с текстом" })
+  ];
+
+  test("библиотека: три релиза, вернувшийся — наверху с причиной", async ({ page }) => {
+    await mockUserApi(page, rows);
+    await page.goto(`/library${Q}`);
+    await expect(page.getByText("Ночной рейс").first()).toBeVisible();
+    await expect(page.getByText("На проверке").first()).toBeVisible();
+    await expect(page.getByText("Вернули").first()).toBeVisible();
+  });
+
+  test("ссылки: вышедший релиз со смартлинком в списке, поиск работает", async ({ page }) => {
+    const many = [
+      ...rows,
+      ...["Второй", "Третий", "Четвёртый", "Пятый", "Шестой"].map((t, i) =>
+        release({ id: `rel-ready-${i + 2}`, title: t, track_name: t, smart_link: `https://band.link/a${i}` })
+      )
+    ];
+    await mockUserApi(page, many);
+    await page.goto(`/multi-links${Q}`);
+    await expect(page.getByText("Ночной рейс").first()).toBeVisible();
+    await page.getByLabel("Поиск по ссылкам").fill("нет такого");
+    await expect(page.getByText("Ночной рейс")).toHaveCount(0);
+  });
+
+  test("питчинг: экран открывается со списком релизов", async ({ page }) => {
+    await mockUserApi(page, rows);
+    await page.goto(`/pitching${Q}`);
+    await expect(page.getByRole("heading").first()).toBeVisible();
+    await expect(page.locator("body")).not.toContainText(/Экран не загрузился|Something went wrong/);
+  });
+
+  test("релиз: карточка открывается по id", async ({ page }) => {
+    await mockUserApi(page, rows);
+    await page.route("**/api/releases/rel-ready-1**", (r) => json(r, { ok: true, record: rows[0], tracks: [] }));
+    await page.goto(`/release/rel-ready-1${Q}`);
+    await expect(page.getByText("Ночной рейс").first()).toBeVisible();
+  });
+});
+
+test.describe("Промо", () => {
+  test("промо: каталог и пустой список заказов", async ({ page }) => {
+    await page.route("**/api/promo/catalog**", (r) => json(r, { ok: true, examples: [], settings: null }));
+    await page.route("**/api/promo/orders**", (r) => json(r, { ok: true, draft: null, orders: [] }));
+    await page.goto(`/promo${Q}`);
+    await expect(page.getByRole("heading").first()).toBeVisible();
+    await expect(page.locator("body")).not.toContainText(/Экран не загрузился/);
+  });
+});
+
+test.describe("Модерация (админ)", () => {
+  const queue = [
+    {
+      ...release({ id: "rel-q-1", status: "processing", track_name: "В очереди", title: "В очереди", smart_link: null }),
+      telegram_id: 1,
+      telegram_username: "audit"
+    }
+  ];
+
+  async function mockAdmin(page: Page) {
+    await page.route("**/api/admin/moderation-queue**", (r) =>
+      json(r, { ok: true, rows: queue.map((release) => ({ release, tracks: [] })) })
+    );
+    await page.route("**/api/admin/awaiting-link**", (r) => json(r, { ok: true, rows: [] }));
+    await page.route("**/api/admin/stats**", (r) => json(r, { ok: true, pending_queue: 1, ready_today: 0, oldest_wait_hours: 1, ready_30d: 0, failed_30d: 0, top_reject_reasons: [], funnel_30d: [], stuck: [] }));
+  }
+
+  test("очередь модерации показывает релиз", async ({ page }) => {
+    await mockAdmin(page);
+    await page.goto(`/admin${Q}`);
+    await expect(page.getByText("В очереди").first()).toBeVisible();
+  });
+
+  test("карточка релиза в модерации: принять → запрос approve уходит", async ({ page }) => {
+    await mockAdmin(page);
+    await page.route("**/api/admin/releases/rel-q-1", (r) =>
+      r.request().method() === "GET" ? json(r, { ok: true, release: queue[0], tracks: [] }) : r.fallback()
+    );
+    let approveBody: unknown = null;
+    await page.route("**/api/admin/update-release-status", async (r) => {
+      approveBody = r.request().postDataJSON();
+      await json(r, { ok: true, release: { ...queue[0], status: "ready" }, notified: true });
+    });
+    await page.goto(`/admin/release/rel-q-1${Q}`);
+    await expect(page.getByText("В очереди").first()).toBeVisible();
+    await page.getByRole("button", { name: /^Принять/ }).first().click();
+    const confirm = page.getByRole("button", { name: /Всё равно принять|Подтвердить/ }).last();
+    if (await confirm.isVisible().catch(() => false)) await confirm.click();
+    await expect.poll(() => approveBody).toMatchObject({ releaseId: "rel-q-1", action: "approve" });
+  });
+});

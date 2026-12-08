@@ -1,35 +1,36 @@
 /**
- * Прямая загрузка в Supabase Storage через XMLHttpRequest для отслеживания прогресса.
- * Клиент @supabase/supabase-js для upload не отдаёт onUploadProgress в текущей версии.
+ * Загрузка файлов релиза в Supabase Storage из браузера.
+ *
+ * Права на запись выдаёт сервер (`POST /api/releases/{id}/storage-upload`): он проверяет владельца,
+ * удаляет старый файл и отдаёт одноразовую подписанную ссылку на конкретный путь. Сам файл идёт
+ * из браузера прямо в Storage (мимо Vercel с его лимитом тела 4,5 МБ) через XMLHttpRequest — ради прогресса.
+ * Anon-ключ на запись больше не нужен: политики Storage закрыты для чужих путей.
  */
 
-import { getTelegramUserIdForSupabaseRequests } from "./telegram";
+import { releaseApiRequest } from "@/lib/api/release-client";
 
-function encodeStorageObjectPath(path: string): string {
-  return path
-    .split("/")
-    .map((segment) => encodeURIComponent(segment))
-    .join("/");
-}
-
-export type SupabaseStorageUploadOptions = {
+export type StorageUploadTicket = {
+  ok: true;
   bucket: string;
-  objectPath: string;
-  file: File;
-  upsert?: boolean;
-  /** 0–100 */
-  onProgress?: (percent: number) => void;
+  path: string;
+  token: string;
+  signedUrl: string;
+  publicUrl: string;
 };
 
-function getSupabasePublicConfig(): { url: string; anonKey: string } {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  if (!url || !anonKey) {
-    throw new Error(
-      "NEXT_PUBLIC_SUPABASE_URL и NEXT_PUBLIC_SUPABASE_ANON_KEY обязательны для загрузки файлов."
-    );
-  }
-  return { url, anonKey };
+export type StorageUploadTarget =
+  | { kind: "artwork"; mime: string; size: number }
+  | { kind: "track"; trackIndex: number; size: number };
+
+/** Подписанная ссылка на загрузку файла своего черновика. */
+export async function requestStorageUploadTicket(
+  releaseId: string,
+  target: StorageUploadTarget
+): Promise<StorageUploadTicket> {
+  return releaseApiRequest<StorageUploadTicket>(`/api/releases/${encodeURIComponent(releaseId)}/storage-upload`, {
+    method: "POST",
+    body: target
+  });
 }
 
 function shouldRetryStorageUploadOnce(e: unknown): boolean {
@@ -46,38 +47,30 @@ function shouldRetryStorageUploadOnce(e: unknown): boolean {
   return false;
 }
 
-/**
- * POST /storage/v1/object/{bucket}/{path}
- * Одна попытка XHR (внутренняя).
- */
-function uploadToSupabaseStorageObjectOnce(
-  options: SupabaseStorageUploadOptions
-): Promise<void> {
+export type SignedUploadOptions = {
+  signedUrl: string;
+  file: File;
+  contentType?: string;
+  /** 0–100 */
+  onProgress?: (percent: number) => void;
+};
+
+/** PUT по подписанной ссылке Storage (`/object/upload/sign/...?token=`), одна попытка. */
+function uploadToSignedUrlOnce(options: SignedUploadOptions): Promise<void> {
   if (typeof window === "undefined") {
     return Promise.reject(new Error("Загрузка с прогрессом доступна только в браузере."));
   }
-
-  const { url, anonKey } = getSupabasePublicConfig();
-  const encodedPath = encodeStorageObjectPath(options.objectPath);
-  const endpoint = `${url.replace(/\/$/, "")}/storage/v1/object/${options.bucket}/${encodedPath}`;
+  const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? "";
 
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
-    xhr.open("POST", endpoint);
+    xhr.open("PUT", options.signedUrl);
     xhr.timeout = 600000;
-    xhr.setRequestHeader("Authorization", `Bearer ${anonKey}`);
-    xhr.setRequestHeader("apikey", anonKey);
-    const rlsUserId = getTelegramUserIdForSupabaseRequests();
-    if (rlsUserId != null) {
-      xhr.setRequestHeader("x-telegram-user-id", String(rlsUserId));
-    }
-    if (options.upsert) {
-      xhr.setRequestHeader("x-upsert", "true");
-    }
+    // Ключ проекта нужен шлюзу Supabase; права на запись даёт только токен в ссылке.
+    if (anonKey) xhr.setRequestHeader("apikey", anonKey);
+    xhr.setRequestHeader("x-upsert", "true");
     const contentType =
-      options.file.type && options.file.type.length > 0
-        ? options.file.type
-        : "application/octet-stream";
+      options.contentType || (options.file.type && options.file.type.length > 0 ? options.file.type : "application/octet-stream");
     xhr.setRequestHeader("Content-Type", contentType);
 
     xhr.upload.onprogress = (ev) => {
@@ -102,10 +95,8 @@ function uploadToSupabaseStorageObjectOnce(
       } catch {
         message = xhr.statusText || message;
       }
-      const err = new Error(message) as Error & {
-        statusCode: number;
-        responseBody: string;
-      };
+      if (xhr.status === 413) message = "Файл слишком большой для хранилища. Выбери файл поменьше.";
+      const err = new Error(message) as Error & { statusCode: number; responseBody: string };
       err.statusCode = xhr.status;
       err.responseBody = rawBody.slice(0, 800);
       reject(err);
@@ -119,17 +110,13 @@ function uploadToSupabaseStorageObjectOnce(
   });
 }
 
-/**
- * С повтором при обрыве / 5xx (часто в Telegram WebView на первом заходе).
- */
-export async function uploadToSupabaseStorageObject(
-  options: SupabaseStorageUploadOptions
-): Promise<void> {
+/** С повтором при обрыве / 5xx (часто в Telegram WebView на первом заходе). */
+export async function uploadToSignedStorageUrl(options: SignedUploadOptions): Promise<void> {
   const maxAttempts = 2;
   let last: unknown;
   for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
     try {
-      await uploadToSupabaseStorageObjectOnce(options);
+      await uploadToSignedUrlOnce(options);
       return;
     } catch (e) {
       last = e;
@@ -141,4 +128,12 @@ export async function uploadToSupabaseStorageObject(
     }
   }
   throw last;
+}
+
+/** Удалить файлы прерванной отправки своего черновика (делает сервер). */
+export async function cleanupReleaseStorage(releaseId: string, trackCount: number): Promise<void> {
+  await releaseApiRequest<{ ok: true }>(`/api/releases/${encodeURIComponent(releaseId)}/storage-cleanup`, {
+    method: "POST",
+    body: { trackCount }
+  });
 }

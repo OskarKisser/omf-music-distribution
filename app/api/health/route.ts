@@ -1,4 +1,6 @@
 import { NextResponse } from "next/server";
+import { createSupabaseAdmin } from "@/lib/supabase-admin";
+import { clientIpFromRequest, rateLimitHit } from "@/lib/server/rate-limit";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -26,9 +28,58 @@ function getMissingCriticalEnvKeys(): string[] {
   return CRITICAL_ENV_KEYS.filter(isMissingEnvKey);
 }
 
-export async function GET(): Promise<Response> {
+const DEEP_TIMEOUT_MS = 5000;
+
+function withTimeout<T>(p: PromiseLike<T>): Promise<T> {
+  return Promise.race([
+    Promise.resolve(p),
+    new Promise<T>((_, reject) => setTimeout(() => reject(new Error("timeout")), DEEP_TIMEOUT_MS))
+  ]);
+}
+
+async function checkDb(): Promise<boolean> {
+  const admin = createSupabaseAdmin();
+  if (!admin) return false;
+  try {
+    const { error } = await withTimeout(admin.from("releases").select("id").limit(1));
+    return !error;
+  } catch {
+    return false;
+  }
+}
+
+async function checkBot(): Promise<boolean> {
+  const token = process.env.TELEGRAM_BOT_TOKEN?.trim();
+  if (!token) return false;
+  try {
+    const res = await fetch(`https://api.telegram.org/bot${token}/getMe`, {
+      cache: "no-store",
+      signal: AbortSignal.timeout(DEEP_TIMEOUT_MS)
+    });
+    const body = (await res.json().catch(() => null)) as { ok?: boolean } | null;
+    return res.ok && body?.ok === true;
+  } catch {
+    return false;
+  }
+}
+
+/** `?deep=1`: ещё и живые база и бот. Ответ — только ok/fail по компонентам, без деталей. */
+async function deepCheck(request: Request): Promise<Response> {
+  if (!(await rateLimitHit(`health-deep:${clientIpFromRequest(request)}`, 60, 10))) {
+    return NextResponse.json({ status: "error", error: "Too many requests" }, { status: 429 });
+  }
+  const [db, bot] = await Promise.all([checkDb(), checkBot()]);
+  const ok = db && bot;
+  return NextResponse.json(
+    { status: ok ? "ok" : "error", checks: { db: db ? "ok" : "fail", bot: bot ? "ok" : "fail" } },
+    { status: ok ? 200 : 503 }
+  );
+}
+
+export async function GET(request: Request): Promise<Response> {
   const missing = getMissingCriticalEnvKeys();
   if (missing.length === 0) {
+    if (new URL(request.url).searchParams.get("deep") === "1") return deepCheck(request);
     return NextResponse.json({ status: "ok" }, { status: 200 });
   }
 
@@ -42,4 +93,3 @@ export async function GET(): Promise<Response> {
     { status: 500 }
   );
 }
-

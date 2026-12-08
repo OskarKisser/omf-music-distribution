@@ -9,6 +9,7 @@ import { mergeFormCollaboratorsWithExistingDb } from "@/lib/collaborators";
 import { isOwnerEditableStatus } from "@/lib/api/release-owner-route";
 import { invalidateMyReleasesCache } from "@/lib/server/release-list-cache";
 import { RELEASE_TYPE_VALUES } from "@/lib/db-enums";
+import { isAllowedStorageUrl, isReleaseFileUrl, STORAGE_URL_NOT_ALLOWED } from "@/lib/storage-url-allowlist";
 import { LICENSE_TYPE_VALUES } from "@/lib/release-rights";
 
 /**
@@ -24,7 +25,7 @@ const patchSchema = z
     release_date: z.string().max(32),
     explicit: z.boolean(),
     collaborators: z.unknown(),
-    artwork_url: z.string().url().max(2048).nullable(),
+    artwork_url: z.string().url().max(2048).refine(isAllowedStorageUrl, STORAGE_URL_NOT_ALLOWED).nullable(),
     lyrics: z.string().max(200_000).nullable(),
     isrc: z.string().trim().max(15).nullable(),
     artist_links: z.record(z.string(), z.unknown()).nullable(),
@@ -115,6 +116,9 @@ async function handleSaveDraftPatch(request: NextRequest): Promise<Response> {
   }
 
   const patchObj = patch as Record<string, unknown>;
+  if (typeof patchObj.artwork_url === "string" && !isReleaseFileUrl(patchObj.artwork_url, rowObj, releaseId)) {
+    return NextResponse.json({ ok: false, error: STORAGE_URL_NOT_ALLOWED }, { status: 400 });
+  }
   let updatePayload: Record<string, unknown> = patchObj;
   if (Object.prototype.hasOwnProperty.call(patchObj, "collaborators")) {
     updatePayload = {

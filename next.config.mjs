@@ -34,6 +34,18 @@ const nextConfig = {
   async headers() {
     return [
       {
+        source: "/:path*",
+        headers: [
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          // Мини-апп открывается во фрейме web.telegram.org; чужим сайтам встраивать нельзя (кликджекинг).
+          {
+            key: "Content-Security-Policy",
+            value: "frame-ancestors 'self' https://web.telegram.org https://*.telegram.org"
+          }
+        ]
+      },
+      {
         source: "/_next/static/:path*",
         headers: [{ key: "Cross-Origin-Resource-Policy", value: "cross-origin" }]
       }
