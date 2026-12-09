@@ -1,7 +1,7 @@
 "use client";
 
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ChevronRight, Plus } from "lucide-react";
+import { ChevronRight, CircleHelp, Plus } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { PullRefreshBrand } from "@/components/PullRefreshBrand";
@@ -498,6 +498,15 @@ function LibraryPageInner() {
                 ) : null}
               </span>
             </Link>
+            <div className="flex shrink-0 items-center gap-2">
+            <Link
+              href="/requirements"
+              onClick={() => hapticMap.impactLight()}
+              aria-label="Помощь"
+              className="omf-focus flex h-11 w-11 items-center justify-center rounded-full bg-omf-surface-2 text-omf-graphite transition-colors hover:text-omf-ink"
+            >
+              <CircleHelp className="h-5 w-5" strokeWidth={2} aria-hidden />
+            </Link>
             <motion.button
               type="button"
               whileTap={{ scale: 0.94 }}
@@ -508,6 +517,7 @@ function LibraryPageInner() {
             >
               <Plus className="h-5 w-5" strokeWidth={2.4} aria-hidden />
             </motion.button>
+            </div>
           </div>
           <h1 className="mt-6 text-[40px] font-bold leading-none tracking-[-0.05em] text-omf-ink">{heroTitle}</h1>
           {firstReturned && selectedView === "all" ? (
