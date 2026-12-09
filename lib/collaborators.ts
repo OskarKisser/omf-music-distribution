@@ -1,7 +1,6 @@
 import type { ArtistRole } from "@/lib/db-enums";
-import { parseArtistLinksFromJson } from "@/lib/artist-links";
 
-export type CollaboratorEntry = {
+type CollaboratorEntry = {
   name: string;
   role: ArtistRole;
   spotifyUrl: string;
@@ -18,7 +17,7 @@ function isRole(v: unknown): v is ArtistRole {
 }
 
 /** Нормализация одной строки из JSON БД / черновика. */
-export function normalizeCollaboratorRow(raw: unknown): CollaboratorEntry {
+function normalizeCollaboratorRow(raw: unknown): CollaboratorEntry {
   if (!raw || typeof raw !== "object") {
     return { name: "", role: "primary", spotifyUrl: "", appleUrl: "" };
   }
@@ -50,25 +49,8 @@ export function parseCollaboratorsFromDb(raw: unknown): CollaboratorEntry[] {
   return raw.map(normalizeCollaboratorRow);
 }
 
-export type LegacyArtistLinksLike = ReturnType<typeof parseArtistLinksFromJson>;
-
-/** Слить legacy `artist_links` (глобальные ссылки) в первого артиста. */
-export function mergeLegacyGlobalLinksIntoPrimary(
-  artists: CollaboratorEntry[],
-  legacy: LegacyArtistLinksLike
-): CollaboratorEntry[] {
-  if (artists.length === 0) return artists;
-  const [first, ...rest] = artists;
-  const nextFirst: CollaboratorEntry = {
-    ...first,
-    spotifyUrl: first.spotifyUrl.trim() || legacy.spotify.trim() || "",
-    appleUrl: first.appleUrl.trim() || legacy.apple.trim() || ""
-  };
-  return [nextFirst, ...rest];
-}
-
 /** Payload для колонки `collaborators`. */
-export function serializeCollaboratorsForDb(
+function serializeCollaboratorsForDb(
   artists: Array<{
     name: string;
     role: string;

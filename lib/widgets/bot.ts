@@ -19,12 +19,6 @@ export type TelegramMessage = {
   text?: string;
 };
 
-export type BotUpdate = {
-  message?: TelegramMessage;
-  widget_query?: WidgetQuery;
-  [key: string]: unknown;
-};
-
 /**
  * widget_query может прийти и как поле, о котором наш тип не знает (новые поля Bot API):
  * достаём его из «сырого» апдейта, а не полагаемся на разбор.

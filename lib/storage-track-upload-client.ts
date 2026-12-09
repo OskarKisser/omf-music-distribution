@@ -79,13 +79,9 @@ async function uploadReleaseTrackFileViaTus(
 }
 
 /** Куда грузить WAV: "blob" (Vercel Blob), "s3" (S3-совместимое хранилище) или null (Supabase Storage). */
-export function getExternalAudioStorage(): "blob" | "s3" | null {
+function getExternalAudioStorage(): "blob" | "s3" | null {
   const v = process.env.NEXT_PUBLIC_AUDIO_STORAGE;
   return v === "blob" || v === "s3" ? v : null;
-}
-
-export function isExternalAudioStorageEnabled(): boolean {
-  return getExternalAudioStorage() !== null;
 }
 
 /** Прямая загрузка WAV в Vercel Blob: токен выдаёт наш сервер, файл идёт из браузера (с прогрессом). */

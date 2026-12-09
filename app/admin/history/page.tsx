@@ -3,6 +3,8 @@
 import { AdminEmpty } from "@/components/admin/AdminEmpty";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { motion } from "motion/react";
+import Link from "next/link";
+import { ChevronRight } from "lucide-react";
 import { useRouter } from "next/navigation";
 import useSWR from "swr";
 import { AdminReleaseCard } from "@/components/AdminReleaseCard";
@@ -29,7 +31,7 @@ type HistoryRow = {
 
 const HISTORY_LIMIT = 300;
 const HISTORY_TABS: { key: HistoryStatusFilter; label: string }[] = [
-  { key: "all", label: "Все" },
+  { key: "all", label: "Любые" },
   { key: "ready", label: "Приняты" },
   { key: "failed", label: "Возвращены" }
 ];
@@ -141,6 +143,14 @@ export default function AdminModerationHistoryPage() {
         
       </header>
       <AdminTabs active="history" />
+      <Link
+        href="/admin/catalog"
+        onClick={() => hapticMap.impactLight()}
+        className="omf-focus omf-card mb-4 flex items-center justify-between gap-3 px-4 py-3 text-[15px] font-medium"
+      >
+        <span>Каталог: треки и артисты</span>
+        <ChevronRight className="h-4 w-4 text-omf-graphite" aria-hidden />
+      </Link>
 
       {listTruncated && allRows.length > 0 && (
         <p className="mb-4 text-[14px] text-omf-yellow">

@@ -44,7 +44,7 @@ const PAYMENT_TEXT_CLASS: Record<PaymentTone, string> = {
 };
 
 /** «ждёт 40 мин», «ждёт 26 ч», «ждёт 3 дн» + цвет: больше суток — красный, больше 12 ч — жёлтый. */
-export function describeQueueWait(since: string | null | undefined, now: number = Date.now()) {
+function describeQueueWait(since: string | null | undefined, now: number = Date.now()) {
   const t = since ? new Date(since).getTime() : NaN;
   if (!Number.isFinite(t)) return null;
   const minutes = Math.max(0, Math.round((now - t) / 60000));

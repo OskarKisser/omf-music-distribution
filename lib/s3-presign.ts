@@ -5,7 +5,7 @@ import { createHash, createHmac } from "node:crypto";
  * Backblaze B2, Cloudflare R2, MinIO, AWS S3. Без внешних зависимостей.
  */
 
-export type S3PresignInput = {
+type S3PresignInput = {
   method: "PUT" | "GET";
   /** Хост без схемы, например `s3.us-west-004.backblazeb2.com` или `bucket.s3.amazonaws.com`. */
   host: string;

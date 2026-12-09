@@ -17,7 +17,7 @@ export type InlineKeyboardButton = {
 };
 export type InlineKeyboard = { inline_keyboard: InlineKeyboardButton[][] };
 
-export type SendTelegramBotMessageOptions = {
+type SendTelegramBotMessageOptions = {
   /** Telegram принимает и число, и строку; из БД bigint часто сериализуется как string. */
   chatId: number | string;
   text: string;
@@ -26,7 +26,7 @@ export type SendTelegramBotMessageOptions = {
   replyMarkup?: InlineKeyboard;
 };
 
-export type SendTelegramBotMessageResult =
+type SendTelegramBotMessageResult =
   | { ok: true }
   | { ok: false; error: string };
 

@@ -55,7 +55,7 @@ function digitsOrNull(raw: string | undefined): string | null {
 }
 
 /** Кому бот задаёт вопрос «Оплатил?» — админу. */
-export function getPaymentConfirmerTelegramId(): string | null {
+function getPaymentConfirmerTelegramId(): string | null {
   try {
     return digitsOrNull(String(getExpectedAdminTelegramId()));
   } catch {
@@ -64,12 +64,12 @@ export function getPaymentConfirmerTelegramId(): string | null {
 }
 
 /** Ник, куда артисту скидывать чек (без @) — в сообщении «скинь чек @…». Задаётся PAYMENT_CONFIRMER_USERNAME. */
-export function getReceiptContactUsername(): string | null {
+function getReceiptContactUsername(): string | null {
   const v = process.env.PAYMENT_CONFIRMER_USERNAME?.trim().replace(/^@/, "") ?? "";
   return /^[A-Za-z0-9_]{4,32}$/.test(v) ? v : null;
 }
 
-export function paymentCallbackData(answer: PaymentAnswer, releaseId: string): string {
+function paymentCallbackData(answer: PaymentAnswer, releaseId: string): string {
   return `pay:${answer}:${releaseId}`;
 }
 
@@ -152,7 +152,7 @@ export function buildPaymentKeyboard(release: PaymentRelease): InlineKeyboard {
 }
 
 /** Сообщение артисту «нужна оплата» — отправляет админ кнопкой, не автоматически. */
-export function buildPaymentNeededArtistText(release: PaymentRelease): string {
+function buildPaymentNeededArtistText(release: PaymentRelease): string {
   const titleRaw = getReleaseDisplayTitle(release as ReleaseRecord);
   const title = escapeHtml(titleRaw.length > 0 ? titleRaw : "релиз");
   const username = getReceiptContactUsername();
@@ -163,7 +163,7 @@ export function buildPaymentNeededArtistText(release: PaymentRelease): string {
   );
 }
 
-export async function countReleaseTracks(admin: SupabaseClient, releaseId: string): Promise<number | null> {
+async function countReleaseTracks(admin: SupabaseClient, releaseId: string): Promise<number | null> {
   const { count, error } = await admin
     .from("tracks")
     .select("*", { count: "exact", head: true })
@@ -185,7 +185,7 @@ async function logPayment(admin: SupabaseClient, releaseId: string, status: Paym
   if (error) console.warn("[payment-confirm] log:", error.message);
 }
 
-export type AskAdminResult = { ok: true } | { ok: false; reason: "not_configured" | "send_failed"; error?: string };
+type AskAdminResult = { ok: true } | { ok: false; reason: "not_configured" | "send_failed"; error?: string };
 
 /** Отправить админу вопрос «Оплатил?» с кнопками. */
 export async function askAdminAboutPayment(
@@ -238,7 +238,7 @@ export async function requestPaymentConfirmationOnSubmit(
   }
 }
 
-export type SetPaymentResult =
+type SetPaymentResult =
   | { ok: true; previous: PaymentStatus | null; release: PaymentRelease }
   | { ok: false; status: 404 | 500; error: string };
 
@@ -340,7 +340,7 @@ export async function handlePaymentCallback(admin: SupabaseClient, query: Telegr
   if (changed) await kickWidgets();
 }
 
-export type RemindToPayResult = { ok: true } | { ok: false; status: 404 | 409 | 422 | 500; error: string };
+type RemindToPayResult = { ok: true } | { ok: false; status: 404 | 409 | 422 | 500; error: string };
 
 /** Админ просит клиента оплатить: бот пишет артисту, только если оплата отмечена как «Не оплатил». */
 export async function remindArtistToPay(admin: SupabaseClient, releaseId: string): Promise<RemindToPayResult> {

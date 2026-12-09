@@ -6,7 +6,7 @@ export const CREATE_FLOW_STEPS = [
   { key: "success", label: "Готово" }
 ] as const;
 
-export type CreateFlowStepKey = (typeof CREATE_FLOW_STEPS)[number]["key"];
+type CreateFlowStepKey = (typeof CREATE_FLOW_STEPS)[number]["key"];
 
 export function getCreateStepIndexFromPath(pathname: string): number {
   const last = pathname.split("/").filter(Boolean).slice(-1)[0] ?? "metadata";

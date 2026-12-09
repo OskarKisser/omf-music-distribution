@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter, usePathname } from "next/navigation";
-import { createSupabaseBrowser } from "@/lib/supabase";
+import { loadSupabaseBrowser } from "@/lib/supabase-lazy";
 import { appendCurrentTelegramHash } from "@/lib/telegram";
 import { forgetWebAdmin } from "@/lib/admin";
 import { forgetReleasesIdentity } from "@/lib/hooks/useReleases";
@@ -17,7 +17,7 @@ import type { User } from "@supabase/supabase-js";
 let knownUser: User | null | undefined = null;
 
 /** Сбросить при выходе, чтобы следующий экран не взял старого пользователя. */
-export function forgetWebUser() {
+function forgetWebUser() {
   knownUser = null;
   forgetWebAdmin();
   forgetReleasesIdentity();
@@ -35,7 +35,8 @@ export function useWebAuth(options?: { redirectToLogin?: boolean }) {
   const { redirectToLogin = false } = options || {};
 
   useEffect(() => {
-    const supabase = createSupabaseBrowser();
+    let cancelled = false;
+    let unsubscribe: (() => void) | null = null;
 
     const apply = (next: User | undefined) => {
       // Сменился или вышел пользователь — кэши прошлого сеанса не показываем.
@@ -51,14 +52,22 @@ export function useWebAuth(options?: { redirectToLogin?: boolean }) {
     };
 
     // Сессия читается из локального хранилища: ответ быстрый, но асинхронный — поэтому и кэш выше.
-    supabase.auth.getSession().then(({ data: { session } }) => apply(session?.user ?? undefined));
-
-    const {
-      data: { subscription }
-    } = supabase.auth.onAuthStateChange((_event, session) => apply(session?.user ?? undefined));
+    void loadSupabaseBrowser().then((supabase) => {
+      if (cancelled) return;
+      supabase.auth.getSession().then(({ data: { session } }) => {
+        if (!cancelled) apply(session?.user ?? undefined);
+      });
+      const {
+        data: { subscription }
+      } = supabase.auth.onAuthStateChange((_event, session) => {
+        if (!cancelled) apply(session?.user ?? undefined);
+      });
+      unsubscribe = () => subscription.unsubscribe();
+    });
 
     return () => {
-      subscription.unsubscribe();
+      cancelled = true;
+      unsubscribe?.();
     };
   }, [redirectToLogin, router, pathname]);
 
@@ -72,7 +81,7 @@ export function useLogout() {
   const router = useRouter();
 
   const logout = async () => {
-    const supabase = createSupabaseBrowser();
+    const supabase = await loadSupabaseBrowser();
     await supabase.auth.signOut();
     forgetWebUser();
     router.replace(appendCurrentTelegramHash("/login"));

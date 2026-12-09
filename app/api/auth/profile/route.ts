@@ -11,7 +11,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createSupabaseAdmin } from "@/lib/supabase-admin";
 import { getTelegramInitDataFromRequest } from "@/lib/api/get-telegram-init-data-from-request";
 import { verifyTelegramInitData, parseTelegramInitDataWithoutVerification } from "@/lib/telegram-init-data.server";
-import { getUserProfile, getUserProfileByTelegramId, getOrCreateTelegramUser } from "@/lib/auth/hybrid-auth";
+import { getUserProfile, getOrCreateTelegramUser } from "@/lib/auth/hybrid-auth";
 import type { UserProfile } from "@/lib/auth/hybrid-auth";
 
 /** Не пытаться статически прогонять хендлер при `next build` — `request.headers` тянет dynamic `headers()`. */

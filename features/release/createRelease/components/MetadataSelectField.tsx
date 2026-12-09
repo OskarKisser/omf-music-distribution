@@ -7,7 +7,7 @@ import { GLASS_FIELD_BASE, WIZARD_FIELD_LABEL_CLASS } from "@/lib/glass-form-cla
 
 const METADATA_LABEL_CLASS = `mb-1.5 block ${WIZARD_FIELD_LABEL_CLASS}`;
 
-export type MetadataSelectFieldProps = {
+type MetadataSelectFieldProps = {
   label: string;
   errorMessage?: string;
   /** Дополнительные классы для `<select>` (границы ошибок и т.д.). */

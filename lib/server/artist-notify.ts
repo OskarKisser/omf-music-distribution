@@ -9,7 +9,7 @@ type NotifiableRelease = {
 };
 
 /** Какой переключатель профиля отвечает за сообщение. */
-export type ArtistNotifyKind = "release" | "draft_reminder" | "release_day";
+type ArtistNotifyKind = "release" | "draft_reminder" | "release_day";
 
 const PREF_COLUMN: Record<ArtistNotifyKind, string> = {
   release: "push_notifications",

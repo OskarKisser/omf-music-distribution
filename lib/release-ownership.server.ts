@@ -39,7 +39,7 @@ export function numericUserIdForReleaseAiLogs(
  * Проверка владельца релиза для Telegram Mini App (verified initData → ctx.user.id).
  * Учитывает legacy `user_id`, колонку `telegram_id` и связку `user_uuid` → public.users.
  */
-export async function isTelegramReleaseOwner(
+async function isTelegramReleaseOwner(
   admin: SupabaseClient,
   row: Record<string, unknown>,
   telegramUserId: number

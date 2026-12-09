@@ -81,7 +81,7 @@ export function formatMinSec(totalSec: number): string {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 }
 
-export type PromoSnippet = { startSec: number; endSec: number };
+type PromoSnippet = { startSec: number; endSec: number };
 
 /**
  * Ошибка отрезка для показа под полями или null.
@@ -223,7 +223,7 @@ export function promoOrderPrice(priceRub: number, mode: "per_video" | "per_order
   return mode === "per_video" ? priceRub * Math.max(1, snippetCount) : priceRub;
 }
 
-export type PromoAdminAction = "paid" | "cancel";
+type PromoAdminAction = "paid" | "cancel";
 
 /**
  * Куда переводит заказ действие админа, или null, если из текущего статуса так нельзя.

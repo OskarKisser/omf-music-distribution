@@ -1,8 +1,5 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
-import { logSupabaseUpdateError } from "../../lib/errors";
 import { releaseApiRequest } from "../../lib/api/release-client";
-import type { Database } from "@/types/database.types";
 import { RELEASE_STATUS_VALUES, RELEASE_TYPE_VALUES } from "../../lib/db-enums";
 import type { ReleaseRecord, ReleaseStatus, ReleaseTrackRow, ReleaseType } from "./types";
 
@@ -23,29 +20,13 @@ const createDraftSchema = z.object({
   explicit: z.boolean()
 });
 
-export type CreateDraftReleaseInput = z.input<typeof createDraftSchema>;
+type CreateDraftReleaseInput = z.input<typeof createDraftSchema>;
 
 /** PostgREST не должен получать ключи со значением `undefined` — ломает сериализацию/INSERT. */
 function omitUndefinedFromRecord<T extends Record<string, unknown>>(obj: T): Partial<T> {
   return Object.fromEntries(
     Object.entries(obj).filter(([, v]) => v !== undefined)
   ) as Partial<T>;
-}
-
-export async function withRetry<T>(fn: () => Promise<T>, retries = 2, baseDelayMs = 200): Promise<T> {
-  let attempt = 0;
-  while (true) {
-    try {
-      return await fn();
-    } catch (error) {
-      if (attempt >= retries) {
-        throw error;
-      }
-      const delay = baseDelayMs * 2 ** attempt;
-      await new Promise((resolve) => setTimeout(resolve, delay));
-      attempt += 1;
-    }
-  }
 }
 
 export async function markReleaseFailed(releaseId: string, errorMessage: string): Promise<ReleaseRecord> {
@@ -133,33 +114,4 @@ export async function getLatestDraftReleaseId(): Promise<string | null> {
     "/api/releases/latest-draft"
   );
   return releaseId ?? null;
-}
-
-/**
- * Список релизов для веб-пользователя (email/password): запрос с JWT из браузерного клиента.
- * RLS (`user_uuid = auth.uid()`) отфильтрует строки.
- */
-export async function getMyReleasesForWebUser(
-  client: SupabaseClient<Database>
-): Promise<ReleaseRecord[]> {
-  const {
-    data: { user }
-  } = await client.auth.getUser();
-  if (!user?.id) return [];
-
-  const { data, error } = await withRetry(async () => {
-    return await client
-      .from("releases")
-      .select("*")
-      .eq("user_uuid", user.id)
-      .order("created_at", { ascending: false });
-  });
-
-  if (error) {
-    console.error("Supabase Error:", error);
-    logSupabaseUpdateError("getMyReleasesForWebUser", error);
-    throw error;
-  }
-
-  return (data ?? []) as unknown as ReleaseRecord[];
 }

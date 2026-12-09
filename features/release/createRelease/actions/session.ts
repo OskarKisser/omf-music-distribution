@@ -2,7 +2,7 @@ import { getTelegramApiAuthHeaders, getTelegramUser, getTelegramUserDisplayName,
 import { getReleaseById } from "@/repositories/releases.repo";
 import type { ReleaseRecord } from "@/repositories/releases.repo";
 import { useCreateReleaseDraftStore } from "../store";
-import { createSupabaseBrowser } from "@/lib/supabase";
+import { loadSupabaseBrowser } from "@/lib/supabase-lazy";
 import { ReleaseApiError } from "@/lib/api/release-client";
 import { stableNumericIdFromAuthUserId } from "@/lib/stable-web-user-id";
 
@@ -44,7 +44,7 @@ export async function syncWebUserIntoStore(): Promise<void> {
   if (typeof window === "undefined") return;
   if (getTelegramUserId()) return;
 
-  const sb = createSupabaseBrowser();
+  const sb = await loadSupabaseBrowser();
   const {
     data: { session }
   } = await sb.auth.getSession();

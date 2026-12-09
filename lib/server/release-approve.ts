@@ -11,7 +11,7 @@ import { notifyArtist } from "@/lib/server/artist-notify";
 import { invalidateMyReleasesCache } from "@/lib/server/release-list-cache";
 import { getReleaseDisplayTitle } from "@/repositories/releases.repo";
 
-export type ApproveResult =
+type ApproveResult =
   | { ok: true; record: ReleaseRecord }
   | { ok: false; status: 404 | 409 | 500; error: string };
 

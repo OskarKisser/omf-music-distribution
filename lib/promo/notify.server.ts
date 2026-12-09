@@ -25,7 +25,7 @@ function adminChatId(): string | null {
 }
 
 /** Адрес экрана в Mini App для кнопки бота; null — origin не https (локальная разработка). */
-export function promoWebAppUrl(appOrigin: string | null | undefined, path: string): string | null {
+function promoWebAppUrl(appOrigin: string | null | undefined, path: string): string | null {
   // В проде берём адрес из настроек Vercel, а не из заголовков запроса.
   const prod = process.env.VERCEL_PROJECT_PRODUCTION_URL?.trim();
   const origin = (prod ? `https://${prod}` : (appOrigin ?? "")).trim().replace(/\/+$/, "");
@@ -41,7 +41,7 @@ function formatRub(n: number): string {
 }
 
 /** Текст админу о новом заказе: все параметры и кто заказал. */
-export function buildNewPromoOrderText(
+function buildNewPromoOrderText(
   order: PromoOrderRow & { price_rub?: number | null },
   snippets: PromoSnippetRow[]
 ): string {
@@ -91,7 +91,7 @@ export async function notifyAdminNewPromoOrder(
 }
 
 /** Текст клиенту о смене статуса заказа. null — о таком статусе не пишем. */
-export function buildPromoStatusText(
+function buildPromoStatusText(
   order: Pick<PromoOrderRow, "id" | "artist" | "title">,
   status: PromoOrderRow["status"]
 ): string | null {

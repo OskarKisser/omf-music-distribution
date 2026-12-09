@@ -45,7 +45,7 @@ function buildUserText(input: AiModerationInput): string {
   )}`;
 }
 
-export const GEMINI_TIMEOUT_MS = 20_000;
+const GEMINI_TIMEOUT_MS = 20_000;
 
 /**
  * Gemini generateContent with structured JSON via \`responseJsonSchema\` (see also \`responseSchema\` in SDK).

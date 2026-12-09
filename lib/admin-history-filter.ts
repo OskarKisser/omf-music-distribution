@@ -8,7 +8,7 @@ function normalize(s: string): string {
   return s.toLocaleLowerCase("ru-RU").replace(/ё/g, "е").trim();
 }
 
-export function matchesHistoryQuery(release: ReleaseRecord, query: string): boolean {
+function matchesHistoryQuery(release: ReleaseRecord, query: string): boolean {
   const q = normalize(query);
   if (!q) return true;
   const hay = [release.id, release.artist_name ?? "", getReleaseDisplayTitle(release), release.smart_link ?? ""]

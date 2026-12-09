@@ -1,6 +1,6 @@
 import type { NextRequest } from "next/server";
 
-export const TELEGRAM_INIT_DATA_HEADER = "x-telegram-init-data";
+const TELEGRAM_INIT_DATA_HEADER = "x-telegram-init-data";
 const INIT_DATA_COOKIE = "tg_init_data";
 
 /**

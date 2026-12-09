@@ -13,7 +13,7 @@ import {
   initTelegramWebApp,
   type TelegramUser
 } from "@/lib/telegram";
-import { createSupabaseBrowser } from "@/lib/supabase";
+import { loadSupabaseBrowser } from "@/lib/supabase-lazy";
 import { USER_REQUEST_TIMEOUT_MESSAGE } from "@/lib/errors";
 import { SWR_LIST_OPTIONS } from "@/lib/swr-config";
 import { withRequestTimeout } from "@/lib/withRequestTimeout";
@@ -267,8 +267,6 @@ export function useReleases() {
       };
     }
 
-    const supabase = createSupabaseBrowser();
-
     const applySession = (session: Session | null) => {
       if (cancelled) return;
       if (telegramModeLocked || isTelegramClientShell()) {
@@ -314,14 +312,19 @@ export function useReleases() {
       setAuthReady(true);
     };
 
-    void supabase.auth.getSession().then(({ data: { session } }) => {
-      applySession(session);
-    });
-
-    const {
-      data: { subscription }
-    } = supabase.auth.onAuthStateChange((_event, session) => {
-      applySession(session);
+    // Клиент Supabase нужен только для веб-сессии — грузим его отдельным чанком.
+    let unsubscribe: (() => void) | null = null;
+    void loadSupabaseBrowser().then((supabase) => {
+      if (cancelled) return;
+      void supabase.auth.getSession().then(({ data: { session } }) => {
+        applySession(session);
+      });
+      const {
+        data: { subscription }
+      } = supabase.auth.onAuthStateChange((_event, session) => {
+        applySession(session);
+      });
+      unsubscribe = () => subscription.unsubscribe();
     });
 
     const poll = window.setInterval(() => {
@@ -340,7 +343,7 @@ export function useReleases() {
     return () => {
       cancelled = true;
       window.clearInterval(poll);
-      subscription.unsubscribe();
+      unsubscribe?.();
     };
   }, []);
 
@@ -410,8 +413,12 @@ export function useReleases() {
     waitingForTelegramIdentity ||
     (swrKey != null &&
       !hasResolvedInitialFetch &&
-      // Список уже загружали в этом сеансе и он в кэше — показываем сразу, обновление идёт фоном.
-      !(swr.data !== undefined && resolvedKeys.has(`${swrKey[1]}:${swrKey[2]}`)) &&
+      // Список уже загружали в этом сеансе или он остался в localStorage с прошлого запуска —
+      // показываем сразу, свежий приходит фоном (холодный старт без скелетона).
+      !(
+        swr.data !== undefined &&
+        (resolvedKeys.has(`${swrKey[1]}:${swrKey[2]}`) || fallbackRows !== undefined)
+      ) &&
       (swr.isLoading || swr.isValidating || (swr.data === undefined && swr.error == null)));
 
   if (DEBUG_TELEGRAM_AUTH) {

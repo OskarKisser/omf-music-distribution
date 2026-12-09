@@ -22,7 +22,7 @@ function s3PublicBase(): string | null {
 const RELEASE_BUCKETS = new Set(["artwork", "audio", "releases"]);
 
 /** Путь объекта внутри нашего хранилища или null, если URL не наш. */
-export function storageObjectPath(value: string): string | null {
+function storageObjectPath(value: string): string | null {
   let u: URL;
   try {
     u = new URL(value.trim());

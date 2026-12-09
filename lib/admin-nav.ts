@@ -2,10 +2,10 @@
 export type AdminReleaseFrom = "queue" | "links" | "pitching" | "history" | "catalog";
 
 const BACK: Record<AdminReleaseFrom, { href: string; label: string }> = {
-  queue: { href: "/admin", label: "Очередь" },
-  links: { href: "/admin?view=links", label: "Ссылки" },
+  queue: { href: "/admin", label: "Новые" },
+  links: { href: "/admin", label: "Новые" },
   pitching: { href: "/admin/pitching", label: "Питчинг" },
-  history: { href: "/admin/history", label: "История" },
+  history: { href: "/admin/history", label: "Все" },
   catalog: { href: "/admin/catalog", label: "Каталог" }
 };
 

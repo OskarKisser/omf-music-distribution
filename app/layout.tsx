@@ -58,6 +58,13 @@ export const viewport: Viewport = {
   ]
 };
 
+/**
+ * В адресе запуска Mini App есть `#tgWebApp…` — тогда сразу подключаем telegram-web-app.js (async).
+ * Раньше его добавлял эффект после гидрации, и на холодном старте это стоило секунды.
+ * id совпадает с TelegramWebAppScript, поэтому второй копии не будет.
+ */
+const TELEGRAM_SDK_EARLY_SCRIPT = `(function(){try{if(!/tgWebApp/i.test(location.hash+location.search))return;if(document.getElementById("telegram-web-app-js"))return;var s=document.createElement("script");s.id="telegram-web-app-js";s.async=true;s.src="https://telegram.org/js/telegram-web-app.js";document.head.appendChild(s);}catch(e){}})();`;
+
 export default function RootLayout({
   children
 }: {
@@ -69,6 +76,8 @@ export default function RootLayout({
     <html lang="ru" className="dark" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
+        {/* Запуск из Telegram: скрипт WebApp начинаем качать сразу из HTML, не дожидаясь React. */}
+        <script dangerouslySetInnerHTML={{ __html: TELEGRAM_SDK_EARLY_SCRIPT }} />
         {/**
          * Было preconnect+TLS к Supabase: в части сетей (РФ, Safari) ранний preconnect
          * к внешнему origin иногда конкурирует с критичным `/_next/*` и тянет тайминги.

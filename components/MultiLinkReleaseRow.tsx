@@ -7,7 +7,7 @@ import { toast } from "sonner";
 import { openSmartLink } from "@/lib/open-smart-link";
 import { hapticMap } from "@/lib/haptic-map";
 
-export type MultiLinkReleaseRowProps = {
+type MultiLinkReleaseRowProps = {
   releaseId: string;
   title: string;
   artist: string;

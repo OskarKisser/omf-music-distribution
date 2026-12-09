@@ -7,7 +7,7 @@
  * Many DAWs write extensible headers even for plain stereo PCM/float.
  */
 
-export type WavValidationResult =
+type WavValidationResult =
   | { ok: true; sampleRate: number; bitDepth: number; channels: number; encoding: "pcm" | "float" }
   | { ok: false; reason: string };
 

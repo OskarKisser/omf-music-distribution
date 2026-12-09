@@ -7,7 +7,7 @@
 import { getReleaseNextStep, type NextStepKind } from "@/lib/release-next-step";
 import type { PlatformIssue } from "@/lib/platform-issue";
 
-export const STATE_LIMIT = 1024;
+const STATE_LIMIT = 1024;
 /** Строк на странице: 4 строки + шапка + плитки держат карточку ниже 600 px. */
 export const PAGE_SIZE = 4;
 
@@ -54,7 +54,7 @@ export function shortReleaseDate(raw: string | null | undefined): string {
 // ─── Мои релизы (артист) ─────────────────────────────────────────────────────
 
 /** Индекс следующего шага — по нему карточка выбирает подпись и цвет (массивы L и T в коде карточки). */
-export const KIND_CODE: Record<NextStepKind, number> = {
+const KIND_CODE: Record<NextStepKind, number> = {
   finish_draft: 0,
   submit: 1,
   fix: 2,
@@ -110,7 +110,7 @@ export function releaseItem(r: ArtistRelease, now: Date): ReleaseItem {
 
 export type ReleasesFilter = "a" | "m" | "d";
 
-export function matchesFilter(item: ReleaseItem, f: ReleasesFilter): boolean {
+function matchesFilter(item: ReleaseItem, f: ReleasesFilter): boolean {
   if (f === "m") return item.k <= 2;
   if (f === "d") return item.k === 5 || item.k === 6;
   return true;
@@ -153,7 +153,7 @@ function plural(n: number, forms: [string, string, string]): string {
   return forms[2];
 }
 
-export function moscowTodayIso(now: Date): string {
+function moscowTodayIso(now: Date): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Moscow" }).format(now);
 }
 
@@ -179,7 +179,7 @@ export function buildReleasesState(items: ReleaseItem[], now: Date): WidgetState
 }
 
 /** Подпись: её видно в списке чатов и на компьютере, где карточек пока нет. */
-export function releasesCaption(items: ReleaseItem[]): string {
+function releasesCaption(items: ReleaseItem[]): string {
   if (items.length === 0) return "Мои релизы — пока пусто. Загрузи первый релиз в приложении.";
   const first = items.find((i) => i.k <= 4) ?? items[0];
   const step = first.k === 3 && first.h != null ? `на проверке ${first.h < 1 ? "меньше часа" : first.h < 24 ? `${first.h} ч` : `${Math.floor(first.h / 24)} дн`}` : first.title.toLowerCase();
@@ -264,7 +264,7 @@ export function buildTodayState(
   return { data: JSON.stringify(full), key, caption: todayCaption(sorted, unpaid) };
 }
 
-export function todayCaption(sorted: QueueItem[], unpaid: number): string {
+function todayCaption(sorted: QueueItem[], unpaid: number): string {
   if (sorted.length === 0 && unpaid === 0) return "Пульт: очередь пуста, оплаты отмечены.";
   const q = sorted.length
     ? `на проверке ${sorted.length}, дольше всех «${short(sorted[0].title || "Без названия", 30)}» (${waitText(sorted[0].waitMin)})`

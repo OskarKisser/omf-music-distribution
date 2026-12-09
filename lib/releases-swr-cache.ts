@@ -1,5 +1,5 @@
 import { mutate } from "swr";
-import { createSupabaseBrowser } from "@/lib/supabase";
+import { loadSupabaseBrowser } from "@/lib/supabase-lazy";
 import { getTelegramUserIdForSupabaseRequests } from "@/lib/telegram";
 import type { ReleaseRecord } from "@/repositories/releases.repo";
 
@@ -50,7 +50,7 @@ export async function refreshReleasesListAfterSubmit(updated: ReleaseRecord): Pr
   }
   const {
     data: { session }
-  } = await createSupabaseBrowser().auth.getSession();
+  } = await (await loadSupabaseBrowser()).auth.getSession();
   if (session?.user?.id) {
     keys.push(["releases", "web", session.user.id]);
   }

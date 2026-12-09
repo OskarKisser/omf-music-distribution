@@ -9,7 +9,7 @@ const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim() ?? "";
  * Серверный клиент Supabase с чтением сессии из cookies (email / magic link).
  * Для Route Handlers (App Router).
  */
-export async function createSupabaseServerClientFromCookies() {
+async function createSupabaseServerClientFromCookies() {
   const cookieStore = await cookies();
   return createServerClient<Database>(supabaseUrl, supabaseAnonKey, {
     cookies: {

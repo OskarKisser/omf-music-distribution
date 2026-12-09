@@ -3,18 +3,15 @@
 import { AdminEmpty } from "@/components/admin/AdminEmpty";
 import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
-import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import useSWR from "swr";
 import { toast } from "sonner";
 import { AdminApproveSmartLinkModal, type ApproveModalMode } from "@/components/AdminApproveSmartLinkModal";
 import { AdminAwaitingLinkList } from "@/components/admin/AdminAwaitingLinkList";
-import { AdminTabs, type AdminTab } from "@/components/admin/AdminTabs";
+import { AdminTabs } from "@/components/admin/AdminTabs";
 import { fetchAdminAwaitingLink } from "@/features/admin/awaiting-link";
 import { AdminRejectModal } from "@/components/AdminRejectModal";
 import { AdminReleaseCard } from "@/components/AdminReleaseCard";
-import { Link2 } from "lucide-react";
-import { AdminStatsPanel } from "@/components/admin/AdminStatsPanel";
 import { AdminStuckList } from "@/components/admin/AdminStuckList";
 import { PullRefreshBrand } from "@/components/PullRefreshBrand";
 import { AdminModerationQueueSkeleton } from "@/components/ui/LibrarySkeleton";
@@ -33,7 +30,6 @@ import { SWR_LIST_OPTIONS } from "@/lib/swr-config";
 import { withRequestTimeout } from "@/lib/withRequestTimeout";
 import { useIsTelegramMiniApp } from "@/lib/hooks/useIsTelegramMiniApp";
 import { cn } from "@/lib/utils";
-import { pluralRu } from "@/lib/release-next-step";
 
 type ModerationQueueRow = {
   release: ReleaseRecord;
@@ -46,7 +42,6 @@ const ADMIN_QUEUE_TIMEOUT_MS = 15000;
 
 function AdminPageInner() {
   const router = useRouter();
-  const view: AdminTab = useSearchParams().get("view") === "links" ? "links" : "queue";
   const [userId, setUserId] = useState<number | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -113,7 +108,6 @@ function AdminPageInner() {
 
   const {
     data: stats,
-    error: statsError,
     mutate: mutateStats
   } = useSWR(statsKey, fetchAdminStats, {
     ...SWR_LIST_OPTIONS,
@@ -157,7 +151,6 @@ function AdminPageInner() {
     [moderationQueueFilteredByPreset, searchNeedle]
   );
   const errorMessage = errorToUserString(error);
-  const statsErrorMessage = errorToUserString(statsError);
   const awaitingKey = isAdmin ? (["admin-awaiting-link"] as const) : null;
   const { data: awaitingLink, mutate: mutateAwaiting } = useSWR(awaitingKey, fetchAdminAwaitingLink, {
     ...SWR_LIST_OPTIONS,
@@ -356,6 +349,18 @@ function AdminPageInner() {
   }
 
   const showQueueSkeleton = isLoading && data === undefined;
+  // Поиск, фильтр «С ошибками» и выбор нескольких — одной строкой. Поиск нужен от 4 релизов.
+  const showToolbar =
+    moderationQueue.length >= 4 || filterCounts.with_errors > 0 || selectMode || moderationQueueFiltered.length > 1;
+  // Заголовок «Проверить» нужен, когда ниже есть второй блок — «Дать ссылку».
+  const queueHeading =
+    moderationQueue.length > 0 && awaitingLink && awaitingLink.length > 0 ? (
+      <h2 className="text-[17px] font-bold tracking-tight">
+        Проверить <span className="font-medium text-omf-graphite">· {moderationQueue.length}</span>
+      </h2>
+    ) : null;
+  // Без поиска строка инструментов пустая слева — заголовок встаёт туда, рядом с «Выбрать».
+  const toolbarHoldsHeading = showToolbar && moderationQueue.length < 4;
   const errorsChip = (extra: string) => (
     <button
       type="button"
@@ -376,39 +381,8 @@ function AdminPageInner() {
 
       <header className="mb-5">
         <h1 className="text-[40px] font-bold leading-none tracking-[-0.05em]">Модерация</h1>
-        <p className="mt-2 text-[14px] text-omf-graphite">
-          {view === "links" ? (
-            awaitingLink && awaitingLink.length > 0 ? (
-              `${awaitingLink.length} ${pluralRu(awaitingLink.length, ["релиз ждёт", "релиза ждут", "релизов ждут"])} ссылку`
-            ) : (
-              "Принятые релизы без ссылки"
-            )
-          ) : moderationQueue.length > 0 && !stats ? (
-            <>
-              {moderationQueue.length} {pluralRu(moderationQueue.length, ["ждёт", "ждут", "ждут"])} решения
-            </>
-          ) : null}
-        </p>
-        {view === "queue" && stats && moderationQueue.length > 0 ? (
-          <div className="omf-card mt-4 grid grid-cols-3 divide-x divide-[var(--omf-line)] py-3">
-            {[
-              { n: String(moderationQueue.length), l: "в очереди", c: "text-omf-ink" },
-              {
-                n: stats.oldest_wait_hours != null ? `${stats.oldest_wait_hours} ч` : "—",
-                l: "ждёт самый долгий",
-                c: (stats.oldest_wait_hours ?? 0) >= 24 ? "text-omf-red" : "text-omf-ink"
-              },
-              { n: String(stats.ready_today), l: "принято сегодня", c: "text-omf-green" }
-            ].map((x) => (
-              <span key={x.l} className="min-w-0 px-3">
-                <span className={cn("block whitespace-nowrap text-[24px] font-bold leading-tight tracking-[-0.03em]", x.c)}>{x.n}</span>
-                <span className="block text-[12px] leading-tight text-omf-graphite">{x.l}</span>
-              </span>
-            ))}
-          </div>
-        ) : null}
       </header>
-      <AdminTabs active={view} counts={{ queue: moderationQueue.length, links: awaitingLink?.length }} />
+      <AdminTabs active="queue" counts={{ releases: moderationQueue.length + (awaitingLink?.length ?? 0) }} />
 
       <AdminApproveSmartLinkModal
         releaseId={approveModal?.id ?? null}
@@ -442,10 +416,8 @@ function AdminPageInner() {
         onSubmit={(reason, keys) => void handleBulkReject(reason, keys)}
       />
 
-      {view === "queue" ? (
-        <>
-      {/* Поиск, фильтр «С ошибками» и выбор нескольких — одной строкой. Поиск нужен от 4 релизов. */}
-      {moderationQueue.length >= 4 || filterCounts.with_errors > 0 || selectMode || moderationQueueFiltered.length > 1 ? (
+      {queueHeading && !toolbarHoldsHeading ? <div className="mb-2.5">{queueHeading}</div> : null}
+      {showToolbar ? (
         <div className="mb-2 flex items-center gap-2">
           {moderationQueue.length >= 4 ? (
             <div className="relative min-w-0 flex-1">
@@ -464,7 +436,7 @@ function AdminPageInner() {
             </div>
           ) : (
             <>
-              <div className="flex-1" />
+              <div className="min-w-0 flex-1">{toolbarHoldsHeading ? queueHeading : null}</div>
               {filterCounts.with_errors > 0 ? errorsChip("") : null}
             </>
           )}
@@ -547,21 +519,11 @@ function AdminPageInner() {
         </div>
       )}
 
-          {stats ? <AdminStuckList stuck={stats.stuck} onDeleted={() => void mutateStats()} /> : null}
-          {stats && !statsErrorMessage ? <AdminStatsPanel stats={stats} /> : null}
-          {statsErrorMessage ? (
-            <p className="mt-6 text-[14px] text-omf-yellow">Не удалось загрузить счётчики: {statsErrorMessage}</p>
-          ) : null}
-        </>
-      ) : awaitingLink && awaitingLink.length > 0 ? (
-        <AdminAwaitingLinkList asTab rows={awaitingLink} onAddLink={(id) => setApproveModal({ id, mode: "link" })} />
-      ) : (
-        <AdminEmpty
-          icon={Link2}
-          title="Все ссылки на месте"
-          text="Здесь появятся принятые релизы, которым ещё нужна ссылка BandLink."
-        />
-      )}
+      {awaitingLink && awaitingLink.length > 0 ? (
+        <AdminAwaitingLinkList rows={awaitingLink} onAddLink={(id) => setApproveModal({ id, mode: "link" })} />
+      ) : null}
+
+      {stats ? <AdminStuckList stuck={stats.stuck} onDeleted={() => void mutateStats()} /> : null}
 
       {selectMode && portalReady
         ? createPortal(

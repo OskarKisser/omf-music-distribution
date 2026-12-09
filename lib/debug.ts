@@ -1,6 +1,6 @@
 const debugInitFlag = process.env.NEXT_PUBLIC_DEBUG_INIT;
 
-export const isDebugInitEnabled =
+const isDebugInitEnabled =
   debugInitFlag === "1" || debugInitFlag?.toLowerCase() === "true";
 
 export function debugInit(scope: string, message: string, payload?: unknown) {

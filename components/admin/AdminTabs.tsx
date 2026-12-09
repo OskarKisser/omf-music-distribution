@@ -1,94 +1,101 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { hapticMap } from "@/lib/haptic-map";
 import { cn } from "@/lib/utils";
 
-export type AdminTab = "queue" | "links" | "pitching" | "promo" | "history" | "catalog";
+/** Экран модерации, на котором стоим. Каталог — часть «Все» (ссылка оттуда), отдельной вкладки нет. */
+type AdminTab = "queue" | "history" | "catalog" | "pitching" | "promo";
 
-const TABS: { key: AdminTab; label: string; href: string }[] = [
-  { key: "queue", label: "Очередь", href: "/admin" },
-  { key: "links", label: "Ссылки", href: "/admin?view=links" },
+type Section = "releases" | "pitching" | "promo";
+
+const SECTIONS: { key: Section; label: string; href: string }[] = [
+  { key: "releases", label: "Релизы", href: "/admin" },
   { key: "pitching", label: "Питчинг", href: "/admin/pitching" },
-  { key: "promo", label: "Промо", href: "/admin/promo" },
-  { key: "history", label: "История", href: "/admin/history" },
-  { key: "catalog", label: "Каталог", href: "/admin/catalog" }
+  { key: "promo", label: "Промо", href: "/admin/promo" }
 ];
 
+const RELEASE_VIEWS: { key: "new" | "all"; label: string; href: string }[] = [
+  { key: "new", label: "Новые", href: "/admin" },
+  { key: "all", label: "Все", href: "/admin/history" }
+];
+
+function sectionOf(tab: AdminTab): Section {
+  return tab === "pitching" || tab === "promo" ? tab : "releases";
+}
+
 /**
- * Разделы модерации по ходу работы: решить → дать ссылку → отправить питчинг редакциям → архив.
- * Счётчики — там, где они известны.
+ * Три раздела модерации: Релизы · Питчинг · Промо. В «Релизах» — Новые (проверить и дать ссылку) и Все.
+ * Счётчик — сколько ждёт действия.
  */
 export function AdminTabs({
   active,
   counts
 }: {
   active: AdminTab;
-  counts?: Partial<Record<AdminTab, number>>;
+  counts?: Partial<Record<Section, number>>;
 }) {
-  const navRef = useRef<HTMLElement>(null);
-  const countsKey = JSON.stringify(counts ?? {});
-  /** Узкий экран: вкладки не влезают — затухание у края, где есть ещё. */
-  const [fade, setFade] = useState<{ left: boolean; right: boolean }>({ left: false, right: false });
-
-  useEffect(() => {
-    const nav = navRef.current;
-    if (!nav) return;
-    const activeEl = nav.querySelector<HTMLElement>('[aria-current="page"]');
-    if (activeEl && nav.scrollWidth > nav.clientWidth) {
-      nav.scrollLeft = Math.max(0, activeEl.offsetLeft - (nav.clientWidth - activeEl.offsetWidth) / 2);
-    }
-    const update = () =>
-      setFade({
-        left: nav.scrollLeft > 2,
-        right: nav.scrollLeft + nav.clientWidth < nav.scrollWidth - 2
-      });
-    update();
-    nav.addEventListener("scroll", update, { passive: true });
-    window.addEventListener("resize", update);
-    return () => {
-      nav.removeEventListener("scroll", update);
-      window.removeEventListener("resize", update);
-    };
-  }, [active, countsKey]);
-
-  const mask =
-    fade.left || fade.right
-      ? `linear-gradient(to right, ${fade.left ? "transparent, #000 24px" : "#000"}, ${fade.right ? "#000 calc(100% - 24px), transparent" : "#000"})`
-      : undefined;
+  const section = sectionOf(active);
+  const releaseView = active === "queue" ? "new" : "all";
 
   return (
-    <nav
-      ref={navRef}
-      aria-label="Разделы модерации"
-      style={mask ? { maskImage: mask, WebkitMaskImage: mask } : undefined}
-      className="-mx-1 mb-4 flex overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-    >
-      {TABS.map((tab) => {
-        const isActive = tab.key === active;
-        const count = counts?.[tab.key];
-        return (
-          <Link
-            key={tab.key}
-            href={tab.href}
-            replace
-            aria-current={isActive ? "page" : undefined}
-            onClick={() => hapticMap.impactLight()}
-            className={cn(
-              "omf-focus flex h-10 shrink-0 items-center gap-1 rounded-full px-3.5 text-[14px] font-medium tracking-[-0.01em] transition-colors",
-              isActive ? "bg-omf-surface-2 text-omf-ink" : "text-omf-graphite hover:text-omf-ink"
-            )}
-          >
-            {tab.label}
-            {count != null && count > 0 ? (
-              <span className="tabular-nums opacity-60">
-                {count}
-              </span>
-            ) : null}
-          </Link>
-        );
-      })}
-    </nav>
+    <>
+      <nav aria-label="Разделы модерации" className="-mx-1 mb-3 flex gap-1">
+        {SECTIONS.map((tab) => {
+          const isActive = tab.key === section;
+          const count = counts?.[tab.key];
+          return (
+            <Link
+              key={tab.key}
+              href={tab.href}
+              replace
+              aria-current={isActive ? "page" : undefined}
+              onClick={() => hapticMap.impactLight()}
+              className={cn(
+                "omf-focus flex h-10 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-[15px] font-medium tracking-[-0.01em] transition-colors",
+                isActive ? "bg-omf-surface-2 text-omf-ink" : "text-omf-graphite hover:text-omf-ink"
+              )}
+            >
+              {tab.label}
+              {count != null && count > 0 ? (
+                <span
+                  className={cn(
+                    "inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[12px] font-bold tabular-nums",
+                    isActive
+                      ? "bg-[var(--omf-accent-gradient)] text-omf-on-accent"
+                      : "bg-[var(--omf-accent-soft)] text-[var(--omf-accent-gradient)]"
+                  )}
+                >
+                  {count}
+                </span>
+              ) : null}
+            </Link>
+          );
+        })}
+      </nav>
+
+      {section === "releases" ? (
+        <nav aria-label="Какие релизы" className="mb-4 flex rounded-[14px] bg-omf-surface p-[3px] shadow-[inset_0_0_0_1px_var(--omf-line)]">
+          {RELEASE_VIEWS.map((v) => {
+            const isActive = v.key === releaseView;
+            return (
+              <Link
+                key={v.key}
+                href={v.href}
+                replace
+                aria-current={isActive ? "page" : undefined}
+                onClick={() => hapticMap.impactLight()}
+                className={cn(
+                  "omf-focus flex h-[34px] flex-1 items-center justify-center rounded-[11px] text-[14px] font-medium transition-colors",
+                  isActive ? "bg-omf-surface-2 text-omf-ink" : "text-omf-graphite hover:text-omf-ink"
+                )}
+              >
+                {v.label}
+              </Link>
+            );
+          })}
+        </nav>
+      ) : null}
+    </>
   );
 }

@@ -8,7 +8,6 @@ import { useCreateReleaseDraftStore } from "@/features/release/createRelease/sto
 import type { ArtistLinksState } from "@/lib/artist-links";
 import { EMPTY_ARTIST_LINKS } from "@/lib/artist-links";
 import { GLASS_FIELD_BASE } from "@/lib/glass-form-classes";
-import { hapticMap } from "@/lib/haptic-map";
 
 const FIELDS: {
   key: keyof ArtistLinksState;

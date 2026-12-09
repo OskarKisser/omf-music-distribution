@@ -36,7 +36,9 @@ export function AdminAwaitingLinkList({
   return (
     <section className={asTab ? undefined : "mt-10"} aria-label="Ждут ссылку">
       {asTab ? null : (
-        <h2 className="text-[15px] font-bold tracking-tight">Ждут ссылку: {rows.length}</h2>
+        <h2 className="text-[17px] font-bold tracking-tight">
+          Дать ссылку <span className="font-medium text-omf-graphite">· {rows.length}</span>
+        </h2>
       )}
       <p className={cn("text-[13px] leading-snug text-omf-graphite", asTab ? "" : "mt-0.5")}>
         Когда площадки выдадут UPC, сделай ссылку BandLink и добавь её сюда. Обычно {DSP_REVIEW_DAYS_TEXT}.

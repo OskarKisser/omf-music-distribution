@@ -1,7 +1,7 @@
 import { formatErrorMessage } from "@/lib/errors";
 import { getTelegramUserId } from "@/lib/telegram";
 
-export type ClientLogPayload = {
+type ClientLogPayload = {
   error: unknown;
   /** Путь страницы, например /library */
   route?: string;

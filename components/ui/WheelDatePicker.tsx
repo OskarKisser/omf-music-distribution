@@ -40,7 +40,7 @@ function toYmdString({ y, m, d }: Ymd): string {
 const daysInMonth = (y: number, m: number) => new Date(y, m + 1, 0).getDate();
 const cmp = (a: Ymd, b: Ymd) => a.y - b.y || a.m - b.m || a.d - b.d;
 
-export function formatRuDate(v: string | undefined): string {
+function formatRuDate(v: string | undefined): string {
   const p = parseYmd(v);
   return p ? `${p.d} ${MONTHS[p.m]} ${p.y}` : "";
 }

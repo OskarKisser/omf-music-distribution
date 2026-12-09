@@ -3,7 +3,7 @@
 import { motion, useReducedMotion } from "motion/react";
 
 /** Пластинка из CSS-градиентов: без картинок и WebGL, дёшево для слабых Android. */
-export function Vinyl({ className, style }: { className?: string; style?: React.CSSProperties }) {
+function Vinyl({ className, style }: { className?: string; style?: React.CSSProperties }) {
   return (
     <span
       aria-hidden

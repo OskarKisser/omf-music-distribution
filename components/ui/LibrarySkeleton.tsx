@@ -20,7 +20,7 @@ export function Skeleton({ className, ...props }: SkeletonProps) {
 /**
  * Скелетон строки релиза: квадрат обложки + две полоски текста (как в библиотеке).
  */
-export function LibraryReleaseRowSkeleton() {
+function LibraryReleaseRowSkeleton() {
   return (
     <div className="omf-card flex w-full items-center gap-3.5 p-3" aria-hidden>
       <Skeleton className="h-[68px] w-[68px] shrink-0 rounded-sleeve" />
@@ -84,22 +84,8 @@ const librarySkeletonRow = {
   }
 };
 
-/** Три карточки статистики под шапкой библиотеки (пока SWR грузит список). */
-export function LibraryStatsSkeletonRow() {
-  return (
-    <div className="mb-6 grid grid-cols-3 gap-2.5" aria-hidden>
-      {[0, 1, 2].map((i) => (
-        <div key={i} className="glass-card flex min-h-[88px] flex-col justify-between !rounded-[20px] p-3">
-          <Skeleton className="h-2.5 w-16 rounded" />
-          <Skeleton className="h-7 w-10 rounded-md" />
-        </div>
-      ))}
-    </div>
-  );
-}
-
 /** Скелетон плитки библиотеки: квадрат конверта + две строки. */
-export function LibraryReleaseTileSkeleton() {
+function LibraryReleaseTileSkeleton() {
   return (
     <div aria-hidden>
       <Skeleton className="aspect-square w-full rounded-sleeve" />

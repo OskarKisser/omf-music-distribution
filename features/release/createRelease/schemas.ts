@@ -79,11 +79,11 @@ export const metadataHydrateSchema = z.object({
   tiktokStart: z.string()
 });
 
-export const assetsSchema = z.object({
+const assetsSchema = z.object({
   artworkUrl: z.string().url().nullable().default(null)
 });
 
-export const trackSchema = z.object({
+const trackSchema = z.object({
   title: z
     .string()
     .trim()

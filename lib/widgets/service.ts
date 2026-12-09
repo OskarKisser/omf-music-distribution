@@ -31,7 +31,7 @@ export function widgetAppUrl(): string {
   return /^https:\/\/t\.me\/[A-Za-z0-9_]{4,64}(\/[A-Za-z0-9_]{1,64})?$/.test(raw) ? raw : DEFAULT_APP_URL;
 }
 
-export function widgetHtml(kind: WidgetKind): string {
+function widgetHtml(kind: WidgetKind): string {
   return (kind === "releases" ? RELEASES_WIDGET_HTML : TODAY_WIDGET_HTML).replace("%APP%", widgetAppUrl());
 }
 
@@ -71,7 +71,7 @@ async function forget(admin: SupabaseClient, chatId: string | number, kind: Widg
   if (error) console.error("[widgets] forget:", error.message);
 }
 
-export type SendResult = { ok: true; messageId: number } | { ok: false; reason: "not_allowed" | "not_admin" | "failed"; error?: string };
+type SendResult = { ok: true; messageId: number } | { ok: false; reason: "not_allowed" | "not_admin" | "failed"; error?: string };
 
 /**
  * Артисту без карточки «Мои релизы» — прислать её тихо (первое событие по релизу).
@@ -127,7 +127,7 @@ export async function sendWidgetCard(
   }
 }
 
-export type RefreshOutcome = "unchanged" | "edited" | "removed" | "failed";
+type RefreshOutcome = "unchanged" | "edited" | "removed" | "failed";
 
 /** Обновить одну карточку из учёта. Без изменений Telegram не трогаем. */
 export async function refreshWidget(admin: SupabaseClient, rec: WidgetRecord, now = new Date()): Promise<RefreshOutcome> {
@@ -163,7 +163,7 @@ export async function refreshWidget(admin: SupabaseClient, rec: WidgetRecord, no
   }
 }
 
-export type RefreshReport = Record<RefreshOutcome, number> & { total: number };
+type RefreshReport = Record<RefreshOutcome, number> & { total: number };
 
 /** Обновить карточки из учёта (все или только указанных чатов/видов). */
 export async function refreshWidgets(

@@ -2,7 +2,7 @@ import { formatErrorMessage } from "@/lib/errors";
 import { MAX_WAV_MB } from "@/lib/storage-buckets";
 
 /** На каком шаге упала загрузка: сам файл в хранилище или запись трека в базу. */
-export type UploadErrorPhase = "storage" | "database";
+type UploadErrorPhase = "storage" | "database";
 
 const SUPPORT_HINT = "Попробуй ещё раз; если не поможет, напиши в поддержку.";
 
