@@ -412,13 +412,30 @@ function parseTelegramUserFromInitDataString(initDataRaw: string): TelegramUser 
   }
 }
 
+/** Последний initData из адреса запуска: после клиентского перехода `#tgWebAppData` из URL пропадает. */
+let launchInitData = "";
+
 /**
  * Fallback initData source before Telegram WebApp object becomes available:
- * - URL query param `tgWebAppData` (Telegram launch format)
- * - cookie `tg_init_data` (written by initTelegramWebApp when possible)
+ * - URL fragment `#tgWebAppData=…` — так Telegram передаёт данные при запуске Mini App,
+ *   ещё до загрузки telegram-web-app.js (он сам читает их отсюда же);
+ * - URL query param `tgWebAppData`;
+ * - cookie `tg_init_data` (written by initTelegramWebApp when possible).
+ * Без чтения фрагмента холодный старт ждал скрипт с telegram.org, чтобы узнать пользователя.
  */
 function getTelegramInitDataFallback(): string {
   if (typeof window === "undefined") return "";
+  try {
+    const hash = window.location.hash ?? "";
+    if (hash.length > 1) {
+      // URLSearchParams раскодирует значение один раз — ровно так, как его подписал Telegram.
+      const fromHash = new URLSearchParams(hash.slice(1)).get("tgWebAppData")?.trim();
+      if (fromHash) launchInitData = fromHash;
+    }
+  } catch {
+    /* ignore */
+  }
+  if (launchInitData) return launchInitData;
   try {
     const params = new URLSearchParams(window.location.search ?? "");
     const q = params.get("tgWebAppData");

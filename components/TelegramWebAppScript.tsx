@@ -25,7 +25,9 @@ export function TelegramWebAppScript() {
     if (!isTelegramClientShell()) return;
     const existing = document.getElementById(SCRIPT_ID);
     if (existing) {
+      // Скрипт мог подключиться ранним кодом из layout и ещё грузиться.
       initTelegramWebApp();
+      existing.addEventListener("load", () => initTelegramWebApp(), { once: true });
       return;
     }
     const s = document.createElement("script");

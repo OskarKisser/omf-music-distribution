@@ -410,8 +410,12 @@ export function useReleases() {
     waitingForTelegramIdentity ||
     (swrKey != null &&
       !hasResolvedInitialFetch &&
-      // Список уже загружали в этом сеансе и он в кэше — показываем сразу, обновление идёт фоном.
-      !(swr.data !== undefined && resolvedKeys.has(`${swrKey[1]}:${swrKey[2]}`)) &&
+      // Список уже загружали в этом сеансе или он остался в localStorage с прошлого запуска —
+      // показываем сразу, свежий приходит фоном (холодный старт без скелетона).
+      !(
+        swr.data !== undefined &&
+        (resolvedKeys.has(`${swrKey[1]}:${swrKey[2]}`) || fallbackRows !== undefined)
+      ) &&
       (swr.isLoading || swr.isValidating || (swr.data === undefined && swr.error == null)));
 
   if (DEBUG_TELEGRAM_AUTH) {

@@ -20,13 +20,10 @@ export default function HomePage() {
   const [webAuthState, setWebAuthState] = useState<"loading" | "authed" | "guest">("loading");
 
   useEffect(() => {
-    // Telegram first-load path: redirect ASAP, skip web auth bootstrap.
-    if (typeof window !== "undefined" && checkIsTelegramMiniApp()) {
-      window.location.replace(appendCurrentTelegramHash("/library"));
-      return;
-    }
-    if (isTelegram) {
-      window.location.replace(appendCurrentTelegramHash("/library"));
+    // Telegram: клиентский переход без перезагрузки документа — скрипты и SDK Telegram уже в памяти,
+    // `#tgWebAppData` переносим в адрес. Полная перезагрузка на холодном старте стоила лишнюю загрузку бандла.
+    if ((typeof window !== "undefined" && checkIsTelegramMiniApp()) || isTelegram) {
+      router.replace(appendCurrentTelegramHash("/library"));
       return;
     }
     let active = true;
@@ -45,7 +42,7 @@ export default function HomePage() {
     return () => {
       active = false;
     };
-  }, [isTelegram]);
+  }, [isTelegram, router]);
 
   useEffect(() => {
     if (webAuthState === "loading") return;
