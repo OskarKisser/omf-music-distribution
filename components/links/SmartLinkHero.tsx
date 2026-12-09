@@ -23,7 +23,7 @@ type Props = {
 };
 
 /** «band.link/nochnoy» вместо полного адреса — читается с одного взгляда. */
-export function compactSmartLink(url: string): string {
+function compactSmartLink(url: string): string {
   const t = url.trim();
   try {
     const u = new URL(t);

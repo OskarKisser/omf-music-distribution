@@ -23,9 +23,9 @@ function tiktokStartLabel(v: unknown): string | null {
 /** Строка `releases` + возможные доп. колонки из БД для админки. */
 export type AdminReleaseRow = ReleaseRecord & Record<string, unknown>;
 
-export type MetadataEntry = { label: string; value: string };
+type MetadataEntry = { label: string; value: string };
 
-export type MetadataSection = { title: string; entries: MetadataEntry[] };
+type MetadataSection = { title: string; entries: MetadataEntry[] };
 
 function yn(v: boolean | null | undefined): string {
   return v ? "Да" : "Нет";

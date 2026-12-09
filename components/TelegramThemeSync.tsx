@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import { applyTelegramChromeColors, getTelegramWebApp } from "@/lib/telegram";
 
-export const THEME_STORAGE_KEY = "omf:theme";
+const THEME_STORAGE_KEY = "omf:theme";
 const POLL_MS = 250;
 const POLL_MAX = 40;
 

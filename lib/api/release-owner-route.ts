@@ -13,25 +13,25 @@ import { getExpectedAdminTelegramId, telegramIdsEqual } from "@/lib/admin";
  */
 
 /** Колонки, нужные для проверки владельца и статуса. */
-export const RELEASE_OWNER_COLUMNS = "id, user_id, telegram_id, user_uuid, status";
+const RELEASE_OWNER_COLUMNS = "id, user_id, telegram_id, user_uuid, status";
 
 /** Колонки треков для резюме черновика и карточки релиза. */
 export const RELEASE_TRACKS_SELECT =
   "id, release_id, user_id, index, position, title, explicit, file_path, lyrics, duration";
 
 /** Статусы, в которых владелец ещё может править релиз и треки. */
-export const OWNER_EDITABLE_STATUSES = ["draft", "pending", "failed"] as const;
+const OWNER_EDITABLE_STATUSES = ["draft", "pending", "failed"] as const;
 
 export function jsonError(status: number, error: string): Response {
   return NextResponse.json({ ok: false, error }, { status });
 }
 
-export type ActorContext = {
+type ActorContext = {
   actor: ReleaseActor;
   admin: SupabaseClient;
 };
 
-export type OwnedReleaseContext = ActorContext & {
+type OwnedReleaseContext = ActorContext & {
   row: Record<string, unknown>;
 };
 

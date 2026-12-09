@@ -1,8 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
-import { createBrowserClient, createServerClient } from "@supabase/ssr";
+import { createBrowserClient } from "@supabase/ssr";
 import type { Database } from "@/types/database.types";
 import { getTelegramUserIdForSupabaseRequests } from "./telegram";
-import type { NextRequest, NextResponse } from "next/server";
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim() ?? "";
 const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim() ?? "";
@@ -94,27 +93,4 @@ export const supabase = new Proxy({} as ReturnType<typeof createBrowserClient<Da
  */
 export function createSupabaseBrowser() {
   return getOrCreateBrowserSupabaseClient();
-}
-
-/**
- * Supabase client для middleware с поддержкой cookies
- * Используется для серверной проверки авторизации
- */
-export function createSupabaseMiddleware(request: NextRequest, response: NextResponse) {
-  if (!hasSupabasePublicConfig()) {
-    throw missingSupabasePublicConfigError();
-  }
-  return createServerClient<Database>(supabaseUrl, supabaseAnonKey, {
-    cookies: {
-      getAll() {
-        return request.cookies.getAll();
-      },
-      setAll(cookiesToSet) {
-        cookiesToSet.forEach(({ name, value, options }) => {
-          request.cookies.set(name, value);
-          response.cookies.set(name, value, options);
-        });
-      }
-    }
-  });
 }

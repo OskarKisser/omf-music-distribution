@@ -14,7 +14,7 @@ const PHOTO_EXT_BY_MIME = {
   "image/webp": "webp"
 } as const;
 
-export type PressPhotoMime = keyof typeof PHOTO_EXT_BY_MIME;
+type PressPhotoMime = keyof typeof PHOTO_EXT_BY_MIME;
 
 export function isPressPhotoMime(mime: string): mime is PressPhotoMime {
   return Object.prototype.hasOwnProperty.call(PHOTO_EXT_BY_MIME, mime);
@@ -84,7 +84,7 @@ export function formatPressKitUpdatedAt(iso: string): string {
 }
 
 /** Повторную правку раньше этого срока админу не шлём: артист часто сохраняет несколько раз подряд. */
-export const PRESS_KIT_UPDATE_NOTICE_COOLDOWN_MS = 10 * 60 * 1000;
+const PRESS_KIT_UPDATE_NOTICE_COOLDOWN_MS = 10 * 60 * 1000;
 
 type PressKitNoticeRow = { press_text: string | null; photo_path: string | null; updated_at?: string | null };
 

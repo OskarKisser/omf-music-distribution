@@ -1,6 +1,6 @@
 import { presignS3Url } from "@/lib/s3-presign";
 
-export type S3Config = {
+type S3Config = {
   endpointHost: string;
   region: string;
   bucket: string;
@@ -39,7 +39,7 @@ function encodeKey(key: string): string {
 }
 
 /** Тип, с которым WAV сохраняется в хранилище (входит в подпись, клиент обязан прислать то же). */
-export const S3_AUDIO_CONTENT_TYPE = "audio/wav";
+const S3_AUDIO_CONTENT_TYPE = "audio/wav";
 
 /**
  * Ссылка для одной загрузки: размер и тип файла зашиты в подпись, срок жизни короткий.

@@ -13,7 +13,7 @@ import { trackFunnel } from "@/lib/funnel-analytics";
 import { formatSecondsAsTimecode, normalizeGenre } from "@/lib/release-rights";
 import { SUPABASE_DB_OP_TIMEOUT_MS, getCreateReleaseApiAuthHeaders, initUserContextInStore } from "./session";
 
-export function createMetadataFromReleaseRecord(existing: ReleaseRecord): CreateMetadata {
+function createMetadataFromReleaseRecord(existing: ReleaseRecord): CreateMetadata {
   const rows = parseCollaboratorsFromDb(existing.collaborators);
   const primaryName =
     rows[0]?.name?.trim() || String(existing.artist_name ?? "").trim();
@@ -138,7 +138,7 @@ function buildTrackAudioUrlsFromDb(
 /**
  * Следующий шаг мастера после резюме (как в useStepGuard): паспорт → обложка → треки → проверка.
  */
-export function getResumeCreatePath(args: {
+function getResumeCreatePath(args: {
   metadata: CreateMetadata;
   artworkUrl: string | null;
   tracks: CreateTrack[];

@@ -17,9 +17,7 @@ import {
 import { MAX_WAV_MB } from "@/lib/storage-buckets";
 import type { FaqTopicKey } from "@/lib/faq-topics";
 
-export type { FaqTopicKey };
-
-export type FaqItem = {
+type FaqItem = {
   id: FaqTopicKey;
   title: string;
   icon: LucideIcon;
@@ -263,11 +261,3 @@ export const FAQ_ITEMS: FaqItem[] = [
     ),
   },
 ];
-
-export const FAQ_TOOLTIP_TEXT_BY_TOPIC: Record<FaqTopicKey, string> = FAQ_ITEMS.reduce(
-  (acc, item) => {
-    acc[item.id] = item.tooltipText;
-    return acc;
-  },
-  {} as Record<FaqTopicKey, string>,
-);

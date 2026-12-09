@@ -7,7 +7,7 @@ export type CanonicalReleaseStatus =
   | "removed"
   | "unknown";
 
-export type ReleaseStatusMeta = {
+type ReleaseStatusMeta = {
   canonical: CanonicalReleaseStatus;
   label: string;
   badgeClassName: string;

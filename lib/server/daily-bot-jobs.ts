@@ -4,8 +4,8 @@ import { draftReminderMessage, releaseDayMessage } from "@/lib/server/release-no
 import { getReleaseDisplayTitle, type ReleaseRecord } from "@/repositories/releases/types";
 
 /** Напоминаем, если черновик начат больше суток назад; совсем старые (2 недели+) не трогаем. */
-export const DRAFT_REMIND_AFTER_HOURS = 24;
-export const DRAFT_REMIND_MAX_AGE_DAYS = 14;
+const DRAFT_REMIND_AFTER_HOURS = 24;
+const DRAFT_REMIND_MAX_AGE_DAYS = 14;
 /** Сколько сообщений за один запуск — с запасом под лимиты Telegram и время функции. */
 const BATCH_LIMIT = 100;
 
@@ -27,7 +27,7 @@ export function draftReminderWindow(now: Date = new Date()): { from: string; to:
   };
 }
 
-export type JobResult = { candidates: number; sent: number };
+type JobResult = { candidates: number; sent: number };
 
 const NOTIFY_COLUMNS = "id, title, track_name, status, telegram_id, user_uuid, smart_link, release_date";
 

@@ -9,7 +9,7 @@
 
 import { releaseApiRequest } from "@/lib/api/release-client";
 
-export type StorageUploadTicket = {
+type StorageUploadTicket = {
   ok: true;
   bucket: string;
   path: string;
@@ -18,7 +18,7 @@ export type StorageUploadTicket = {
   publicUrl: string;
 };
 
-export type StorageUploadTarget =
+type StorageUploadTarget =
   | { kind: "artwork"; mime: string; size: number }
   | { kind: "track"; trackIndex: number; size: number };
 
@@ -47,7 +47,7 @@ function shouldRetryStorageUploadOnce(e: unknown): boolean {
   return false;
 }
 
-export type SignedUploadOptions = {
+type SignedUploadOptions = {
   signedUrl: string;
   file: File;
   contentType?: string;

@@ -22,7 +22,7 @@ export type UserProfile = {
   updated_at: string;
 };
 
-export type AccountLinkResult =
+type AccountLinkResult =
   | { success: true; user_id: string; message: string }
   | { success: false; error: string; code: string };
 
@@ -313,44 +313,4 @@ export async function getUserProfileByTelegramId(
   }
 
   return data as UserProfile;
-}
-
-/**
- * Check if accounts can be linked (prevents duplicate linking)
- */
-export async function canLinkAccounts(
-  userId: string,
-  telegramId: bigint
-): Promise<{ canLink: boolean; reason?: string }> {
-  const admin = createSupabaseAdmin();
-  if (!admin) {
-    return { canLink: false, reason: "Admin client unavailable" };
-  }
-
-  // Check if user already has Telegram linked
-  const { data: user } = await admin
-    .from("users")
-    .select("telegram_id")
-    .eq("id", userId)
-    .single();
-
-  if (user?.telegram_id) {
-    return { canLink: false, reason: "User already has a Telegram account linked" };
-  }
-
-  // Check if Telegram ID is linked to another user
-  const { data: telegramUser } = await admin
-    .from("users")
-    .select("id, email")
-    .eq("telegram_id", telegramId)
-    .single();
-
-  if (telegramUser && telegramUser.id !== userId) {
-    return {
-      canLink: false,
-      reason: "This Telegram account is already linked to another user"
-    };
-  }
-
-  return { canLink: true };
 }

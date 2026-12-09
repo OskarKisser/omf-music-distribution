@@ -11,7 +11,7 @@ import {
 } from "./store";
 import { useWebAuth } from "@/lib/hooks/useWebAuth";
 
-export type GuardResult =
+type GuardResult =
   | { allowed: true }
   | {
       allowed: false;

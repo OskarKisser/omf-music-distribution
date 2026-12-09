@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 
-export type AdminHotkeyAction = "approve" | "reject" | "next" | "prev";
+type AdminHotkeyAction = "approve" | "reject" | "next" | "prev";
 
 /** Латиница и та же клавиша в русской раскладке. */
 const KEY_TO_ACTION: Record<string, AdminHotkeyAction> = {
@@ -18,7 +18,7 @@ const KEY_TO_ACTION: Record<string, AdminHotkeyAction> = {
   arrowleft: "prev"
 };
 
-export type HotkeyEventLike = {
+type HotkeyEventLike = {
   key: string;
   ctrlKey?: boolean;
   metaKey?: boolean;

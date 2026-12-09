@@ -35,7 +35,7 @@ export type ReleaseMetadata = {
   releaseArtistLinks?: Partial<ArtistLinksState>;
 };
 
-export type MetadataValidationResult = {
+type MetadataValidationResult = {
   isValid: boolean;
   errors: string[];
 };
@@ -139,24 +139,7 @@ export function validateMetadata(data: ReleaseMetadata): MetadataValidationResul
   };
 }
 
-export function getMetadataWarnings(data: ReleaseMetadata): string[] {
-  const out: string[] = [];
-  out.push(...checkWarningsArtist(data.primaryArtist));
-  out.push(...checkWarningsTitle(data.releaseTitle, { allowOriginalMix: false }));
-
-  const tracks = data.trackTitles ?? [];
-  for (let i = 0; i < tracks.length; i += 1) {
-    const title = tracks[i] ?? "";
-    out.push(
-      ...checkWarningsTitle(title, { allowOriginalMix: /remix|ремикс/i.test(title) }).map(
-        (m) => `Трек ${i + 1}: ${m}`
-      )
-    );
-  }
-  return [...new Set(out)];
-}
-
-export type MetadataFieldWarningFlags = {
+type MetadataFieldWarningFlags = {
   releaseTitle: boolean;
   primaryArtist: boolean;
   trackTitles: boolean[];

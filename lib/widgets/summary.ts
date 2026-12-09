@@ -19,9 +19,9 @@ export async function markWidgetOpened(admin: SupabaseClient, chatId: string, ki
   if (error && !/last_query_at/.test(error.message)) console.warn("[widgets] mark opened:", error.message);
 }
 
-export type WidgetSummary = { cards: number; opened: number | null; updated: number };
+type WidgetSummary = { cards: number; opened: number | null; updated: number };
 
-export async function loadWidgetSummary(admin: SupabaseClient, now: Date): Promise<WidgetSummary> {
+async function loadWidgetSummary(admin: SupabaseClient, now: Date): Promise<WidgetSummary> {
   const since = new Date(now.getTime() - WEEK_MS).toISOString();
   const adminId = String(getExpectedAdminTelegramId());
   const base = () => admin.from(TABLE).select("chat_id", { count: "exact", head: true }).eq("kind", "releases").neq("chat_id", adminId);

@@ -1,7 +1,7 @@
 import type { AdminCatalogRelease } from "@/types/admin";
 
 /** Трек каталога: строка списка «Треки». */
-export type CatalogTrack = {
+type CatalogTrack = {
   key: string;
   releaseId: string;
   title: string;
@@ -17,14 +17,14 @@ export type CatalogTrack = {
   pitched: boolean;
 };
 
-export type CatalogArtist = {
+type CatalogArtist = {
   name: string;
   tracks: number;
   releases: number;
   lastAcceptedAt: string;
 };
 
-export type CatalogSummary = {
+type CatalogSummary = {
   tracks: number;
   releases: number;
   artists: number;

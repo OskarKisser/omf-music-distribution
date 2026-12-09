@@ -17,7 +17,7 @@ import type { User } from "@supabase/supabase-js";
 let knownUser: User | null | undefined = null;
 
 /** Сбросить при выходе, чтобы следующий экран не взял старого пользователя. */
-export function forgetWebUser() {
+function forgetWebUser() {
   knownUser = null;
   forgetWebAdmin();
   forgetReleasesIdentity();

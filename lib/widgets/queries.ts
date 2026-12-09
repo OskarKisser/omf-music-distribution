@@ -14,7 +14,7 @@ import { paymentDone, paymentPage, queueDone, queuePage, short, releaseDetail, r
 
 export const EMPTY_ANSWER = "0";
 
-export type QueryResult = {
+type QueryResult = {
   answer: string;
   /** После ответа обновить карточки этих артистов и пульт (оплата поменялась). */
   kick?: boolean;

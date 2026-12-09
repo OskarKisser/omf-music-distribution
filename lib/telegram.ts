@@ -216,14 +216,6 @@ export function releaseTelegramClosingConfirmation(): void {
 }
 
 /**
- * @deprecated Используйте пару acquire/release — иначе ломается общий счётчик с bootstrap.
- */
-export function setTelegramClosingConfirmation(enabled: boolean): void {
-  if (enabled) acquireTelegramClosingConfirmation();
-  else releaseTelegramClosingConfirmation();
-}
-
-/**
  * Шапка, фон и нижняя полоса Telegram в цвет нашего фона (--omf-bg), а не системного:
  * иначе над тёмным приложением висит светлая шапка клиента.
  */
@@ -326,7 +318,7 @@ export function getTelegramUserIdForSupabaseRequests(): number | null {
 }
 
 /** Заголовок для dev-only обхода без initData (см. `withTelegramAuth` + `ALLOW_DEV_API_AUTH`). */
-export const TELEGRAM_DEV_USER_ID_HEADER = "X-Dev-Telegram-User-Id";
+const TELEGRAM_DEV_USER_ID_HEADER = "X-Dev-Telegram-User-Id";
 
 /**
  * Тот же `userId`, что в `getDevUserIdOverride` / `getDevUserIdDefault` в create-release actions:

@@ -2,7 +2,6 @@
 
 import {
   createContext,
-  useContext,
   useEffect,
   useMemo,
   useState,
@@ -35,12 +34,4 @@ export function TelegramInitDataProvider({ children }: { children: ReactNode }) 
   return (
     <TelegramInitDataContext.Provider value={value}>{children}</TelegramInitDataContext.Provider>
   );
-}
-
-export function useTelegramInitData(): TelegramAuthContextValue {
-  const ctx = useContext(TelegramInitDataContext);
-  if (!ctx) {
-    throw new Error("useTelegramInitData must be used within TelegramInitDataProvider");
-  }
-  return ctx;
 }

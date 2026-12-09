@@ -3,7 +3,7 @@
 import { useCallback, useState, useEffect, useRef } from "react";
 import dynamic from "next/dynamic";
 import { ErrorBoundary } from "react-error-boundary";
-import { Check, ImagePlus, Music2, Plus } from "lucide-react";
+import { Check, Music2, Plus } from "lucide-react";
 import { FormFieldError } from "@/components/FormFieldError";
 import { ALLOWED_AUDIO_MIME } from "@/repositories/releases.repo";
 import { triggerHaptic } from "@/lib/telegram";

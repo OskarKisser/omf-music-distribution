@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { isAllowedStorageUrl } from "./storage-url-allowlist";
 
-export type ParsedSupabaseObject = {
+type ParsedSupabaseObject = {
   bucket: string;
   /** Path inside bucket (not URL-encoded). */
   objectPath: string;
@@ -10,7 +10,7 @@ export type ParsedSupabaseObject = {
 /**
  * Извлекает bucket и путь объекта из публичного или signed URL Supabase Storage.
  */
-export function parseSupabaseStorageObjectUrl(url: string): ParsedSupabaseObject | null {
+function parseSupabaseStorageObjectUrl(url: string): ParsedSupabaseObject | null {
   try {
     const u = new URL(url);
     const pathname = u.pathname;

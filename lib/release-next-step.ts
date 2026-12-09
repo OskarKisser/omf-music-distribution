@@ -34,7 +34,7 @@ export type ReleaseNextStep = {
   needsAction: boolean;
 };
 
-export type NextStepInput = {
+type NextStepInput = {
   status: string | null | undefined;
   smartLink?: string | null;
   /** Когда релиз ушёл на проверку (ISO), если известно. */
@@ -185,9 +185,9 @@ export function pluralRu(n: number, forms: readonly [string, string, string]): s
   return forms[2];
 }
 
-export type LibraryActionKind = "fix" | "unsent";
+type LibraryActionKind = "fix" | "unsent";
 
-export type LibraryAction = {
+type LibraryAction = {
   kind: LibraryActionKind;
   count: number;
   /** Самый свежий релиз этой группы — его открываем, если он один. */

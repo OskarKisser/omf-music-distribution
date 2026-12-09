@@ -14,7 +14,7 @@ export type AdminPromoResult = {
   sent_at: string | null;
 };
 export type AdminPromoExample = PromoExample & { sort: number; is_active: boolean };
-export type AdminPromoSettings = {
+type AdminPromoSettings = {
   is_enabled: boolean;
   price_rub: number;
   price_mode: "per_video" | "per_order";

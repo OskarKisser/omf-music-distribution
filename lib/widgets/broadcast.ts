@@ -6,13 +6,13 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { getExpectedAdminTelegramId } from "@/lib/admin";
 import { sendTelegramBotMessage } from "@/lib/telegram-bot.server";
 
-export type BroadcastRole = "admin" | "artists";
+type BroadcastRole = "admin" | "artists";
 
 const UPDATE_NOTE =
   "Карточки работают в свежем Telegram на телефоне: обнови приложение (а если телефон давно не обновлялся — и систему). " +
   "На компьютере карточек пока нет — там вместо них будет короткая подпись.";
 
-export const BROADCAST_TEXT: Record<BroadcastRole, string> = {
+const BROADCAST_TEXT: Record<BroadcastRole, string> = {
   admin:
     "🧩 <b>В боте появились живые карточки</b>\n\n" +
     "<b>/today — Пульт.</b> Очередь на проверке с полосками ожидания (красная — дольше суток), новые за сутки и оплаты. " +
@@ -30,7 +30,7 @@ export const BROADCAST_TEXT: Record<BroadcastRole, string> = {
     UPDATE_NOTE
 };
 
-export async function broadcastRecipients(admin: SupabaseClient, role: BroadcastRole): Promise<string[]> {
+async function broadcastRecipients(admin: SupabaseClient, role: BroadcastRole): Promise<string[]> {
   const adminId = String(getExpectedAdminTelegramId());
   if (role === "admin") return [adminId];
   const { data, error } = await admin.from("releases").select("telegram_id").not("telegram_id", "is", null).limit(5000);
@@ -43,7 +43,7 @@ export async function broadcastRecipients(admin: SupabaseClient, role: Broadcast
   return [...ids];
 }
 
-export type BroadcastReport = {
+type BroadcastReport = {
   role: BroadcastRole;
   dryRun: boolean;
   recipients: string[];

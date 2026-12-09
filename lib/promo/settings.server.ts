@@ -1,13 +1,13 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-export type PromoSettings = {
+type PromoSettings = {
   is_enabled: boolean;
   price_rub: number;
   price_mode: "per_video" | "per_order";
   manager_username: string | null;
 };
 
-export const PROMO_SETTINGS_DEFAULT: PromoSettings = {
+const PROMO_SETTINGS_DEFAULT: PromoSettings = {
   is_enabled: false,
   price_rub: 0,
   price_mode: "per_video",

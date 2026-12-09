@@ -5,7 +5,7 @@ import { hapticMap } from "@/lib/haptic-map";
 import { cn } from "@/lib/utils";
 
 /** Экран модерации, на котором стоим. Каталог — часть «Все» (ссылка оттуда), отдельной вкладки нет. */
-export type AdminTab = "queue" | "history" | "catalog" | "pitching" | "promo";
+type AdminTab = "queue" | "history" | "catalog" | "pitching" | "promo";
 
 type Section = "releases" | "pitching" | "promo";
 

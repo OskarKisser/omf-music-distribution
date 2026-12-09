@@ -7,7 +7,7 @@ import {
   moderateReleaseMetadataGemini
 } from "@/lib/gemini-metadata-moderation";
 
-export type AiPrecheckOutcome =
+type AiPrecheckOutcome =
   | { allow: true; skippedAi: boolean }
   | {
       allow: false;

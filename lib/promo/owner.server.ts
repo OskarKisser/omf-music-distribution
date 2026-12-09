@@ -11,9 +11,9 @@ import type { PromoOrderRow } from "@/lib/promo/order";
  * Кто заказывает промо: Mini App (Telegram) или веб-аккаунт.
  * Заказывать может любой пользователь бота, релиз через нас не нужен.
  */
-export type PromoActor = ReleaseActor & { telegramUsername?: string | null };
+type PromoActor = ReleaseActor & { telegramUsername?: string | null };
 
-export type PromoRouteContext =
+type PromoRouteContext =
   | { ok: true; actor: PromoActor; admin: SupabaseClient }
   | { ok: false; response: Response };
 
@@ -76,7 +76,7 @@ export async function promoOwnerFilter(admin: SupabaseClient, actor: PromoActor)
   return parts.join(",");
 }
 
-export async function isPromoOrderOwner(
+async function isPromoOrderOwner(
   admin: SupabaseClient,
   order: Pick<PromoOrderRow, "telegram_id" | "user_uuid">,
   actor: PromoActor

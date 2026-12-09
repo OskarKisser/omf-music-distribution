@@ -2,22 +2,6 @@
 export const USER_REQUEST_TIMEOUT_MESSAGE =
   "Сервер не ответил вовремя. Проверьте интернет и попробуйте ещё раз.";
 
-/**
- * Для отладки: Supabase/PostgREST часто отдаёт plain object — `String(err)` даёт `[object Object]`.
- * Сериализует собственные поля объекта (в т.ч. message, code, details, hint).
- */
-export function stringifyErrorForDebug(err: unknown): string | null {
-  if (err == null) return null;
-  if (typeof err === "object" && err !== null) {
-    try {
-      return JSON.stringify(err, Object.getOwnPropertyNames(err));
-    } catch {
-      return String(err);
-    }
-  }
-  return String(err);
-}
-
 /** Сообщение для UI из Error, PostgREST или plain object (Supabase часто кидает не Error). */
 export function formatErrorMessage(err: unknown, fallback: string): string {
   if (err instanceof Error && err.message) return err.message;
@@ -40,28 +24,6 @@ export function isMissingReleasesColumnError(err: unknown, column: string): bool
   return m.includes(c) && (m.includes("schema cache") || m.includes("could not find"));
 }
 
-/**
- * Убирает из payload поля, по которым пришла ошибка «column … does not exist».
- * Возвращает null, если колонку определить нельзя — тогда повторять бессмысленно.
- */
-export function tryOmitMissingReleasesColumns(
-  err: unknown,
-  payload: Record<string, unknown>
-): Record<string, unknown> | null {
-  if (isMissingReleasesColumnError(err, "artist_links") || isMissingReleasesColumnError(err, "has_existing_profiles")) {
-    const { artist_links: _a, has_existing_profiles: _h, ...rest } = payload;
-    return rest;
-  }
-  if (
-    isMissingReleasesColumnError(err, "performance_language") ||
-    isMissingReleasesColumnError(err, "collaborators")
-  ) {
-    const { performance_language: _p, collaborators: _c, ...rest } = payload;
-    return rest;
-  }
-  return null;
-}
-
 /** Поля PostgREST/Supabase для логов и отладки (Network /rest/v1/...). */
 export function getPostgrestErrorPayload(err: unknown): {
   message: string;
@@ -77,30 +39,6 @@ export function getPostgrestErrorPayload(err: unknown): {
     ...(typeof o?.details === "string" ? { details: o.details } : {}),
     ...(typeof o?.hint === "string" ? { hint: o.hint } : {})
   };
-}
-
-/** PostgREST / Postgres: отказ по RLS (INSERT/UPDATE policy). */
-export function isPostgrestRlsViolation(err: unknown): boolean {
-  const msg = formatErrorMessage(err, "").toLowerCase();
-  const code =
-    typeof err === "object" && err !== null && "code" in err
-      ? String((err as { code: unknown }).code)
-      : "";
-  return (
-    msg.includes("row-level security") ||
-    (msg.includes("policy") && msg.includes("violation")) ||
-    msg.includes("permission denied for") ||
-    code === "42501"
-  );
-}
-
-/** Явный лог при отказе RLS на INSERT в `tracks` (отладка политик Supabase). */
-export function logSupabaseTracksInsertRlsDenied(context: string, err: unknown): void {
-  if (!isPostgrestRlsViolation(err)) return;
-  console.error("Ошибка прав доступа в Supabase (INSERT policy)", {
-    context,
-    ...getPostgrestErrorPayload(err)
-  });
 }
 
 /** Лог в терминал (API routes / server actions): полный объект PostgREST. */

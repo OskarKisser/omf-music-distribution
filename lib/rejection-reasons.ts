@@ -75,8 +75,6 @@ export const REJECT_REASONS = [
   hint: string;
   faqTopic: FaqTopicKey | null;
 }[];
-
-export type RejectReasonKey = (typeof REJECT_REASONS)[number]["key"];
 export type RejectReason = (typeof REJECT_REASONS)[number];
 
 export function findRejectReason(key: string): RejectReason | null {

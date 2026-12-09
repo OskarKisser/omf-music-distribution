@@ -55,7 +55,7 @@ export function referralLink(code: string): string | null {
   return `${base}?startapp=${referralStartParam(code)}`;
 }
 
-export async function getOrCreateReferralCode(admin: SupabaseClient, telegramId: string): Promise<string | null> {
+async function getOrCreateReferralCode(admin: SupabaseClient, telegramId: string): Promise<string | null> {
   const load = async () => {
     const { data, error } = await admin
       .from("referral_codes")
@@ -84,7 +84,7 @@ export async function getOrCreateReferralCode(admin: SupabaseClient, telegramId:
   return null;
 }
 
-export type AttributeResult = "attributed" | "already" | "not_new" | "self" | "unknown_code" | "error";
+type AttributeResult = "attributed" | "already" | "not_new" | "self" | "unknown_code" | "error";
 
 /** Привязать друга к пригласившему. Только новые пользователи: ни одного релиза, даже черновика. */
 export async function attributeReferral(
@@ -181,7 +181,7 @@ export async function getReferralSummary(
 }
 
 /** «@ник» или «tg id N» — по последнему релизу этого пользователя. */
-export async function telegramLabel(admin: SupabaseClient, tid: string): Promise<string> {
+async function telegramLabel(admin: SupabaseClient, tid: string): Promise<string> {
   const { data } = await admin
     .from("releases")
     .select("telegram_username")
@@ -196,7 +196,7 @@ export async function telegramLabel(admin: SupabaseClient, tid: string): Promise
 }
 
 /** Для сообщений бота (HTML): @ник как есть, а «tg id N» — ссылкой на профиль. */
-export function telegramLabelHtml(label: string, tid: string): string {
+function telegramLabelHtml(label: string, tid: string): string {
   return label.startsWith("@")
     ? escapeHtml(label)
     : `<a href="tg://user?id=${escapeHtml(tid)}">${escapeHtml(label)}</a>`;
@@ -258,7 +258,7 @@ export async function referralPaymentLines(admin: SupabaseClient, release: Relea
   }
 }
 
-export type PayoutResult =
+type PayoutResult =
   | {
       ok: true;
       referrerLabel: string;
@@ -358,10 +358,6 @@ export async function applyReferralPaymentChange(
 }
 
 const PAYOUT_CALLBACK_RE = /^ref:out:(\d{1,20})$/;
-
-export function referralPayoutCallbackData(refereeTelegramId: string): string {
-  return `ref:out:${refereeTelegramId}`;
-}
 
 /** Нажатие «Выплатил» в сообщении админу. Принимаем только от админа. */
 export async function handleReferralCallback(

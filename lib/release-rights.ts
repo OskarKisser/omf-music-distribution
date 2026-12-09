@@ -1,6 +1,6 @@
 /** Условия использования бита (колонка `releases.license_type`). */
 export const LICENSE_TYPE_VALUES = ["own", "exclusive", "lease", "free"] as const;
-export type LicenseType = (typeof LICENSE_TYPE_VALUES)[number];
+type LicenseType = (typeof LICENSE_TYPE_VALUES)[number];
 
 export const LICENSE_TYPE_LABELS: Record<LicenseType, string> = {
   own: "Свой бит (я автор музыки)",

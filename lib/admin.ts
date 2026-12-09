@@ -122,7 +122,7 @@ export async function isAdminUiByWebSession(): Promise<boolean> {
  * В `next dev` в обычном браузере без Mini App подставляется `X-Dev-Telegram-User-Id`
  * из `NEXT_PUBLIC_ADMIN_TELEGRAM_ID`, иначе по умолчанию уходит `1` и сервер отвечает 403.
  */
-export function getTelegramApiAuthHeadersForAdminApi(): Record<string, string> {
+function getTelegramApiAuthHeadersForAdminApi(): Record<string, string> {
   const uid = getTelegramUserId();
   if (uid != null) {
     return getTelegramApiAuthHeaders();

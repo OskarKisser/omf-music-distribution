@@ -3,7 +3,6 @@
 import { AdminEmpty } from "@/components/admin/AdminEmpty";
 import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import useSWR from "swr";
 import { toast } from "sonner";

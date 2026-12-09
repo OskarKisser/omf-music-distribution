@@ -55,11 +55,7 @@ function hashSeed(seed: string): number {
   return Math.abs(h);
 }
 
-export function getStickerLabel(status: CanonicalReleaseStatus): string | null {
-  return STICKERS[status]?.label ?? null;
-}
-
-export type ReleaseSleeveProps = {
+type ReleaseSleeveProps = {
   title: string;
   artist?: string | null;
   coverUrl?: string | null;

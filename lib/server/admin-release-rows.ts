@@ -2,7 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { ReleaseRecord, ReleaseTrackRow } from "@/repositories/releases.repo";
 import type { ModerationQueueApiRow } from "@/types/admin";
 
-export const ADMIN_TRACKS_SELECT =
+const ADMIN_TRACKS_SELECT =
   "id, release_id, user_id, index, position, title, explicit, file_path, lyrics, duration";
 
 /** Раскладывает треки по релизам (сортировка по `index`) и собирает строки очереди/истории. */

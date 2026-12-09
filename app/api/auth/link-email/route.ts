@@ -7,7 +7,7 @@
  * - email and password in request body
  */
 
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import { z } from "zod";
 import { withTelegramAuth } from "@/lib/api/with-telegram-auth";
 import { getUserProfileByTelegramId, linkEmailToTelegramAccount } from "@/lib/auth/hybrid-auth";

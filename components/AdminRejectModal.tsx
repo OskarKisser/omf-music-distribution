@@ -15,9 +15,6 @@ import {
 import { cn } from "@/lib/utils";
 import { BusyLabel } from "@/components/BusyLabel";
 
-/** Пресеты причин возврата; общий список с экраном артиста (`lib/rejection-reasons`). */
-export const ADMIN_REJECT_PRESETS = REJECT_REASONS;
-
 type Props = {
   open: boolean;
   busy: boolean;

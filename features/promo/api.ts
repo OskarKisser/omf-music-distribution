@@ -21,7 +21,7 @@ export type PromoExample = {
   mood: PromoMood;
 };
 
-export type PromoCatalog = {
+type PromoCatalog = {
   settings: {
     is_enabled: boolean;
     price_rub: number;
@@ -48,7 +48,7 @@ export type PromoOrder = PromoOrderRow & {
 
 export type PromoResult = { snippet_idx: number; variant: "full" | "light"; url: string; bytes: number };
 
-export type PromoPatch = Partial<{
+type PromoPatch = Partial<{
   style: PromoStyle | null;
   mood: PromoMood | null;
   artist: string | null;
@@ -96,7 +96,7 @@ export async function submitPromoOrder(id: number): Promise<{ order: PromoOrder;
 }
 
 /** Тип файла по MIME, а если браузер его не дал (бывает с wav в Telegram на iOS) — по расширению. */
-export function detectPromoMime(kind: PromoFileKind, file: File): string | null {
+function detectPromoMime(kind: PromoFileKind, file: File): string | null {
   const table = kind === "cover" ? PROMO_COVER_TYPES : PROMO_TRACK_TYPES;
   const t = file.type.trim().toLowerCase();
   if (t && table[t]) return t === "audio/mp3" ? "audio/mpeg" : t === "audio/x-wav" || t === "audio/wave" || t === "audio/vnd.wave" ? "audio/wav" : t;

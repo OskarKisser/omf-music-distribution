@@ -3,7 +3,7 @@
 import { getAdminApiAuthHeaders } from "@/lib/admin";
 import type { ModerationQueueApiRow } from "@/types/admin";
 
-export type ModerationHistoryResult = {
+type ModerationHistoryResult = {
   rows: ModerationQueueApiRow[];
   truncated: boolean;
 };

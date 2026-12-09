@@ -7,7 +7,7 @@ import type { NextStepKind } from "@/lib/release-next-step";
 import type { CanonicalReleaseStatus } from "@/lib/release-status";
 import { cn } from "@/lib/utils";
 
-export type ReleaseRowProps = {
+type ReleaseRowProps = {
   id: string;
   title: string;
   artist?: string | null;
@@ -29,7 +29,7 @@ export type ReleaseRowProps = {
 
 const MONTHS = ["янв", "фев", "мар", "апр", "мая", "июн", "июл", "авг", "сен", "окт", "ноя", "дек"];
 
-export function shortReleaseDate(iso: string | null | undefined): string | null {
+function shortReleaseDate(iso: string | null | undefined): string | null {
   if (!iso) return null;
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);
   if (!m) return null;

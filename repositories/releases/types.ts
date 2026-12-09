@@ -1,13 +1,7 @@
 import { MAX_WAV_MB } from "@/lib/storage-buckets";
-import {
-  RELEASE_STATUS_VALUES,
-  RELEASE_TYPE_VALUES,
-  type ReleaseStatus,
-  type ReleaseType
-} from "../../lib/db-enums";
+import type { ReleaseStatus, ReleaseType } from "../../lib/db-enums";
 
 export type { ReleaseStatus, ReleaseType };
-export { RELEASE_STATUS_VALUES, RELEASE_TYPE_VALUES };
 
 /** Лимиты и допустимые MIME (строгая проверка до загрузки в Storage) */
 export const RELEASE_FILE_LIMITS = {
@@ -26,21 +20,6 @@ export const ALLOWED_AUDIO_MIME = new Set([
 
 /** Обложка: только JPEG / PNG */
 export const ALLOWED_ARTWORK_MIME = new Set(["image/jpeg", "image/png", "image/jpg"]);
-
-export type ReleaseStep1Payload = {
-  user_id: number;
-  /** Дублирует Telegram id (для колонки `telegram_id` и RLS). */
-  telegram_id: number;
-  /** Логин без @; может быть null, если у аккаунта нет username. */
-  telegram_username: string | null;
-  client_request_id: string;
-  artist_name: string;
-  track_name: string;
-  release_type: ReleaseType;
-  genre: string;
-  release_date: string;
-  explicit: boolean;
-};
 
 export type ReleaseStep2Payload = {
   isrc?: string | null;
@@ -140,11 +119,6 @@ export type UploadAssetOptions = {
   markReleaseFailedOnError?: {
     releaseId: string;
   };
-};
-
-export type SubmitReleaseParams = {
-  releaseId: string;
-  clientRequestId: string;
 };
 
 /** Строка таблицы `public.tracks` (см. миграцию 20260330120000_tracks_table.sql). */

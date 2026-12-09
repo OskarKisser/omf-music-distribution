@@ -4,7 +4,7 @@
  */
 import { callBotApiResult, type BotApiResult } from "@/lib/telegram-bot.server";
 
-export type WidgetMessage = { message_id: number; chat: { id: number } };
+type WidgetMessage = { message_id: number; chat: { id: number } };
 
 /** Апдейт `widget_query`: запрос из карточки (W.request). */
 export type WidgetQuery = {
@@ -67,7 +67,7 @@ export function answerWidgetQuery(widgetQueryId: string, data: string): Promise<
   return callBotApiResult("answerWidgetQuery", { widget_query_id: widgetQueryId, data }, QUERY_TIMEOUT_MS);
 }
 
-export type BotCommand = { command: string; description: string };
+type BotCommand = { command: string; description: string };
 
 export function setMyCommands(
   commands: BotCommand[],

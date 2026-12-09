@@ -10,7 +10,7 @@ import { ShineBorder } from "@/components/magicui/shine-border";
 
 const SHARE_TEXT = `Выпускаю музыку через omf — по моей ссылке скидка ${formatRub(REFEREE_DISCOUNT_RUB)} на первый релиз.`;
 
-export function shareReferralLink(link: string): void {
+function shareReferralLink(link: string): void {
   const url = `https://t.me/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent(SHARE_TEXT)}`;
   const webApp = getTelegramWebApp();
   if (webApp?.openTelegramLink) {
@@ -132,32 +132,5 @@ export function ReferralInviteLink({ className }: { className?: string }) {
       <Gift className="h-[15px] w-[15px] text-omf-faint" strokeWidth={1.5} aria-hidden />
       Пригласить друга, +{formatRub(REFERRER_REWARD_RUB)}
     </button>
-  );
-}
-
-/** Компактная строка на главном экране: ведёт к отправке ссылки другу. Только в Telegram, когда ссылка готова. */
-export function ReferralInviteRow() {
-  const { data } = useReferral();
-  if (!data?.link) return null;
-  const link = data.link;
-  return (
-    <section aria-label="Пригласи друга" className="mb-6 border-y border-omf-line">
-      <button
-        type="button"
-        onClick={() => {
-          triggerHaptic("light");
-          shareReferralLink(link);
-        }}
-        className="omf-focus flex w-full items-center gap-3 py-3.5 text-left transition-colors hover:bg-omf-surface"
-      >
-        <span className="text-[18px]" aria-hidden>
-          🎁
-        </span>
-        <span className="min-w-0 flex-1 text-[15px] font-medium text-omf-ink">
-          Пригласи друга: ему −{formatRub(REFEREE_DISCOUNT_RUB)}, тебе +{formatRub(REFERRER_REWARD_RUB)}
-        </span>
-        <span className="shrink-0 text-[14px] text-omf-ultra-text">Отправить</span>
-      </button>
-    </section>
   );
 }

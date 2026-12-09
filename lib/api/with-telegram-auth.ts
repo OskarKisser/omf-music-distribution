@@ -69,7 +69,7 @@ export type TelegramAuthContext = {
   authDate: number | null;
 };
 
-export type WithTelegramAuthOptions = VerifyTelegramInitDataOptions;
+type WithTelegramAuthOptions = VerifyTelegramInitDataOptions;
 
 type TelegramAuthHandler = (
   request: NextRequest,

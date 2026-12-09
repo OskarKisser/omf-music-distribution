@@ -1,8 +1,8 @@
 import crypto from "crypto";
 
 /** Время жизни ссылки на скачивание, секунды. */
-export const ADMIN_DOWNLOAD_TTL_SECONDS = 120;
-export const ADMIN_DOWNLOAD_PARAM = "dl";
+const ADMIN_DOWNLOAD_TTL_SECONDS = 120;
+const ADMIN_DOWNLOAD_PARAM = "dl";
 
 /** Разрешённые пути: скачивание файлов релиза и архива заказа промо (GET) из админ API. */
 const ALLOWED_PATH =

@@ -6,7 +6,7 @@ import { isTelegramMiniApp, getTelegramWebApp } from "@/lib/telegram";
 /**
  * Скачивание файла из админ API (Telegram initData / dev-заголовки).
  */
-export async function fetchAdminBlobDownload(path: string): Promise<{ blob: Blob; filename: string }> {
+async function fetchAdminBlobDownload(path: string): Promise<{ blob: Blob; filename: string }> {
   const authHeaders = await getAdminApiAuthHeaders();
   const res = await fetch(path, {
     method: "GET",
@@ -49,7 +49,7 @@ export async function fetchAdminBlobDownload(path: string): Promise<{ blob: Blob
   return { blob, filename };
 }
 
-export function triggerBrowserDownload(blob: Blob, filename: string): void {
+function triggerBrowserDownload(blob: Blob, filename: string): void {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;

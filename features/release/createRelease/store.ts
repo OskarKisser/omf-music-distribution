@@ -17,14 +17,14 @@ import { unionFeaturingNamesFromTracks } from "@/lib/collaborators";
 import { parsePerformanceLanguage } from "@/lib/performance-language";
 import { EMPTY_ARTIST_LINKS, type ArtistLinksState } from "@/lib/artist-links";
 
-export type TrackFileMeta = {
+type TrackFileMeta = {
   name: string;
   size: number;
   type: string;
   lastModified: number;
 };
 
-export type CreateReleaseDraftState = {
+type CreateReleaseDraftState = {
   // identity / context (Telegram id как строка — совпадает с TEXT в БД и фильтрами)
   userId: string | null;
   telegramName: string | null;
@@ -108,7 +108,7 @@ type CreateReleaseDraftActions = {
   resumeFromDraft: (payload: ResumeDraftPayload) => void;
 };
 
-export type CreateReleaseDraftStore = CreateReleaseDraftState & CreateReleaseDraftActions;
+type CreateReleaseDraftStore = CreateReleaseDraftState & CreateReleaseDraftActions;
 
 // Standalone selectors — always recomputed from current state, never frozen by Object.assign
 export const selectIsMetadataComplete = (s: CreateReleaseDraftStore) =>
@@ -117,13 +117,6 @@ export const selectIsAssetsComplete = (s: CreateReleaseDraftStore) =>
   isAssetsComplete({ artworkUrl: s.artworkUrl });
 export const selectIsTracksComplete = (s: CreateReleaseDraftStore) =>
   isTracksComplete({ tracks: s.tracks }, s.metadata.releaseType);
-
-/** Язык исполнения (паспорт). */
-export const selectPerformanceLanguage = (s: CreateReleaseDraftStore) => s.metadata.language;
-/** Explicit на уровне релиза (как в БД `explicit`). */
-export const selectIsExplicit = (s: CreateReleaseDraftStore) => s.metadata.explicit;
-/** Плановая дата релиза (`metadata.releaseDate`). */
-export const selectPlannedReleaseDate = (s: CreateReleaseDraftStore) => s.metadata.releaseDate;
 
 /**
  * Производное: все слоты треков имеют URL из БД/Storage — не дублируем отдельным флагом в стейте.
@@ -140,7 +133,7 @@ export const selectTracksWavFullySynced = (s: CreateReleaseDraftStore): boolean 
 };
 
 /** Данные для восстановления черновика из БД (Dashboard и др.). */
-export type ResumeDraftPayload = {
+type ResumeDraftPayload = {
   releaseId: string;
   clientRequestId: string | null;
   metadata: CreateMetadata;
