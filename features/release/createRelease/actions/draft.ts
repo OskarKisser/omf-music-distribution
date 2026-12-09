@@ -7,7 +7,7 @@ import type { ReleaseRecord, UpdateReleasePatch } from "@/repositories/releases.
 import type { CreateMetadata, CreateTrack } from "../types";
 import { metadataSchema } from "../schemas";
 import { useCreateReleaseDraftStore } from "../store";
-import { createSupabaseBrowser } from "@/lib/supabase";
+import { loadSupabaseBrowser } from "@/lib/supabase-lazy";
 import { RELEASE_TYPE_VALUES } from "@/lib/db-enums";
 import { artistLinksToJson } from "@/lib/artist-links";
 import { buildCollaboratorsPayloadForDb, unionFeaturingNamesFromTracks } from "@/lib/collaborators";
@@ -48,7 +48,7 @@ export async function ensureDraftRelease(): Promise<ReleaseRecord | null> {
 
   const {
     data: { session }
-  } = await createSupabaseBrowser().auth.getSession();
+  } = await (await loadSupabaseBrowser()).auth.getSession();
 
   const hasIdentity =
     Boolean(tgUser?.id) || (storeUid != null && storeUid > 0) || Boolean(session?.user);

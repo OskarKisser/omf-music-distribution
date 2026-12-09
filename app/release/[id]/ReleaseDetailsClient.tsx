@@ -22,7 +22,7 @@ import { shouldShowSmartLinkCta } from "@/lib/smart-link-cta";
 import { markStatusSeen } from "@/lib/seen-release-status";
 import { isAdminUi } from "@/lib/admin";
 import { USER_REQUEST_TIMEOUT_MESSAGE } from "@/lib/errors";
-import { supabase } from "@/lib/supabase";
+import { loadSupabaseBrowser } from "@/lib/supabase-lazy";
 import { getTelegramUserId, initTelegramWebApp } from "@/lib/telegram";
 import { getReleaseDisplayTitle } from "@/repositories/releases/types";
 import {
@@ -205,9 +205,15 @@ export default function ReleaseDetailsClient() {
   useEffect(() => {
     debugInit("release/details", "init start");
     initTelegramWebApp();
-    setUserId(getTelegramUserId());
-    void supabase.auth
-      .getSession()
+    const tid = getTelegramUserId();
+    setUserId(tid);
+    // Mini App: пользователь уже известен — веб-сессию не проверяем и клиент Supabase не грузим.
+    if (tid != null) {
+      setIdentityResolved(true);
+      return;
+    }
+    void loadSupabaseBrowser()
+      .then((sb) => sb.auth.getSession())
       .then(({ data: { session } }) => {
         setWebUserId(session?.user?.id ?? null);
       })

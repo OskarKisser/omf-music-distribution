@@ -1,7 +1,7 @@
 "use client";
 
 import useSWR from "swr";
-import { createSupabaseBrowser } from "@/lib/supabase";
+import { loadSupabaseBrowser } from "@/lib/supabase-lazy";
 import type { UserProfile } from "@/lib/auth/hybrid-auth";
 
 const USERS_PROFILE_COLUMNS =
@@ -15,7 +15,7 @@ const USERS_PROFILE_COLUMNS =
 async function fetchProfileFromPublicUsers(
   userId: string
 ): Promise<UserProfile | null> {
-  const supabase = createSupabaseBrowser();
+  const supabase = await loadSupabaseBrowser();
   const { data, error } = await supabase
     .from("users")
     .select(USERS_PROFILE_COLUMNS)
@@ -27,7 +27,7 @@ async function fetchProfileFromPublicUsers(
 }
 
 async function fetchAuthProfile(): Promise<UserProfile | null> {
-  const supabase = createSupabaseBrowser();
+  const supabase = await loadSupabaseBrowser();
   const {
     data: { session }
   } = await supabase.auth.getSession();

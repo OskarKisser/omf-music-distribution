@@ -1,5 +1,5 @@
 import { getTelegramApiAuthHeaders, getTelegramUserId } from "./telegram";
-import { createSupabaseBrowser } from "./supabase";
+import { loadSupabaseBrowser } from "./supabase-lazy";
 
 function parsePositiveTelegramId(raw: string): number | null {
   const trimmed = raw.trim();
@@ -93,8 +93,10 @@ export function forgetWebAdmin(): void {
 }
 
 export async function isAdminUiByWebSession(): Promise<boolean> {
+  // Mini App: админа определяет Telegram id (isAdminUi), веб-сессии там нет — клиент Supabase не грузим.
+  if (getTelegramUserId() != null) return false;
   try {
-    const supabase = createSupabaseBrowser();
+    const supabase = await loadSupabaseBrowser();
     const {
       data: { session }
     } = await supabase.auth.getSession();
@@ -139,7 +141,7 @@ export async function getAdminApiAuthHeaders(): Promise<Record<string, string>> 
     ...getTelegramApiAuthHeadersForAdminApi()
   };
   try {
-    const supabase = createSupabaseBrowser();
+    const supabase = await loadSupabaseBrowser();
     const {
       data: { session }
     } = await supabase.auth.getSession();

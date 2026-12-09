@@ -13,7 +13,7 @@ import {
   initTelegramWebApp,
   type TelegramUser
 } from "@/lib/telegram";
-import { createSupabaseBrowser } from "@/lib/supabase";
+import { loadSupabaseBrowser } from "@/lib/supabase-lazy";
 import { USER_REQUEST_TIMEOUT_MESSAGE } from "@/lib/errors";
 import { SWR_LIST_OPTIONS } from "@/lib/swr-config";
 import { withRequestTimeout } from "@/lib/withRequestTimeout";
@@ -267,8 +267,6 @@ export function useReleases() {
       };
     }
 
-    const supabase = createSupabaseBrowser();
-
     const applySession = (session: Session | null) => {
       if (cancelled) return;
       if (telegramModeLocked || isTelegramClientShell()) {
@@ -314,14 +312,19 @@ export function useReleases() {
       setAuthReady(true);
     };
 
-    void supabase.auth.getSession().then(({ data: { session } }) => {
-      applySession(session);
-    });
-
-    const {
-      data: { subscription }
-    } = supabase.auth.onAuthStateChange((_event, session) => {
-      applySession(session);
+    // Клиент Supabase нужен только для веб-сессии — грузим его отдельным чанком.
+    let unsubscribe: (() => void) | null = null;
+    void loadSupabaseBrowser().then((supabase) => {
+      if (cancelled) return;
+      void supabase.auth.getSession().then(({ data: { session } }) => {
+        applySession(session);
+      });
+      const {
+        data: { subscription }
+      } = supabase.auth.onAuthStateChange((_event, session) => {
+        applySession(session);
+      });
+      unsubscribe = () => subscription.unsubscribe();
     });
 
     const poll = window.setInterval(() => {
@@ -340,7 +343,7 @@ export function useReleases() {
     return () => {
       cancelled = true;
       window.clearInterval(poll);
-      subscription.unsubscribe();
+      unsubscribe?.();
     };
   }, []);
 

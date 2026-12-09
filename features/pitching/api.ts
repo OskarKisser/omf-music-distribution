@@ -1,7 +1,7 @@
 "use client";
 
 import { releaseApiRequest } from "@/lib/api/release-client";
-import { createSupabaseBrowser } from "@/lib/supabase";
+import { loadSupabaseBrowser } from "@/lib/supabase-lazy";
 import {
   PRESS_PHOTO_MAX_BYTES,
   PRESS_PHOTO_MAX_MB,
@@ -62,7 +62,7 @@ export async function uploadPressPhoto(releaseId: string, file: File): Promise<s
     `/api/releases/${releaseId}/press-kit/photo-upload`,
     { method: "POST", body: { mime: file.type, size: file.size } }
   );
-  const { error } = await createSupabaseBrowser()
+  const { error } = await (await loadSupabaseBrowser())
     .storage.from(ticket.bucket)
     .uploadToSignedUrl(ticket.path, ticket.token, file, { contentType: file.type });
   if (error) throw new Error("Фото не загрузилось. Проверь интернет и попробуй ещё раз.");
