@@ -83,7 +83,7 @@
     "supabase": "^2.122.1",
     "tailwindcss": "^3.4.19",
     "tailwindcss-animate": "^1.0.7",
-    "typescript": "^5.0.0",
+    "typescript": "^7.0.2",
     "vitest": "^4.1.12"
   },
   "overrides": {
