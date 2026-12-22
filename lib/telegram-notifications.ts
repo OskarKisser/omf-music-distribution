@@ -3,9 +3,13 @@
  * Токен только на сервере; ошибки не пробрасываются наружу.
  */
 
-import { sendTelegramBotMessage } from "@/lib/telegram-bot.server";
+import { sendTelegramBotMessage, type InlineKeyboard } from "@/lib/telegram-bot.server";
 
-export async function sendTelegramNotification(chatId: string, message: string): Promise<void> {
+export async function sendTelegramNotification(
+  chatId: string,
+  message: string,
+  replyMarkup?: InlineKeyboard
+): Promise<void> {
   try {
     if (!process.env.TELEGRAM_BOT_TOKEN?.trim()) {
       console.warn("[sendTelegramNotification] TELEGRAM_BOT_TOKEN is not set, skip");
@@ -20,7 +24,8 @@ export async function sendTelegramNotification(chatId: string, message: string):
     const result = await sendTelegramBotMessage({
       chatId: trimmed,
       text: message,
-      parseMode: "HTML"
+      parseMode: "HTML",
+      ...(replyMarkup ? { replyMarkup } : {})
     });
     if (!result.ok) {
       console.error("[sendTelegramNotification] Telegram API:", result.error);

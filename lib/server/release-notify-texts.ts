@@ -61,3 +61,25 @@ export function releaseDayMessage(title: string, link: string | null): string {
     ? `${head}Поделись ссылкой со слушателями и в соцсетях: <a href="${escapeHtml(link)}">${escapeHtml(link)}</a>`
     : `${head}Релиз появится на площадках в течение дня. Поздравляем!`;
 }
+
+/** За несколько дней до выхода: что ещё можно успеть. `pitching` / `promo` — что предложить. */
+export function beforeReleaseMessage(
+  title: string,
+  releaseDate: string | null | undefined,
+  offer: { pitching: boolean; promo: boolean }
+): string {
+  const date = formatReleaseDateDayMonthRu(releaseDate);
+  const lines = [
+    offer.pitching ? "• <b>Питчинг</b>: расскажи о треке, и мы покажем его редакторам плейлистов" : null,
+    offer.promo ? "• <b>Промо-ролик</b>: вертикальное видео для Reels, TikTok и Shorts" : null
+  ].filter(Boolean);
+  return `⏳ <b>«${safeTitle(title)}» выходит${date ? ` ${date}` : " скоро"}.</b>\n\nДо выхода ещё можно успеть:\n${lines.join("\n")}`;
+}
+
+/** Через несколько недель после выхода, если нового релиза ещё нет. */
+export function nextReleaseMessage(title: string): string {
+  return (
+    `🎧 <b>Прошло несколько недель с выхода «${safeTitle(title)}».</b>\n\n` +
+    `Готовишь следующий релиз? Имя, ФИО и ссылки на профили подставим сами, останется новый трек и обложка.`
+  );
+}

@@ -98,7 +98,7 @@ function ToggleRow({
 const NOTIFY_ROWS = [
   { key: "push_notifications", label: "Решение модератора", hint: "Принят релиз или нужно что-то поправить" },
   { key: "notify_draft_reminder", label: "Напоминание о черновике", hint: "Если релиз начат и не отправлен" },
-  { key: "notify_release_day", label: "День выхода релиза", hint: "Поздравим и пришлём ссылку" }
+  { key: "notify_release_day", label: "Вокруг выхода релиза", hint: "Поздравим, напомним про питчинг, промо и следующий релиз" }
 ] as const;
 
 type NotifyKey = (typeof NOTIFY_ROWS)[number]["key"];

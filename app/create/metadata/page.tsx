@@ -29,6 +29,7 @@ import {
   hydrateFromReleaseId,
   initUserContextInStore,
   saveDraftAction,
+  startReleaseFromPrevious,
   syncPassportFormToReleaseDraft
 } from "@/features/release/createRelease/actions";
 import { logClientError } from "@/lib/logger";
@@ -203,6 +204,26 @@ function CreateMetadataPageInner() {
     }
     router.replace("/create/metadata");
   }, [formatParam, releaseIdParam, hasHydrated, setValue, setMetadata, setTracks, router]);
+
+  // Кнопка бота «Начать новый релиз» (?from=<id прошлого>): имя, ФИО, жанр и профили уже заполнены.
+  const fromParam = searchParams.get("from");
+  const didPrefillRef = useRef(false);
+  useEffect(() => {
+    if (releaseIdParam || !fromParam || !hasHydrated || didPrefillRef.current) return;
+    didPrefillRef.current = true;
+    void (async () => {
+      try {
+        const metadata = { ...(await startReleaseFromPrevious(fromParam)), label: FIXED_RELEASE_LABEL };
+        reset(metadata, { keepDirty: false });
+        lastSyncedValuesRef.current = JSON.stringify(metadata);
+      } catch (error) {
+        // Не страшно: артист просто заполнит паспорт сам.
+        console.warn("[create/metadata] prefill failed", error);
+        toast.error("Не получилось подставить данные прошлого релиза. Заполни их сам.");
+      }
+      router.replace("/create/metadata");
+    })();
+  }, [fromParam, releaseIdParam, hasHydrated, reset, router]);
 
   // Single: keep store track list aligned with one WAV slot (avoid orphan trackFiles after EP → Single).
   useEffect(() => {

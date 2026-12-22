@@ -1,25 +1,20 @@
 "use client";
 
 import { useEffect } from "react";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { mutate } from "swr";
-import { getAdminTelegramIdForUi, telegramIdsEqual } from "@/lib/admin";
 import {
   acquireTelegramClosingConfirmation,
   getTelegramStartParam,
   getTelegramWebApp,
-  getTelegramUserId,
   initTelegramWebApp,
   isTelegramClientShell,
   releaseTelegramClosingConfirmation
 } from "@/lib/telegram";
 import { releaseApiRequest } from "@/lib/api/release-client";
 import { parseReferralStartParam } from "@/lib/referral";
-import { widgetDeepLinkPath } from "@/lib/widget-deeplink";
+import { finishTelegramStartPath } from "@/lib/start-path";
 import { REFERRAL_SWR_KEY } from "@/lib/hooks/useReferral";
-
-/** Переход по ссылке из карточки — один раз за запуск, иначе «Назад» на главную снова уводил бы на релиз. */
-let deepLinkUsed = false;
 
 const REFERRAL_DONE_KEY = "omf:referral-attributed";
 /** telegram-web-app.js подключается позже первого эффекта — ждём WebApp до ~10 с. */
@@ -69,8 +64,11 @@ function attributeReferralOnce(): () => void {
 }
 
 export function TelegramBootstrap() {
-  const router = useRouter();
   const pathname = usePathname();
+
+  useEffect(() => {
+    if (pathname !== "/") finishTelegramStartPath();
+  }, [pathname]);
 
   useEffect(() => {
     initTelegramWebApp();
@@ -102,21 +100,7 @@ export function TelegramBootstrap() {
           });
       }
     }
-
-    const startParam = getTelegramStartParam();
-    const userId = getTelegramUserId();
-    const adminId = getAdminTelegramIdForUi();
-    const isAdmin = adminId !== null && userId !== null && telegramIdsEqual(userId, adminId);
-    if (startParam === "admin" && isAdmin && pathname === "/") {
-      router.replace("/admin");
-    }
-    // Кнопка «Открыть в приложении» в карточке бота ведёт сразу на нужный релиз.
-    const deepLink = widgetDeepLinkPath(startParam, isAdmin);
-    if (deepLink && pathname === "/" && !deepLinkUsed) {
-      deepLinkUsed = true;
-      router.replace(deepLink);
-    }
-  }, [pathname, router]);
+  }, []);
 
   return null;
 }
