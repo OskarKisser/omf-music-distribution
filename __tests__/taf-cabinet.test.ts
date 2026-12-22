@@ -71,6 +71,15 @@ describe("поля для кабинета", () => {
   });
 });
 
+describe("альбом", () => {
+  it("общие текст и мат не приписывает трекам наугад, а подсказывает", () => {
+    const bare = [0, 1].map((i) => ({ ...track(i, `T${i}`), explicit: false, lyrics: "" }));
+    const { payload, warnings } = buildCabinetPayload({ ...release, explicit: true, lyrics: "общий" } as AdminReleaseRow, bare);
+    expect(payload.tracks.map((t) => [t.is_explicit, t.lyrics])).toEqual([[false, ""], [false, ""]]);
+    expect(warnings).toEqual(expect.arrayContaining(["добавь тексты к трекам", "отметь мат у нужных треков"]));
+  });
+});
+
 describe("язык", () => {
   const first = (performance_language: string) =>
     buildCabinetPayload({ ...release, performance_language } as AdminReleaseRow, [track(0, "A")]).payload.tracks[0];
@@ -156,6 +165,42 @@ describe("черновик в кабинете", () => {
     ];
     expect(await (await send()).json()).toMatchObject({ done: true });
     expect(calls.slice(2)).toEqual(["POST /releases/9/tracks/102/audio"]);
+  });
+
+  it("альбом: WAV попадает в свой трек, даже если кабинет вернул треки не по порядку", async () => {
+    list = [
+      {
+        id: 9,
+        status: "draft",
+        note_to_label: `OMF ID: ${ID}`,
+        has_cover: true,
+        tracks: [{ id: 700, position: 3 }, { id: 900, position: 1 }, { id: 800, position: 2 }]
+      }
+    ];
+    useRelease(release, [track(2, "C"), track(0, "A"), track(1, "B")]);
+    await send();
+    expect(download.mock.calls.map((c) => c[1])).toEqual(["https://x/0.wav", "https://x/1.wav", "https://x/2.wav"]);
+    expect(calls.slice(2).map((c) => c.match(/tracks\/(\d+)/)?.[1])).toEqual(["900", "800", "700"]);
+  });
+
+  it("короткий 502 переживает сам, но черновик вслепую не повторяет", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout"] });
+    const ok = globalThis.fetch;
+    const failed = new Set<string>();
+    vi.stubGlobal("fetch", async (url: string, init: RequestInit = {}) => {
+      const key = `${init.method ?? "GET"} ${new URL(url).pathname}`;
+      if (failed.has(key)) return ok(url, init);
+      failed.add(key);
+      return new Response(null, { status: 502 });
+    });
+    const first = send();
+    await vi.runAllTimersAsync();
+    expect((await first).status).toBe(502);
+    expect(calls.filter((c) => c === "POST /releases")).toEqual([]);
+    const second = send();
+    await vi.runAllTimersAsync();
+    vi.useRealTimers();
+    expect(await (await second).json()).toMatchObject({ done: true, uploaded: 3 });
   });
 
   it("уже отправленный релиз не трогает, заведённый руками не дублирует", async () => {
