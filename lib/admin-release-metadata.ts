@@ -180,7 +180,7 @@ export function buildReleaseMetadataSections(release: AdminReleaseRow, tracks: R
   return sections.filter((s) => s.entries.length > 0);
 }
 
-function formatReleaseDateRu(v: unknown): string | null {
+export function formatReleaseDateRu(v: unknown): string | null {
   if (typeof v !== "string") return null;
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(v.trim());
   return m ? `${m[3]}.${m[2]}.${m[1]}` : v.trim() || null;
@@ -319,29 +319,6 @@ function buildAlbumColleagueForm(release: AdminReleaseRow, tracks: ReleaseTrackR
 export function buildColleagueReleaseForm(release: AdminReleaseRow, tracks: ReleaseTrackRow[]): string {
   const isAlbum = release.release_type === "ep" || release.release_type === "album" || tracks.length > 1;
   return isAlbum ? buildAlbumColleagueForm(release, tracks) : buildSingleColleagueForm(release, tracks);
-}
-
-export function buildReleaseExportPayload(release: AdminReleaseRow, tracks: ReleaseTrackRow[]) {
-  return {
-    exportedAt: new Date().toISOString(),
-    /** Человекочитаемые поля для анкеты дистрибьютора. */
-    distribution: {
-      title: getReleaseDisplayTitle(release),
-      artist: release.artist_name ?? null,
-      genre: release.genre ?? null,
-      explicit: Boolean(release.explicit ?? release.is_explicit),
-      release_date: release.release_date ?? null,
-      author_full_name: release.author_full_name ?? null,
-      music_author: release.music_author ?? null,
-      license_type: release.license_type ?? null,
-      license_type_label: licenseLabel(release.license_type),
-      tiktok_start_sec: release.tiktok_start_sec ?? null,
-      tiktok_start: tiktokStartLabel(release.tiktok_start_sec),
-      artist_links: release.artist_links ?? {}
-    },
-    release: { ...release },
-    tracks: tracks.map((t) => ({ ...t }))
-  };
 }
 
 /**

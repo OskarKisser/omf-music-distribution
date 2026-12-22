@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { NextRequest } from "next/server";
 import { createSupabaseMock, filterValue, type MockCall } from "./helpers/supabase-mock";
 import { congratulateReleaseDay, draftReminderWindow, moscowToday, remindUnfinishedDrafts } from "@/lib/server/daily-bot-jobs";
-import { buildColleaguesMessage } from "@/lib/colleagues-chat";
+import { buildColleaguesMessages } from "@/lib/colleagues-chat";
 
 const notifyArtist = vi.fn();
 vi.mock("../lib/server/artist-notify", () => ({ notifyArtist: (...a: unknown[]) => notifyArtist(...a) }));
@@ -72,8 +72,19 @@ describe("GET /api/cron/daily", () => {
 
 describe("сообщение коллегам", () => {
   it("форма моноширинно и ссылка на архив", () => {
-    const text = buildColleaguesMessage({ form: "1. Название: A&B", bundleUrl: "https://x/b?dl=1&y=2" });
+    const [text, ...rest] = buildColleaguesMessages({ form: "1. Название: A&B", bundleUrl: "https://x/b?dl=1&y=2" });
     expect(text).toContain("<pre>1. Название: A&amp;B</pre>");
     expect(text).toContain('href="https://x/b?dl=1&amp;y=2"');
+    expect(rest).toEqual([]);
+  });
+  it("большой альбом уходит частями: ничего не теряется, ссылка одна и в конце", () => {
+    const blocks = Array.from({ length: 40 }, (_, i) => `Трек ${i + 1}\n${"поле\n".repeat(60)}конец ${i + 1}`);
+    const form = [...blocks, "x".repeat(8000)].join("\n\n");
+    const parts = buildColleaguesMessages({ form, bundleUrl: "https://x/b" });
+    expect(parts.length).toBeGreaterThan(3);
+    for (const p of parts) expect(p.length).toBeLessThanOrEqual(4096);
+    expect(parts.filter((p) => p.includes("https://x/b"))).toEqual([parts.at(-1)]);
+    const plain = parts.map((p) => p.replace(/<\/pre>[\s\S]*/, "").replace("<pre>", "")).join("");
+    expect(plain.replace(/\s/g, "")).toBe(form.replace(/\s/g, ""));
   });
 });
