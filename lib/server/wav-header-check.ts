@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { readableAudioUrl } from "@/lib/server/private-audio";
 import { isAllowedStorageUrl } from "@/lib/storage-url-allowlist";
 
 const HEAD_TIMEOUT_MS = 8000;
@@ -16,7 +17,7 @@ type TrackFileVerdict = "wav" | "not-wav" | "unknown";
 async function checkOne(url: string): Promise<TrackFileVerdict> {
   if (!isAllowedStorageUrl(url)) return "not-wav";
   try {
-    const res = await fetch(url, {
+    const res = await fetch(await readableAudioUrl(url), {
       headers: { Range: "bytes=0-11" },
       cache: "no-store",
       redirect: "error",

@@ -4,7 +4,6 @@ import { createSupabaseMock, filterValue, type MockCall, type MockResult } from 
 
 const guard = vi.fn();
 const deleteFiles = vi.fn();
-const invalidate = vi.fn();
 
 vi.mock("../lib/admin-release-api-guard", () => ({
   requireAdminSupabaseClient: (...a: unknown[]) => guard(...a)
@@ -14,9 +13,6 @@ vi.mock("../lib/api/with-telegram-auth", () => ({
 }));
 vi.mock("../lib/release-audio-cleanup.server", () => ({
   deleteAllReleaseFiles: (...a: unknown[]) => deleteFiles(...a)
-}));
-vi.mock("../lib/server/release-list-cache", () => ({
-  invalidateMyReleasesCache: (...a: unknown[]) => invalidate(...a)
 }));
 
 const ID = "11111111-1111-4111-8111-111111111111";
@@ -50,7 +46,6 @@ function del(id: string) {
 beforeEach(() => {
   guard.mockReset();
   deleteFiles.mockReset();
-  invalidate.mockReset();
 });
 
 describe("DELETE /api/admin/releases/[releaseId]", () => {
@@ -76,7 +71,6 @@ describe("DELETE /api/admin/releases/[releaseId]", () => {
     expect(deleteFiles).toHaveBeenCalledTimes(1);
     expect(deleteFiles.mock.calls[0][1]).toMatchObject({ id: ID, artwork_url: RELEASE.artwork_url });
     expect(deleteFiles.mock.calls[0][2]).toEqual(["a.wav", ""]);
-    expect(invalidate).toHaveBeenCalledWith(expect.objectContaining({ telegram_id: "1" }));
   });
 
   it("ошибка удаления — 500 и файлы не трогаем", async () => {

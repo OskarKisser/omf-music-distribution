@@ -96,14 +96,12 @@ Hook the dev or production URL as a Telegram WebApp URL in your bot, so that Tel
 - Без валидного `initData` и токена бота ответ: **401** `{ "ok": false, "error": "Unauthorized" }`.
 - **Локальная разработка без Telegram:** в `next dev` по умолчанию клиент шлёт `X-Dev-Telegram-User-Id`, а API принимает его без `initData`. Чтобы отключить и требовать WebApp: `NEXT_PUBLIC_ALLOW_DEV_API_AUTH=false` и `ALLOW_DEV_API_AUTH=false` в `.env.local`. В production (`next start` / Vercel) обход неактивен.
 
-Пример: [`app/api/notify-admin/route.ts`](app/api/notify-admin/route.ts) — `POST` защищён через `withTelegramAuth`.
-
 ### Webhook: смена статуса релиза (Supabase → Next, без Telegram)
 
 - **Route:** [`app/api/webhooks/release-status-change/route.ts`](app/api/webhooks/release-status-change/route.ts) — `POST`, отвечает **200** (ACK для Supabase / триггеров). **Сообщения в Telegram из этого маршрута не отправляются** — текст «отправлен на модерацию» уходит только из [`finalize-submit`](app/api/releases/finalize-submit/route.ts).
-- Проверка секрета: только если в Vercel **`WEBHOOK_REQUIRE_SECRET=true`**. Заголовки: **`x-supabase-signature`**, **`x-supabase-webhook-secret`**, **`Authorization: Bearer …`** = **`SUPABASE_WEBHOOK_SECRET`**; при необходимости HMAC-SHA256 тела. Отладка: `SKIP_WEBHOOK_SECRET_VERIFY=true` или `WEBHOOK_DISABLE_SECRET_CHECK=true`.
+- Проверка секрета всегда включена. Заголовки: **`x-supabase-signature`**, **`x-supabase-webhook-secret`**, **`Authorization: Bearer …`** = **`SUPABASE_WEBHOOK_SECRET`**; при необходимости HMAC-SHA256 тела.
 - **Триггер БД / Database Webhooks:** см. миграции с `pg_net`; URL и секрет должны совпадать с деплоем.
-- **Production:** в проекте Vercel задайте **`WEBHOOK_REQUIRE_SECRET=true`** и тот же **`SUPABASE_WEBHOOK_SECRET`**, что в `notify_release_status_webhook` (заголовок `x-supabase-webhook-secret`). Затем проверьте вызов: `npm run verify:webhook` (нужны `NEXT_PUBLIC_APP_URL` или `WEBHOOK_BASE_URL` и `SUPABASE_WEBHOOK_SECRET` в окружении, например `node --env-file=.env.local`). Ожидается HTTP 200 и `{ "ok": true, ... }`.
+- **Production:** в проекте Vercel задайте тот же **`SUPABASE_WEBHOOK_SECRET`**, что в `notify_release_status_webhook` (заголовок `x-supabase-webhook-secret`). Затем проверьте вызов: `npm run verify:webhook` (нужны `NEXT_PUBLIC_APP_URL` или `WEBHOOK_BASE_URL` и `SUPABASE_WEBHOOK_SECRET` в окружении, например `node --env-file=.env.local`). Ожидается HTTP 200 и `{ "ok": true, ... }`.
 - **Проверка строки релиза в Supabase после E2E:** `RELEASE_ID=<uuid> npm run verify:release-db` (с теми же переменными Supabase, что в `.env.local`).
 
 ## Security incident checklist (secrets)
@@ -116,7 +114,7 @@ If any key was exposed in repository history, rotate immediately:
 4. Replace leaked values in all examples/templates (`.env.local.example`) with placeholders.
 5. Invalidate old deployments and redeploy with rotated secrets.
 6. Verify:
-   - `/api/notify-admin` works with the new token.
+   - `/api/health?deep=1` returns `bot: ok` with the new token.
    - Supabase writes/uploads work with new service role key.
 7. If `SUPABASE_WEBHOOK_SECRET` was exposed: generate a new secret, update Next.js env and the SQL trigger (`notify_release_status_webhook` header / `webhook_secret` variable), then redeploy.
 
@@ -126,5 +124,5 @@ Frontend guardrails are not a security boundary. To complete hardening:
 
 1. ~~Server-side Telegram `initData` verification on protected API routes~~ — реализовано через `withTelegramAuth` (см. выше); для страниц/админки по-прежнему нужны отдельные меры.
 2. Middleware/API enforcement for admin access.
-3. Rate limit for `/api/notify-admin` and other sensitive routes.
+3. ~~Rate limit for sensitive routes~~ — `lib/server/rate-limit.ts`.
 4. Supabase RLS policies for release read/write separation.

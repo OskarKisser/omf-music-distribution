@@ -21,7 +21,7 @@ export type PromoExample = {
   mood: PromoMood;
 };
 
-type PromoCatalog = {
+export type PromoCatalog = {
   settings: {
     is_enabled: boolean;
     price_rub: number;

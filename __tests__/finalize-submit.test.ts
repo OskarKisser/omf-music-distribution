@@ -11,6 +11,8 @@
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
+vi.mock("../lib/server/rate-limit", () => ({ rateLimitHit: async () => true }));
+
 // ─── Tests ───────────────────────────────────────────────────────────────────
 
 describe("handleFinalizeSubmit core logic", () => {
@@ -70,18 +72,6 @@ describe("handleFinalizeSubmit core logic", () => {
     expect(routeSource).toContain('rpc("finalize_release"');
     expect(routeSource).toContain("p_release_id");
     expect(routeSource).toContain("p_client_request_id");
-  });
-
-  it("runs AI metadata pre-check before finalize when not already processing", async () => {
-    const fs = await import("fs");
-    const routeSource = fs.readFileSync(
-      new URL(
-        "../app/api/releases/finalize-submit/route.ts",
-        import.meta.url
-      ).pathname,
-      "utf8"
-    );
-    expect(routeSource).toContain("runAiMetadataPrecheckForRelease");
   });
 
   it("is idempotent for processing status — returns 200 without calling RPC again", async () => {

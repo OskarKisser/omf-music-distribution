@@ -11,6 +11,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { withTelegramAuth } from "@/lib/api/with-telegram-auth";
 import { getUserProfileByTelegramId, linkEmailToTelegramAccount } from "@/lib/auth/hybrid-auth";
+import { rejectIfTooMany } from "@/lib/api/actor-rate-limit";
 
 const linkEmailSchema = z.object({
   email: z.string().email("Invalid email format"),
@@ -18,6 +19,11 @@ const linkEmailSchema = z.object({
 });
 
 export const POST = withTelegramAuth(async (request, telegramContext) => {
+  const limited = await rejectIfTooMany(
+    { kind: "telegram", telegramUserId: telegramContext.user.id },
+    "link-account"
+  );
+  if (limited) return limited;
   try {
     const body = await request.json();
     const validation = linkEmailSchema.safeParse(body);

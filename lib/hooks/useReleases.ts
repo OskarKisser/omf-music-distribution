@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import useSWR from "swr";
-import { initUserContextInStore } from "@/features/release/createRelease/actions";
+import { initUserContextInStore } from "@/features/release/createRelease/actions/session";
 import { type ReleaseRecord } from "@/repositories/releases.repo";
 import {
   getTelegramApiAuthHeaders,
@@ -15,6 +15,7 @@ import {
 } from "@/lib/telegram";
 import { loadSupabaseBrowser } from "@/lib/supabase-lazy";
 import { USER_REQUEST_TIMEOUT_MESSAGE } from "@/lib/errors";
+import { useRefreshOnReturn } from "@/lib/hooks/useRefreshOnReturn";
 import { SWR_LIST_OPTIONS } from "@/lib/swr-config";
 import { withRequestTimeout } from "@/lib/withRequestTimeout";
 import { normalizeReleaseStatus } from "@/lib/release-status";
@@ -49,8 +50,11 @@ type ReleaseListBaseRow = Pick<
 const RELEASES_LIST_TIMEOUT_MS = 15000;
 const TELEGRAM_ID_POLL_INTERVAL_MS = 250;
 const FALLBACK_TELEGRAM_DETECTION_POLL_MS = 250;
-const DEBUG_TELEGRAM_AUTH = process.env.NODE_ENV !== "production";
 const RELEASES_LOCAL_CACHE_PREFIX = "releases:list:v1";
+/** Список с прошлого запуска показываем сразу, свежий приходит фоном. */
+const RELEASES_LOCAL_CACHE_MAX_AGE_MS = 7 * 24 * 60 * 60_000;
+/** Пока релиз на проверке. О решении модератора ещё и пишет бот, чаще опрашивать незачем. */
+const PROCESSING_POLL_MS = 60_000;
 
 function isValidTelegramUserId(value: string | null): value is string {
   if (value == null) return false;
@@ -73,8 +77,7 @@ function readCachedReleaseRows(key: ReleasesSwrKey | null): ReleaseListRow[] | u
     if (!raw) return undefined;
     const parsed = JSON.parse(raw) as { rows?: ReleaseListRow[]; updatedAt?: number };
     if (!Array.isArray(parsed.rows)) return undefined;
-    // 10 minutes local stale cache for instant warm starts.
-    if (typeof parsed.updatedAt === "number" && Date.now() - parsed.updatedAt > 10 * 60_000) {
+    if (typeof parsed.updatedAt === "number" && Date.now() - parsed.updatedAt > RELEASES_LOCAL_CACHE_MAX_AGE_MS) {
       return undefined;
     }
     return parsed.rows;
@@ -201,19 +204,10 @@ export function useReleases() {
   useEffect(() => {
     let cancelled = false;
     let telegramModeLocked = false;
-    if (DEBUG_TELEGRAM_AUTH) {
-      console.log("[TG-DEBUG] useEffect start", {
-        isTelegramClientShell: isTelegramClientShell(),
-        tidNow: getTelegramUserIdForSupabaseRequests()
-      });
-    }
     initTelegramWebApp();
     initUserContextInStore();
 
     const applyTelegramMode = (tid: number | null) => {
-      if (DEBUG_TELEGRAM_AUTH) {
-        console.log("[TG-DEBUG] applyTelegramMode", { tid });
-      }
       if (cancelled) return;
       if (tid != null) {
         telegramModeLocked = true;
@@ -251,10 +245,6 @@ export function useReleases() {
         }
         initTelegramWebApp(); // ensure cookie is set before SWR fires
         const tid = getTelegramUserIdForSupabaseRequests();
-        if (DEBUG_TELEGRAM_AUTH) {
-          console.log("[TG-DEBUG] poll tick", { tid });
-        }
-
         if (tid != null) {
           window.clearInterval(poll);
           applyTelegramMode(tid);
@@ -348,9 +338,6 @@ export function useReleases() {
   }, []);
 
   const swrKey: ReleasesSwrKey | null = useMemo(() => {
-    if (DEBUG_TELEGRAM_AUTH) {
-      console.log("[TG-DEBUG] swrKey computed", { authReady, userId, authMode });
-    }
     if (!authReady || userId == null || authMode == null) return null;
     if (authMode === "telegram" && !isValidTelegramUserId(userId)) {
       return null;
@@ -365,16 +352,21 @@ export function useReleases() {
 
   const swr = useSWR(swrKey, fetchReleases, {
     ...SWR_LIST_OPTIONS,
-    revalidateOnFocus: true,
     refreshInterval: (latestData: ReleaseListRow[] | undefined) =>
-      latestData?.some((r) => normalizeReleaseStatus(r.status) === "processing") ? 7000 : 0,
+      latestData?.some((r) => normalizeReleaseStatus(r.status) === "processing") ? PROCESSING_POLL_MS : 0,
     keepPreviousData: true,
     fallbackData: fallbackRows
   });
 
+  const { mutate: refreshList } = swr;
+  useRefreshOnReturn(() => {
+    if (swrKey != null) void refreshList();
+  });
+
   useEffect(() => {
-    writeCachedReleaseRows(swrKey, swr.data);
-  }, [swrKey, swr.data]);
+    // Старую копию не переписываем: иначе она вечно считалась бы свежей.
+    if (swr.data !== fallbackRows) writeCachedReleaseRows(swrKey, swr.data);
+  }, [swrKey, swr.data, fallbackRows]);
 
   /**
    * "Первичная загрузка завершена" = получили данные или ошибку для активного ключа.
@@ -420,18 +412,6 @@ export function useReleases() {
         (resolvedKeys.has(`${swrKey[1]}:${swrKey[2]}`) || fallbackRows !== undefined)
       ) &&
       (swr.isLoading || swr.isValidating || (swr.data === undefined && swr.error == null)));
-
-  if (DEBUG_TELEGRAM_AUTH) {
-    console.log("[TG-DEBUG] useReleases return", {
-      authReady,
-      userId,
-      swrKey,
-      isLoading: swr.isLoading,
-      isValidating: swr.isValidating,
-      dataLength: swr.data?.length ?? "undefined",
-      error: swr.error
-    });
-  }
 
   return {
     userId,

@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { ReleaseRecord, ReleaseTrackRow } from "@/repositories/releases.repo";
+import { withListenPaths } from "@/lib/server/private-audio";
 import type { ModerationQueueApiRow } from "@/types/admin";
 
 const ADMIN_TRACKS_SELECT =
@@ -42,5 +43,5 @@ export async function loadTracksForReleases(
     console.error("[admin-release-rows] tracks:", error.message);
     return null;
   }
-  return (data ?? []) as unknown as ReleaseTrackRow[];
+  return withListenPaths((data ?? []) as unknown as ReleaseTrackRow[]);
 }

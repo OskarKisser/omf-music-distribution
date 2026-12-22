@@ -1,4 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
+
+vi.mock("../lib/server/rate-limit", () => ({ rateLimitHit: async () => true }));
 import { NextRequest } from "next/server";
 import { createSupabaseMock, type MockCall, type MockResult } from "./helpers/supabase-mock";
 

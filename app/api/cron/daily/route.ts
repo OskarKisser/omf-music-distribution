@@ -6,6 +6,7 @@ import { congratulateReleaseDay, remindUnfinishedDrafts } from "@/lib/server/dai
 import { getExpectedAdminTelegramId } from "@/lib/admin";
 import { sendWidgetCard } from "@/lib/widgets/service";
 import { sendWeeklyWidgetSummary } from "@/lib/widgets/summary";
+import { purgeOldRateLimits } from "@/lib/server/rate-limit";
 import { purgeOldPromoFiles } from "@/lib/promo/cleanup.server";
 
 export const dynamic = "force-dynamic";
@@ -20,7 +21,7 @@ function isAuthorized(request: NextRequest): boolean {
   return got.length === expected.length && crypto.timingSafeEqual(got, expected);
 }
 
-/** Ежедневно в 10:00 по Москве (см. vercel.json): напоминания о черновиках, поздравления с выходом, утренний пульт админу, по понедельникам — сводка по карточкам; файлы промо-заказов старше 30 дней. */
+/** Ежедневно в 10:00 по Москве (см. vercel.json): напоминания о черновиках, поздравления с выходом, утренний пульт админу, по понедельникам — сводка по карточкам; файлы промо-заказов старше 30 дней; старые счётчики лимитов. */
 export async function GET(request: NextRequest): Promise<Response> {
   if (!isAuthorized(request)) {
     return NextResponse.json({ ok: false, error: "Unauthorized" }, { status: 401 });
@@ -32,16 +33,17 @@ export async function GET(request: NextRequest): Promise<Response> {
 
   const now = new Date();
   // Задачи независимы: сбой одной не отменяет другую.
-  const [drafts, releaseDay, today, summary, promoPurge] = await Promise.allSettled([
+  const [drafts, releaseDay, today, summary, promoPurge, rateLimitPurge] = await Promise.allSettled([
     remindUnfinishedDrafts(admin, now),
     congratulateReleaseDay(admin, now),
     sendWidgetCard(admin, "today", String(getExpectedAdminTelegramId())),
     sendWeeklyWidgetSummary(admin, now),
-    purgeOldPromoFiles(admin, now)
+    purgeOldPromoFiles(admin, now),
+    purgeOldRateLimits(admin, now)
   ]);
   const report = (r: PromiseSettledResult<unknown>) =>
     r.status === "fulfilled" ? r.value : { error: r.reason instanceof Error ? r.reason.message : String(r.reason) };
-  const body = { ok: true, drafts: report(drafts), releaseDay: report(releaseDay), today: report(today), widgetsSummary: report(summary), promoPurge: report(promoPurge) };
+  const body = { ok: true, drafts: report(drafts), releaseDay: report(releaseDay), today: report(today), widgetsSummary: report(summary), promoPurge: report(promoPurge), rateLimitPurge: report(rateLimitPurge) };
   console.log("[cron/daily]", JSON.stringify(body));
   return NextResponse.json(body);
 }

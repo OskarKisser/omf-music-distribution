@@ -3,7 +3,6 @@ import type { NextRequest } from "next/server";
 import { createSupabaseAdmin } from "@/lib/supabase-admin";
 import { resolveReleaseActor } from "@/lib/api/resolve-submit-actor";
 import type { ReleaseRecord } from "@/repositories/releases.repo";
-import { getJsonCache, setJsonCache } from "@/lib/server/redis-cache";
 import { isMissingReleasesColumnError } from "@/lib/errors";
 import { loadSubmittedAt } from "@/lib/server/release-submitted-at";
 
@@ -31,7 +30,6 @@ const RELEASE_LIST_SELECT = [
 const RELEASE_LIST_SELECT_WITH_REASONS = `${RELEASE_LIST_SELECT},rejection_reasons`;
 /** Площадка сняла релиз — миграция 20261105180000; без неё откатываемся на набор выше. */
 const RELEASE_LIST_SELECT_FULL = `${RELEASE_LIST_SELECT_WITH_REASONS},platform_issue_platforms,platform_issue_at`;
-const RELEASES_CACHE_TTL_SECONDS = 20;
 type ReleaseListRow = ReleaseListBaseRow & {
   /** Когда ушёл на проверку (последний finalize), только для `processing`. */
   submitted_at?: string | null;
@@ -60,21 +58,6 @@ type ReleaseListBaseRow = Pick<
 
 async function handleGetMyReleases(request: NextRequest): Promise<Response> {
   const actor = await resolveReleaseActor(request);
-  const cacheScope =
-    actor?.kind === "telegram"
-      ? `tg:${actor.telegramUserId}`
-      : actor?.kind === "web"
-        ? `web:${actor.authUserId}`
-        : null;
-  const cacheKey = cacheScope ? `releases:my:${cacheScope}` : null;
-
-  if (cacheKey) {
-    const cachedRows = await getJsonCache<ReleaseListRow[]>(cacheKey);
-    if (Array.isArray(cachedRows)) {
-      return NextResponse.json({ ok: true, rows: cachedRows, cached: true });
-    }
-  }
-
   if (!actor) {
     // Dev-only: в production голому заголовку доверять нельзя (IDOR через service role).
     const rawUid = process.env.NODE_ENV !== "production" ? request.headers.get("x-telegram-user-id") : null;
@@ -91,7 +74,6 @@ async function handleGetMyReleases(request: NextRequest): Promise<Response> {
           .or(`user_id.eq.${tid},telegram_id.eq.${tid}`)
           .order("created_at", { ascending: false });
         const rows = (data ?? []) as unknown as ReleaseListRow[];
-        await setJsonCache(`releases:my:tg:${tid}`, rows, RELEASES_CACHE_TTL_SECONDS);
         return NextResponse.json({ ok: true, rows });
       }
     }
@@ -153,9 +135,6 @@ async function handleGetMyReleases(request: NextRequest): Promise<Response> {
       const at = submitted.get(r.id);
       if (at) r.submitted_at = at;
     }
-  }
-  if (cacheKey) {
-    await setJsonCache(cacheKey, rows, RELEASES_CACHE_TTL_SECONDS);
   }
   return NextResponse.json({ ok: true, rows });
 }

@@ -1,17 +1,5 @@
-import { z } from "zod";
 import { releaseApiRequest } from "../../lib/api/release-client";
 import { sanitizeTrackFilename } from "../../lib/track-filename";
-
-const trackInsertSchema = z.object({
-  releaseId: z.string().min(1),
-  index: z.number().int().nonnegative(),
-  title: z.string().min(1).max(256).trim(),
-  explicit: z.boolean(),
-  /** Публичный URL после загрузки в Storage — в БД пишется в колонку `file_path`. */
-  audioUrl: z.string().url(),
-  lyrics: z.string().max(32000).nullable().optional(),
-  originalFilename: z.string().nullable().optional()
-});
 
 /**
  * Upsert трека (`release_id, index`) через `/api/releases/tracks`.
@@ -22,6 +10,7 @@ export async function addReleaseTrack(params: {
   index: number;
   title: string;
   explicit: boolean;
+  /** Адрес файла после загрузки — в БД пишется в колонку `file_path`. */
   audioUrl: string;
   /** Текст песни; пустая строка → null в БД. */
   lyrics?: string | null;
@@ -29,14 +18,16 @@ export async function addReleaseTrack(params: {
   originalFilename?: string;
 }): Promise<void> {
   const { lyrics, originalFilename, ...rest } = params;
-  const validated = trackInsertSchema.parse({
+  const body = {
     ...rest,
+    title: rest.title.trim(),
     lyrics: lyrics == null || String(lyrics).trim() === "" ? null : String(lyrics).trim(),
     originalFilename: sanitizeTrackFilename(originalFilename)
-  });
-  await releaseApiRequest("/api/releases/tracks", { method: "POST", body: validated });
+  };
+  await releaseApiRequest("/api/releases/tracks", { method: "POST", body });
 }
 
-export async function cleanupReleaseTracks(releaseId: string): Promise<void> {
-  await releaseApiRequest("/api/releases/tracks", { method: "DELETE", body: { releaseId } });
+/** Удалить строки треков с номером `fromIndex` и дальше: остались от треков, которые артист убрал. */
+export async function trimReleaseTracks(releaseId: string, fromIndex: number): Promise<void> {
+  await releaseApiRequest("/api/releases/tracks", { method: "DELETE", body: { releaseId, fromIndex } });
 }

@@ -6,7 +6,9 @@ import { resolveReleaseActor } from "@/lib/api/resolve-submit-actor";
 import { isReleaseActorOwner } from "@/lib/release-ownership.server";
 import { MAX_WAV_MB } from "@/lib/storage-buckets";
 import { createSupabaseAdmin } from "@/lib/supabase-admin";
+import { isAudioBlobPrivate, privateAudioToken } from "@/lib/server/private-audio";
 import { getReleaseTrackAudioPath } from "@/lib/storagePaths";
+import { isActorWithinLimit, TOO_MANY_REQUESTS } from "@/lib/api/actor-rate-limit";
 
 export const runtime = "nodejs";
 
@@ -34,9 +36,11 @@ export async function POST(request: NextRequest): Promise<Response> {
     const result = await handleUpload({
       request,
       body,
+      ...(isAudioBlobPrivate() ? { token: privateAudioToken() } : {}),
       onBeforeGenerateToken: async (pathname, clientPayload) => {
         const actor = await resolveReleaseActor(request);
         if (!actor) throw new Error("Unauthorized");
+        if (!(await isActorWithinLimit(actor, "file-upload"))) throw new Error(TOO_MANY_REQUESTS);
 
         const parsed = clientPayloadSchema.safeParse(
           (() => {

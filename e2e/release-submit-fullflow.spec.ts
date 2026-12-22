@@ -100,12 +100,6 @@ async function mockReleaseOwnerApi(route: Route, release: ReleaseMock) {
     return;
   }
 
-  if (pathname === "/api/releases/mark-failed" && method === "POST") {
-    release.status = "failed";
-    await json({ ok: true, record: release });
-    return;
-  }
-
   await route.continue();
 }
 

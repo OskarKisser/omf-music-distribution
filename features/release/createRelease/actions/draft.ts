@@ -117,10 +117,7 @@ export async function uploadArtworkForDraft(file: File): Promise<string | null> 
     const artworkUrl = await uploadReleaseArtwork({
       userId: parseStoreUserId(store.userId)!,
       releaseId: store.releaseId!,
-      file,
-      options: {
-        markReleaseFailedOnError: { releaseId: store.releaseId! }
-      }
+      file
     });
     store.setArtworkUrl(artworkUrl);
     try {

@@ -38,7 +38,7 @@ function storageObjectPath(value: string): string | null {
     return safeDecode(m[2]);
   }
 
-  if (u.protocol === "https:" && u.hostname.toLowerCase().endsWith(".public.blob.vercel-storage.com")) {
+  if (u.protocol === "https:" && /\.(?:public|private)\.blob\.vercel-storage\.com$/i.test(u.hostname)) {
     return safeDecode(u.pathname.replace(/^\/+/, ""));
   }
 
@@ -46,6 +46,16 @@ function storageObjectPath(value: string): string | null {
   if (s3 && u.href.startsWith(s3)) return safeDecode(u.href.slice(s3.length).split(/[?#]/)[0]);
 
   return null;
+}
+
+/** Файл в приватном хранилище Vercel Blob: без временной ссылки сервера не открывается. */
+export function isPrivateBlobUrl(value: string): boolean {
+  try {
+    const u = new URL(value.trim());
+    return u.protocol === "https:" && u.hostname.toLowerCase().endsWith(".private.blob.vercel-storage.com");
+  } catch {
+    return false;
+  }
 }
 
 function safeDecode(p: string): string | null {

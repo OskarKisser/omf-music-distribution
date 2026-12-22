@@ -113,12 +113,6 @@ export type ReleaseRecord = {
 export type UploadAssetOptions = {
   /** 0–100, вызывается при XMLHttpRequest upload progress */
   onProgress?: (percent: number) => void;
-  /**
-   * При ошибке загрузки: перевести релиз в failed и записать error_message (и лог в release_logs).
-   */
-  markReleaseFailedOnError?: {
-    releaseId: string;
-  };
 };
 
 /** Строка таблицы `public.tracks` (см. миграцию 20260330120000_tracks_table.sql). */

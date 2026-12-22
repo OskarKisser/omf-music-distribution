@@ -1,32 +1,11 @@
 import {
-  cleanupReleaseStorage,
   requestStorageUploadTicket,
   uploadToSignedStorageUrl
 } from "../../lib/storage-upload-client";
 import { uploadReleaseTrackFileClient } from "../../lib/storage-track-upload-client";
 import { getReleaseTrackAudioPath } from "../../lib/storagePaths";
-import { markReleaseFailed } from "./queries";
 import { ALLOWED_AUDIO_MIME, ALLOWED_ARTWORK_MIME, RELEASE_FILE_LIMITS } from "./types";
 import type { UploadAssetOptions } from "./types";
-
-function humanizeUploadError(err: unknown, fallback: string): string {
-  if (err instanceof Error && err.message) return err.message;
-  return fallback;
-}
-
-async function handleUploadFailure(
-  releaseId: string | undefined,
-  err: unknown,
-  context: string
-): Promise<void> {
-  if (!releaseId) return;
-  const message = `${context}: ${humanizeUploadError(err, "неизвестная ошибка")}`;
-  try {
-    await markReleaseFailed(releaseId, message);
-  } catch {
-    /* уже отдали ошибку выше */
-  }
-}
 
 function validateAudioFileStrict(file: File, maxSizeMb: number): void {
   const sizeMb = file.size / (1024 * 1024);
@@ -102,13 +81,6 @@ export async function uploadReleaseArtwork(params: {
     });
     return ticket.publicUrl;
   } catch (err) {
-    if (params.options?.markReleaseFailedOnError?.releaseId) {
-      await handleUploadFailure(
-        params.options.markReleaseFailedOnError.releaseId,
-        err,
-        "Ошибка загрузки обложки"
-      );
-    }
     const wrapped = err instanceof Error ? err : new Error(String(err));
     throw new Error(`Ошибка загрузки обложки: ${wrapped.message}`);
   }
@@ -117,6 +89,7 @@ export async function uploadReleaseArtwork(params: {
 export async function uploadReleaseTrackAudio(params: {
   userId: number;
   releaseId: string;
+  /** Номер файла в хранилище, см. `pickTrackUploadSlot`. */
   trackIndex: number;
   file: File;
   options?: UploadAssetOptions;
@@ -124,29 +97,10 @@ export async function uploadReleaseTrackAudio(params: {
   validateAudioFileStrict(params.file, RELEASE_FILE_LIMITS.audioMaxMb);
   const path = getReleaseTrackAudioPath(params.userId, params.releaseId, params.trackIndex);
 
-  try {
-    return await uploadReleaseTrackFileClient(path, params.file, {
-      onProgress: params.options?.onProgress,
-      releaseId: params.releaseId,
-      trackIndex: params.trackIndex
-    });
-  } catch (err) {
-    if (params.options?.markReleaseFailedOnError?.releaseId) {
-      await handleUploadFailure(
-        params.options.markReleaseFailedOnError.releaseId,
-        err,
-        `Ошибка загрузки WAV трека #${params.trackIndex + 1}`
-      );
-    }
-    throw err;
-  }
+  return uploadReleaseTrackFileClient(path, params.file, {
+    onProgress: params.options?.onProgress,
+    releaseId: params.releaseId,
+    trackIndex: params.trackIndex
+  });
 }
 
-/** Файлы прерванной отправки удаляет сервер: у клиента больше нет права на DELETE в Storage. */
-export async function deleteReleaseFiles(params: {
-  userId: number;
-  releaseId: string;
-  trackCount?: number;
-}): Promise<void> {
-  await cleanupReleaseStorage(params.releaseId, params.trackCount ?? 0);
-}

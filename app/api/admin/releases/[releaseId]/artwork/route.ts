@@ -3,7 +3,6 @@ import type { NextRequest } from "next/server";
 import { z } from "zod";
 import { requireAdminSupabaseClient } from "@/lib/admin-release-api-guard";
 import { getTelegramAuthContextFromRequest } from "@/lib/api/with-telegram-auth";
-import { invalidateMyReleasesCache } from "@/lib/server/release-list-cache";
 import { STORAGE_BUCKET_ARTWORK } from "@/lib/storage-buckets";
 import { RELEASE_FILE_LIMITS } from "@/repositories/releases/types";
 
@@ -120,6 +119,5 @@ export async function PATCH(request: NextRequest, ctx: { params: Promise<{ relea
     return NextResponse.json({ ok: false, error: "Не удалось сохранить обложку." }, { status: 500 });
   }
 
-  await invalidateMyReleasesCache(row as unknown as Record<string, unknown>);
   return NextResponse.json({ ok: true, artwork_url: artworkUrl, artwork_replaced_at: replacedAt });
 }

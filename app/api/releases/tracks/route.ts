@@ -25,7 +25,11 @@ const upsertSchema = z.object({
   originalFilename: z.string().max(1024).nullable().optional()
 });
 
-const deleteSchema = z.object({ releaseId: z.string().uuid() });
+const deleteSchema = z.object({
+  releaseId: z.string().uuid(),
+  /** Удалить треки с этого номера и дальше. */
+  fromIndex: z.number().int().min(1).max(100)
+});
 
 /** Upsert строки трека (`release_id, index`). Владелец строки = владелец релиза. */
 async function handleUpsertTrack(request: NextRequest): Promise<Response> {
@@ -82,7 +86,7 @@ async function handleUpsertTrack(request: NextRequest): Promise<Response> {
   return NextResponse.json({ ok: true });
 }
 
-/** Удалить все треки релиза (откат неудачной отправки). */
+/** Удалить лишние строки треков: артист убрал треки, а в базе они остались. Файлы и первый трек не трогаем. */
 async function handleDeleteTracks(request: NextRequest): Promise<Response> {
   const body = await readJsonBody(request);
   if (!body.ok) return body.response;
@@ -97,7 +101,11 @@ async function handleDeleteTracks(request: NextRequest): Promise<Response> {
   const locked = rejectIfLocked(row);
   if (locked) return locked;
 
-  const { error } = await admin.from("tracks").delete().eq("release_id", parsed.data.releaseId);
+  const { error } = await admin
+    .from("tracks")
+    .delete()
+    .eq("release_id", parsed.data.releaseId)
+    .gte("index", parsed.data.fromIndex);
   if (error) {
     console.error("[releases/tracks DELETE]:", error.message);
     return jsonError(500, "Не удалось удалить треки.");

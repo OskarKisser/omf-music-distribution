@@ -11,6 +11,7 @@ import {
   pressPhotoExt
 } from "@/lib/press-kit";
 import { STORAGE_BUCKET_PRESS_PHOTOS } from "@/lib/storage-buckets";
+import { rejectIfTooMany } from "@/lib/api/actor-rate-limit";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -34,7 +35,9 @@ async function handlePost(request: NextRequest, ctx: { params: Promise<{ release
     columns: "id, user_id, telegram_id, user_uuid, status, smart_link"
   });
   if (!owned.ok) return owned.response;
-  const { admin, row } = owned.value;
+  const { actor, admin, row } = owned.value;
+  const limited = await rejectIfTooMany(actor, "file-upload");
+  if (limited) return limited;
   if (!isPitchingOpen(row.status as string | null, row.smart_link as string | null)) {
     return jsonError(409, "Питчинг откроется, когда релиз выпустят и появится ссылка.");
   }

@@ -3,7 +3,6 @@ import type { NextRequest } from "next/server";
 import { z } from "zod";
 import { requireAdminSupabaseClient } from "@/lib/admin-release-api-guard";
 import { getTelegramAuthContextFromRequest } from "@/lib/api/with-telegram-auth";
-import { invalidateMyReleasesCache } from "@/lib/server/release-list-cache";
 import { notifyArtist } from "@/lib/server/artist-notify";
 import {
   PLATFORM_ISSUE_PLATFORM_KEYS,
@@ -101,7 +100,6 @@ export async function POST(
     return NextResponse.json({ ok: false, error: "Не удалось сохранить." }, { status: 500 });
   }
 
-  await invalidateMyReleasesCache(row as unknown as Record<string, unknown>);
   if (notify) {
     await notifyArtist(row, platformIssueMessage(getReleaseDisplayTitle(row), { platforms, reasons }));
   }
@@ -139,7 +137,6 @@ export async function DELETE(
     return NextResponse.json({ ok: false, error: "Не удалось сохранить." }, { status: 500 });
   }
 
-  await invalidateMyReleasesCache(row as unknown as Record<string, unknown>);
   if (notify) {
     await notifyArtist(row, platformIssueResolvedMessage(getReleaseDisplayTitle(row)));
   }

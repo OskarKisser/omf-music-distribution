@@ -4,6 +4,7 @@ import { promoOrderProblems, type PromoSnippetRow } from "@/lib/promo/order";
 import { notifyAdminNewPromoOrder } from "@/lib/promo/notify.server";
 import { PROMO_ORDER_SELECT, loadOwnedPromoOrder, requirePromoActor } from "@/lib/promo/owner.server";
 import { loadPromoSettings } from "@/lib/promo/settings.server";
+import { rejectIfTooMany } from "@/lib/api/actor-rate-limit";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -17,6 +18,8 @@ type Params = { params: Promise<{ orderId: string }> };
 export async function POST(request: NextRequest, { params }: Params): Promise<Response> {
   const ctx = await requirePromoActor(request);
   if (!ctx.ok) return ctx.response;
+  const limited = await rejectIfTooMany(ctx.actor, "promo-order");
+  if (limited) return limited;
   const loaded = await loadOwnedPromoOrder(ctx, (await params).orderId);
   if (!loaded.ok) return loaded.response;
   const order = loaded.order;

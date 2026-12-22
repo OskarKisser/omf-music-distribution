@@ -5,7 +5,6 @@ import { resolveReleaseActor } from "@/lib/api/resolve-submit-actor";
 import { createSupabaseAdmin } from "@/lib/supabase-admin";
 import {
   isReleaseActorOwner,
-  numericUserIdForReleaseAiLogs,
   type ReleaseActor
 } from "@/lib/release-ownership.server";
 import { formatErrorMessage } from "@/lib/errors";
@@ -13,23 +12,18 @@ import { escapeHtml } from "@/lib/telegram-bot.server";
 import { notifyAdminReleaseSubmitted } from "@/lib/admin-notify.server";
 import { artistTelegramId, notifyArtist } from "@/lib/server/artist-notify";
 import { sendWidgetCard } from "@/lib/widgets/service";
-import { invalidateMyReleasesCache } from "@/lib/server/release-list-cache";
 import { getReleaseDisplayTitle, type ReleaseRecord } from "@/repositories/releases.repo";
-import { runAiMetadataPrecheckForRelease } from "@/lib/release-ai-moderation.server";
 import { requestPaymentConfirmationOnSubmit } from "@/lib/server/payment-confirm";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { findNonWavTracks } from "@/lib/server/wav-header-check";
+import { rejectIfTooMany } from "@/lib/api/actor-rate-limit";
 
-/**
- * Кэш «Мои релизы» сбрасываем до ответа (клиент сразу перечитывает список),
- * а сообщения в Telegram уходят после ответа: артист не ждёт бота.
- */
-async function notifyReleaseSubmittedForModeration(
+/** Сообщения в Telegram уходят после ответа: артист не ждёт бота. */
+function notifyReleaseSubmittedForModeration(
   admin: SupabaseClient,
   record: ReleaseRecord,
   appOrigin: string
-): Promise<void> {
-  await invalidateMyReleasesCache(record as Record<string, unknown>);
+): void {
   after(async () => {
     try {
       await sendSubmitNotifications(admin, record, appOrigin);
@@ -194,24 +188,6 @@ async function handleFinalizeSubmit(request: NextRequest, actor: ReleaseActor): 
     );
   }
 
-  const aiUserId = numericUserIdForReleaseAiLogs(actor, rowObj);
-  const aiGate = await runAiMetadataPrecheckForRelease(admin, releaseId, aiUserId);
-  if (!aiGate.allow) {
-    if (aiGate.status === 400) {
-      return NextResponse.json(
-        {
-          ok: false,
-          error: aiGate.error,
-          details: aiGate.details,
-          ai_moderation: true,
-          confidence_score: aiGate.confidence_score
-        },
-        { status: 400 }
-      );
-    }
-    return NextResponse.json({ ok: false, error: aiGate.error }, { status: aiGate.status });
-  }
-
   const { data: rpcData, error: rpcError } = await admin.rpc("finalize_release", {
     p_release_id: releaseId,
     p_client_request_id: clientRequestId
@@ -235,7 +211,7 @@ async function handleFinalizeSubmit(request: NextRequest, actor: ReleaseActor): 
         }
       }
       if (rec != null && (rec.status === "processing" || rec.status === "ready")) {
-        await notifyReleaseSubmittedForModeration(admin, rec, request.nextUrl.origin);
+        notifyReleaseSubmittedForModeration(admin, rec, request.nextUrl.origin);
         return NextResponse.json({ ok: true, record: rec });
       }
     }
@@ -260,5 +236,7 @@ export async function POST(request: NextRequest): Promise<Response> {
   if (!actor) {
     return NextResponse.json({ ok: false, error: "Unauthorized" }, { status: 401 });
   }
+  const limited = await rejectIfTooMany(actor, "submit");
+  if (limited) return limited;
   return handleFinalizeSubmit(request, actor);
 }

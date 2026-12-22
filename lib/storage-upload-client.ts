@@ -129,11 +129,3 @@ export async function uploadToSignedStorageUrl(options: SignedUploadOptions): Pr
   }
   throw last;
 }
-
-/** Удалить файлы прерванной отправки своего черновика (делает сервер). */
-export async function cleanupReleaseStorage(releaseId: string, trackCount: number): Promise<void> {
-  await releaseApiRequest<{ ok: true }>(`/api/releases/${encodeURIComponent(releaseId)}/storage-cleanup`, {
-    method: "POST",
-    body: { trackCount }
-  });
-}

@@ -1,6 +1,4 @@
-import { z } from "zod";
 import { releaseApiRequest } from "../../lib/api/release-client";
-import { RELEASE_STATUS_VALUES, RELEASE_TYPE_VALUES } from "../../lib/db-enums";
 import type { ReleaseRecord, ReleaseStatus, ReleaseTrackRow, ReleaseType } from "./types";
 
 /*
@@ -8,19 +6,16 @@ import type { ReleaseRecord, ReleaseStatus, ReleaseTrackRow, ReleaseType } from 
  * проверка initData / cookie-сессии). Прямой доступ к `releases`/`tracks` через anon-ключ закрыт RLS.
  */
 
-const releaseStatusSchema = z.enum(RELEASE_STATUS_VALUES);
-
-const createDraftSchema = z.object({
-  client_request_id: z.string().uuid(),
-  artist_name: z.string().min(1).max(256).trim(),
-  track_name: z.string().min(1).max(256).trim(),
-  release_type: z.enum(RELEASE_TYPE_VALUES),
-  genre: z.string().min(1).max(128).trim(),
-  release_date: z.string().min(1),
-  explicit: z.boolean()
-});
-
-type CreateDraftReleaseInput = z.input<typeof createDraftSchema>;
+/** Поля проверяет сервер (`create-draft`), здесь только убираем лишние пробелы. */
+type CreateDraftReleaseInput = {
+  client_request_id: string;
+  artist_name: string;
+  track_name: string;
+  release_type: ReleaseType;
+  genre: string;
+  release_date: string;
+  explicit: boolean;
+};
 
 /** PostgREST не должен получать ключи со значением `undefined` — ломает сериализацию/INSERT. */
 function omitUndefinedFromRecord<T extends Record<string, unknown>>(obj: T): Partial<T> {
@@ -29,23 +24,20 @@ function omitUndefinedFromRecord<T extends Record<string, unknown>>(obj: T): Par
   ) as Partial<T>;
 }
 
-export async function markReleaseFailed(releaseId: string, errorMessage: string): Promise<ReleaseRecord> {
-  const { record } = await releaseApiRequest<{ ok: true; record: ReleaseRecord }>(
-    "/api/releases/mark-failed",
-    { method: "POST", body: { releaseId, errorMessage: errorMessage.trim().slice(0, 2000) } }
-  );
-  return record;
-}
-
 /**
  * Черновик (или обновление по `client_request_id`). Владельца сервер берёт из сессии
  * (Telegram initData или веб-cookie), а не из тела запроса.
  */
 export async function createDraftRelease(input: CreateDraftReleaseInput): Promise<ReleaseRecord> {
-  const validated = createDraftSchema.parse(input);
+  const body: CreateDraftReleaseInput = {
+    ...input,
+    artist_name: input.artist_name.trim(),
+    track_name: input.track_name.trim(),
+    genre: input.genre.trim()
+  };
   const { record } = await releaseApiRequest<{ ok: true; record: ReleaseRecord }>(
     "/api/releases/create-draft",
-    { method: "POST", body: validated }
+    { method: "POST", body }
   );
   return record;
 }
@@ -78,9 +70,6 @@ export async function updateRelease(
   payload: UpdateReleasePatch,
   options?: { keepalive?: boolean }
 ): Promise<ReleaseRecord> {
-  if (payload.status !== undefined) {
-    releaseStatusSchema.parse(payload.status);
-  }
   const patch = omitUndefinedFromRecord(payload as Record<string, unknown>);
   const { record } = await releaseApiRequest<{ ok: true; record: ReleaseRecord }>(
     "/api/releases/save-draft-patch",

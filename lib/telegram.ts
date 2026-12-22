@@ -50,6 +50,7 @@ type TelegramWebApp = {
   BackButton?: BackButton;
   HapticFeedback?: HapticFeedback;
   expand?: () => void;
+  close?: () => void;
   ready?: () => void;
   /** Ключ темы или (Bot API 6.9+) hex-цвет. */
   setHeaderColor?: (color: string) => void;

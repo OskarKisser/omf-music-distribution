@@ -20,21 +20,6 @@ export async function isReleaseActorOwner(
   return isTelegramReleaseOwner(admin, row, actor.telegramUserId);
 }
 
-/** Для `ai_moderation_logs.user_id`: в TG — id из контекста; на вебе — числовой `releases.user_id` (в т.ч. синтетический). */
-export function numericUserIdForReleaseAiLogs(
-  actor: ReleaseActor,
-  row: Record<string, unknown>
-): number {
-  if (actor.kind === "telegram") {
-    return actor.telegramUserId;
-  }
-  const raw = row.user_id;
-  const n =
-    typeof raw === "bigint" ? Number(raw) : typeof raw === "number" ? raw : Number(raw);
-  if (Number.isFinite(n) && n > 0) return Math.trunc(n);
-  return 9_000_000_001;
-}
-
 /**
  * Проверка владельца релиза для Telegram Mini App (verified initData → ctx.user.id).
  * Учитывает legacy `user_id`, колонку `telegram_id` и связку `user_uuid` → public.users.
