@@ -119,6 +119,11 @@ export function buildCabinetPayload(
   const preview = typeof release.tiktok_start_sec === "number" ? formatSecondsAsTimecode(release.tiktok_start_sec) : "";
   if (!single && feats.length > 0) warnings.push("расставь фиты по трекам");
   if (!single && preview) warnings.push("проверь старт предпрослушивания у треков");
+  // Общие на релиз текст и мат нельзя приписать конкретному треку.
+  if (!single && str(release.lyrics) && !sorted.some((t) => str(t.lyrics))) warnings.push("добавь тексты к трекам");
+  if (!single && Boolean(release.explicit ?? release.is_explicit) && !sorted.some((t) => t.explicit)) {
+    warnings.push("отметь мат у нужных треков");
+  }
   warnings.push("отметь использование AI и упоминание наркотиков");
 
   const links = parseArtistLinksFromJson(release.artist_links);

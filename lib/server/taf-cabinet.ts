@@ -23,7 +23,19 @@ export function cabinetCredentials(): { email: string; password: string } | null
   return email && password ? { email, password } : null;
 }
 
-async function request(path: string, init: RequestInit, timeoutMs: number): Promise<Response> {
+/** Кабинет временами на пару секунд отвечает 502 — ждём и повторяем. */
+const RETRY_DELAYS_MS = [2_000, 5_000];
+
+async function request(path: string, init: RequestInit, timeoutMs: number, repeatable: boolean): Promise<Response> {
+  for (let attempt = 0; ; attempt += 1) {
+    const res = await requestOnce(path, init, timeoutMs);
+    const delay = RETRY_DELAYS_MS[attempt];
+    if (!repeatable || delay === undefined || ![502, 503, 504].includes(res.status)) return res;
+    await new Promise((resolve) => setTimeout(resolve, delay));
+  }
+}
+
+async function requestOnce(path: string, init: RequestInit, timeoutMs: number): Promise<Response> {
   try {
     return await fetch(`${ORIGIN}${path}`, {
       ...init,
@@ -52,14 +64,18 @@ export async function openCabinet(credentials: { email: string; password: string
   const login = await request(
     "/api/auth/login",
     { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(credentials) },
-    20_000
+    20_000,
+    true
   );
   await readJson(login, "вход не удался");
   const cookie = login.headers.getSetCookie().map((c) => c.split(";")[0]).join("; ");
   if (!cookie) throw new CabinetError("Кабинет TAF: вход изменился, сессия не получена.");
 
-  const call = async (what: string, path: string, init: RequestInit = {}, timeoutMs = 30_000) =>
-    readJson(await request(`${API}${path}`, { ...init, headers: { ...init.headers, cookie } }, timeoutMs), what);
+  const call = async (what: string, path: string, init: RequestInit = {}, timeoutMs = 30_000, repeatable = true) =>
+    readJson(
+      await request(`${API}${path}`, { ...init, headers: { ...init.headers, cookie } }, timeoutMs, repeatable),
+      what
+    );
 
   const upload = (what: string, path: string, file: Blob, filename: string) => {
     const body = new FormData();
@@ -74,11 +90,14 @@ export async function openCabinet(credentials: { email: string; password: string
       return json.releases;
     },
     async createDraft(payload: CabinetPayload): Promise<CabinetRelease> {
-      return (await call("черновик не создан", "/releases", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload)
-      })) as CabinetRelease;
+      // Без автоповтора: 502 мог прийти уже после создания. Следующее нажатие найдёт черновик по метке.
+      return (await call(
+        "черновик не создан",
+        "/releases",
+        { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) },
+        30_000,
+        false
+      )) as CabinetRelease;
     },
     uploadCover: (id: number, file: Blob, name: string) =>
       upload("обложка не загрузилась", `/releases/${id}/cover`, file, name),
