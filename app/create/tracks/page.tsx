@@ -9,6 +9,7 @@ import { motion } from "framer-motion";
 import { AlertCircle, CheckCircle2, ChevronDown, ChevronUp, UserPlus, X } from "lucide-react";
 import { CreateShell } from "@/features/release/createRelease/components/CreateShell";
 import { WizardActionBar } from "@/features/release/createRelease/components/WizardActionBar";
+import { WizardToggleRow } from "@/features/release/createRelease/components/WizardToggleRow";
 import { StepGate } from "@/features/release/createRelease/components/StepGate";
 import { useStepGuard } from "@/features/release/createRelease/guards";
 import { tracksSchema } from "@/features/release/createRelease/schemas";
@@ -244,6 +245,17 @@ export default function CreateTracksPage() {
     [tracksUploadInProgress, trackUploadProgress]
   );
 
+  /** Пометка релиза = есть ли мат хотя бы в одном треке. */
+  const setTrackExplicit = useCallback(
+    (index: number, next: boolean) => {
+      setValue(`tracks.${index}.explicit`, next, { shouldDirty: true });
+      const { metadata, setMetadata } = useCreateReleaseDraftStore.getState();
+      setMetadata({ ...metadata, explicit: getValues("tracks").some((t) => t.explicit) });
+      setSubmitError(null);
+    },
+    [getValues, setSubmitError, setValue]
+  );
+
   const handleNext = useCallback(
     async (data: CreateTracks) => {
       triggerHaptic("light");
@@ -257,6 +269,14 @@ export default function CreateTracksPage() {
       const missing = data.tracks.some((_t, idx) => !currentFiles[idx] && !uploaded[idx]?.trim());
       if (missing) {
         const msg = "Загрузите WAV-файл для каждого трека.";
+        setSubmitError(msg);
+        toast.error(msg);
+        return;
+      }
+
+      const { metadata } = useCreateReleaseDraftStore.getState();
+      if (metadata.releaseType !== "single" && metadata.explicit && !data.tracks.some((t) => t.explicit)) {
+        const msg = "Отметь, в каких треках есть мат. Если его нет, выключи «Есть мат» в паспорте.";
         setSubmitError(msg);
         toast.error(msg);
         return;
@@ -567,6 +587,15 @@ export default function CreateTracksPage() {
                     </div>
                   )}
 
+                  {!isSingle && (
+                    <WizardToggleRow
+                      id={`track-${field.id}-explicit`}
+                      label="Есть мат в этом треке"
+                      checked={Boolean(values.tracks[index]?.explicit)}
+                      onChange={(next) => setTrackExplicit(index, next)}
+                    />
+                  )}
+
                   {isSingle ? (
                     <div className="space-y-3 border-t border-omf-line pt-4">
                       <button
@@ -631,7 +660,7 @@ export default function CreateTracksPage() {
                         </label>
                         <p className="text-[13px] leading-relaxed text-omf-graphite">
                           Если на треке есть фит или другой участник, кроме основного артиста, добавь
-                          его имя. Имена со всех треков попадут в данные релиза.
+                          его имя именно здесь: на других треках он не появится.
                         </p>
                       </div>
                       <ul className="space-y-2">

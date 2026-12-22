@@ -37,7 +37,7 @@ async function fillMetadataMinimum(page: Page) {
   // Первая из ближайших пятниц — не раньше минимально допустимой даты.
   await page.getByRole("group", { name: "Дата выхода" }).getByRole("button").first().click();
   await page.getByPlaceholder("Иванов Иван Иванович").fill("Регрессов Тест Тестович");
-  await page.getByPlaceholder(/ник или фио битмейкера/i).fill("Regression Beatmaker");
+  await page.getByPlaceholder("Петров Пётр Петрович").fill("Regression Beatmaker");
   await page.locator("select[name='licenseType']").selectOption("own");
   await page.getByPlaceholder("0:45").fill("0:45");
 }

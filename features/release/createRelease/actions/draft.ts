@@ -155,6 +155,7 @@ export function buildReleaseRowPatchFromMetadata(
     genre: m.genre,
     release_date: m.releaseDate,
     explicit: m.explicit,
+    performance_language: m.language || null,
     author_full_name: m.authorFullName?.trim() || null,
     music_author: m.musicAuthor?.trim() || null,
     license_type: m.licenseType || null,

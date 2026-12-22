@@ -4,7 +4,7 @@ import { withListenPaths } from "@/lib/server/private-audio";
 import type { ModerationQueueApiRow } from "@/types/admin";
 
 const ADMIN_TRACKS_SELECT =
-  "id, release_id, user_id, index, position, title, explicit, file_path, lyrics, duration";
+  "id, release_id, user_id, index, position, title, explicit, file_path, lyrics, duration, featuring_artists";
 
 /** Раскладывает треки по релизам (сортировка по `index`) и собирает строки очереди/истории. */
 export function attachTracksToReleases(

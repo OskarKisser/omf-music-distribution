@@ -14,15 +14,18 @@ export async function addReleaseTrack(params: {
   audioUrl: string;
   /** Текст песни; пустая строка → null в БД. */
   lyrics?: string | null;
+  /** Гости именно этого трека; пустой список — точно без гостей. */
+  featuringArtists?: string[];
   /** `File.name` загруженного WAV; без файла не передаётся. */
   originalFilename?: string;
 }): Promise<void> {
-  const { lyrics, originalFilename, ...rest } = params;
+  const { lyrics, originalFilename, featuringArtists, ...rest } = params;
   const body = {
     ...rest,
     title: rest.title.trim(),
     lyrics: lyrics == null || String(lyrics).trim() === "" ? null : String(lyrics).trim(),
-    originalFilename: sanitizeTrackFilename(originalFilename)
+    originalFilename: sanitizeTrackFilename(originalFilename),
+    featuringArtists: featuringArtists?.map((n) => n.trim()).filter(Boolean)
   };
   await releaseApiRequest("/api/releases/tracks", { method: "POST", body });
 }

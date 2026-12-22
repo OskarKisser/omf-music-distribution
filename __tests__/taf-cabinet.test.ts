@@ -3,6 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createSupabaseMock } from "./helpers/supabase-mock";
 import type { AdminReleaseRow } from "@/lib/admin-release-metadata";
 import { buildCabinetPayload } from "@/lib/taf-cabinet-payload";
+import { PERFORMANCE_LANGUAGE_OPTIONS } from "@/lib/performance-language";
+import { GENRE_OPTIONS } from "@/lib/release-rights";
 import type { ReleaseTrackRow } from "@/repositories/releases/types";
 
 const db = vi.hoisted(() => ({ client: null as unknown }));
@@ -77,6 +79,33 @@ describe("альбом", () => {
     const { payload, warnings } = buildCabinetPayload({ ...release, explicit: true, lyrics: "общий" } as AdminReleaseRow, bare);
     expect(payload.tracks.map((t) => [t.is_explicit, t.lyrics])).toEqual([[false, ""], [false, ""]]);
     expect(warnings).toEqual(expect.arrayContaining(["добавь тексты к трекам", "отметь мат у нужных треков"]));
+  });
+});
+
+describe("анкета и словарь кабинета совпадают", () => {
+  it("каждый жанр и язык из формы уходит непустым", () => {
+    for (const { value } of GENRE_OPTIONS) {
+      expect(buildCabinetPayload({ ...release, genre: value } as AdminReleaseRow, [track(0, "A")]).payload.genre, value).not.toBe("");
+    }
+    for (const lang of PERFORMANCE_LANGUAGE_OPTIONS.filter((l) => l !== "Instrumental")) {
+      const { payload } = buildCabinetPayload({ ...release, performance_language: lang } as AdminReleaseRow, [track(0, "A")]);
+      expect(payload.tracks[0].language, lang).not.toBe("");
+    }
+  });
+
+  it("фиты уходят в свой трек, прочерк вместо битмейкера — нет", () => {
+    const tracks = [
+      { ...track(0, "A"), featuring_artists: [] },
+      { ...track(1, "B"), featuring_artists: ["Guest"] }
+    ] as ReleaseTrackRow[];
+    const { payload, warnings } = buildCabinetPayload(
+      { ...release, license_type: "lease", music_author: "-", performance_language: null } as unknown as AdminReleaseRow,
+      tracks
+    );
+    expect(payload.tracks.map((t) => t.artists.filter((a) => a.role === "feat").map((a) => a.name))).toEqual([[], ["Guest"]]);
+    expect(payload.tracks[0].authors.map((a) => a.role)).toEqual(["lyricist"]);
+    expect(warnings).toEqual(expect.arrayContaining(["укажи композитора", "проверь язык текста"]));
+    expect(warnings).not.toContain("расставь фиты по трекам");
   });
 });
 
