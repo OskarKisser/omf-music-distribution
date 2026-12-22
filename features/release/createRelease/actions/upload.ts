@@ -126,6 +126,7 @@ export async function uploadTrackWavAtIndex(options: {
           explicit: Boolean(track.explicit),
           audioUrl,
           lyrics: track.lyrics,
+          featuringArtists: track.featuringArtistNames,
           originalFilename: options.file.name
         }),
         SUPABASE_DB_OP_TIMEOUT_MS,
@@ -252,6 +253,7 @@ export async function uploadTracksForDraftStep(options: {
               explicit: Boolean(track.explicit),
               audioUrl,
               lyrics: track.lyrics,
+              featuringArtists: track.featuringArtistNames,
               originalFilename: file?.name
             }),
             SUPABASE_DB_OP_TIMEOUT_MS,

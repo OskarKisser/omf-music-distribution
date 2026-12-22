@@ -163,6 +163,72 @@ test.describe("Создание релиза: поля и текст песни"
     await lyrics.fill("Первая строка\nВторая строка");
     await expect(lyrics).toHaveValue(/Вторая строка/);
   });
+
+  test("EP: мат и гость сохраняются у своего трека, язык — у релиза", async ({ page }) => {
+    const id = "rel-draft-ep";
+    await page.addInitScript((releaseId) => {
+      const track = (title: string) => ({ title, explicit: false, lyrics: "", featuringArtistNames: [] });
+      const url = (i: number) => `https://e2e.supabase.co/storage/v1/object/public/releases/1/${releaseId}/${i}.wav`;
+      const state = {
+        userId: "1",
+        releaseId,
+        clientRequestId: "audit-req",
+        metadata: {
+          primaryArtist: "Audit Artist",
+          releaseTitle: "Audit EP",
+          language: "EN",
+          explicit: true,
+          genre: "Pop",
+          releaseType: "ep",
+          releaseDate: "2099-12-25",
+          label: "OMF",
+          authorFullName: "Аудитов Тест Тестович",
+          musicAuthor: "Audit Beatmaker",
+          licenseType: "own",
+          tiktokStart: "0:45"
+        },
+        artworkUrl: "https://e2e.supabase.co/storage/v1/object/public/artwork/1/e2e/cover.png",
+        tracks: [track("Первый"), track("Второй")],
+        trackAudioUrlsFromDb: [url(0), url(1)],
+        releaseArtistLinks: {},
+        lastModified: Date.now(),
+        successSummary: null,
+        hasHydrated: true
+      };
+      if (!localStorage.getItem("omf_create_release_draft_v2")) {
+        localStorage.setItem("omf_create_release_draft_v2", JSON.stringify({ state, version: 0 }));
+      }
+    }, id);
+    const record = release({ id, status: "draft", release_type: "ep", collaborators: [] });
+    const patches: Row[] = [];
+    const saved: Row[] = [];
+    await page.route("**/api/releases/**", async (r) => {
+      const { pathname } = new URL(r.request().url());
+      const body = (r.request().method() === "POST" ? r.request().postDataJSON() : null) as Row | null;
+      if (pathname.endsWith("/save-draft-patch")) patches.push((body?.patch ?? {}) as Row);
+      if (pathname.endsWith("/releases/tracks") && body) saved.push(body);
+      await json(r, { ok: true, record, tracks: [] });
+    });
+    allowed.push(/_next\/image → 500/, /status of 500/);
+    await page.goto(`/create/tracks${Q}`);
+
+    const next = page.getByRole("button", { name: "Дальше: проверка" });
+    await next.click();
+    await expect(page.getByText(/Отметь, в каких треках есть мат/).first()).toBeVisible();
+
+    await page.getByText("Второй").first().click();
+    await page.getByRole("switch", { name: "Есть мат в этом треке" }).last().click();
+    await page.getByRole("button", { name: "Добавить артиста" }).last().click();
+    await page.getByPlaceholder("Имя артиста").last().fill("Guest");
+    await next.click();
+    await page.waitForURL(/\/create\/review/);
+
+    expect(saved.slice(-2).map((t) => [t.index, t.explicit, t.featuringArtists])).toEqual([
+      [0, false, []],
+      [1, true, ["Guest"]]
+    ]);
+    expect(patches.some((p) => p.performance_language === "EN" && p.explicit === true)).toBe(true);
+  });
 });
 
 test.describe("Библиотека и ссылки", () => {

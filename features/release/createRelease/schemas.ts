@@ -2,7 +2,7 @@ import { z } from "zod";
 import { RELEASE_TYPE_VALUES } from "@/lib/db-enums";
 import { PERFORMANCE_LANGUAGE_VALUES } from "@/lib/performance-language";
 import { FIXED_RELEASE_LABEL } from "./constants";
-import { isLicenseType, parseTimecodeToSeconds } from "@/lib/release-rights";
+import { isAuthorName, isKnownGenre, isLicenseType, parseTimecodeToSeconds } from "@/lib/release-rights";
 
 export { FIXED_RELEASE_LABEL };
 
@@ -13,11 +13,11 @@ export const metadataSchema = z.object({
     .min(1, "Укажите название релиза")
     .max(200, "Название слишком длинное (макс. 200 символов)"),
   releaseType: z.enum(RELEASE_TYPE_VALUES),
-  genre: z.string().min(1, "Выберите основной жанр"),
+  genre: z.string().min(1, "Выберите основной жанр").refine(isKnownGenre, "Выберите жанр из списка"),
   subgenre: z.string().default(""),
-  language: z.enum(PERFORMANCE_LANGUAGE_VALUES, {
-    message: "Выберите язык исполнения"
-  }),
+  language: z
+    .enum(PERFORMANCE_LANGUAGE_VALUES, { message: "Выберите язык исполнения" })
+    .refine((v) => v !== "Other", "Выберите язык из списка"),
   label: z.literal(FIXED_RELEASE_LABEL),
   primaryArtist: z
     .string()
@@ -41,11 +41,13 @@ export const metadataSchema = z.object({
     .string()
     .trim()
     .min(1, "Укажите ФИО артиста")
+    .refine(isAuthorName, "Укажите настоящие ФИО артиста")
     .max(200, "ФИО слишком длинное (макс. 200 символов)"),
   musicAuthor: z
     .string()
     .trim()
     .min(1, "Укажите автора бита")
+    .refine(isAuthorName, "Укажите ФИО битмейкера, прочерк не подойдёт")
     .max(200, "Слишком длинно (макс. 200 символов)"),
   licenseType: z.string().refine(isLicenseType, "Выберите условия использования бита"),
   /** Начало отрывка для TikTok в формате «м:сс». */

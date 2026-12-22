@@ -22,7 +22,9 @@ const upsertSchema = z.object({
   audioUrl: z.string().url().max(2048).refine(isAllowedStorageUrl, STORAGE_URL_NOT_ALLOWED),
   lyrics: z.string().max(32000).nullable().optional(),
   /** Имя файла у клиента. Нет при синхронизации без файла — тогда сохранённое имя не трогаем. */
-  originalFilename: z.string().max(1024).nullable().optional()
+  originalFilename: z.string().max(1024).nullable().optional(),
+  /** Гости трека. Нет у открытой старой версии приложения — тогда сохранённое не трогаем. */
+  featuringArtists: z.array(z.string().trim().min(1).max(120)).max(12).optional()
 });
 
 const deleteSchema = z.object({
@@ -63,7 +65,8 @@ async function handleUpsertTrack(request: NextRequest): Promise<Response> {
     title: input.title,
     explicit: input.explicit,
     file_path: input.audioUrl,
-    lyrics
+    lyrics,
+    ...(input.featuringArtists ? { featuring_artists: input.featuringArtists } : {})
   };
   const upsertOptions = { onConflict: "release_id,index" };
 

@@ -137,6 +137,7 @@ export async function submitTracksAndFinalize(args: {
               explicit: Boolean(track.explicit),
               audioUrl,
               lyrics: track.lyrics,
+              featuringArtists: track.featuringArtistNames,
               originalFilename: file?.name
             }),
             SUPABASE_DB_OP_TIMEOUT_MS,

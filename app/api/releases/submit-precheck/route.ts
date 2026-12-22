@@ -15,6 +15,7 @@ import {
 } from "@/lib/metadata-validator";
 import { parseArtistLinksFromJson } from "@/lib/artist-links";
 import { parsePerformanceLanguage } from "@/lib/performance-language";
+import { collectSubmitProblems } from "@/lib/submit-requirements";
 import { rejectIfTooMany } from "@/lib/api/actor-rate-limit";
 
 const bodySchema = z.object({
@@ -60,7 +61,7 @@ async function handleSubmitPrecheck(request: NextRequest, actor: ReleaseActor): 
   const { data: releaseRow, error: relErr } = await admin
     .from("releases")
     .select(
-      "id, user_id, telegram_id, user_uuid, client_request_id, release_type, artist_name, title, track_name, performance_language, artist_links"
+      "id, user_id, telegram_id, user_uuid, client_request_id, release_type, artist_name, title, track_name, performance_language, artist_links, genre, release_date, artwork_url, author_full_name, music_author, license_type, explicit"
     )
     .eq("id", releaseId)
     .maybeSingle();
@@ -120,7 +121,7 @@ async function handleSubmitPrecheck(request: NextRequest, actor: ReleaseActor): 
 
   const { data: trackRows, error: trErr } = await admin
     .from("tracks")
-    .select("title, index")
+    .select("title, index, file_path, explicit")
     .eq("release_id", releaseId)
     .order("index", { ascending: true });
 
@@ -157,6 +158,11 @@ async function handleSubmitPrecheck(request: NextRequest, actor: ReleaseActor): 
       },
       { status: 400 }
     );
+  }
+
+  const problems = collectSubmitProblems(rowObj, trackRows ?? []);
+  if (problems.length > 0) {
+    return NextResponse.json({ ok: false, error: problems[0], details: problems }, { status: 400 });
   }
 
   const linkErrors = collectReleaseArtistLinkErrors(meta.releaseArtistLinks);

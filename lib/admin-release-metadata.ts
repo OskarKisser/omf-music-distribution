@@ -155,6 +155,7 @@ export function buildReleaseMetadataSections(release: AdminReleaseRow, tracks: R
     pushString(te, "Позиция (index)", String(idx));
     if (t.position != null) pushString(te, "Position", String(t.position));
     pushString(te, "Название трека", t.title);
+    pushString(te, "Гости трека", t.featuring_artists?.join(", "));
     pushLyricsDisplay(te, t.lyrics);
     te.push({ label: "Explicit", value: yn(t.explicit) });
     const dur = formatDuration(t.duration);
@@ -284,19 +285,25 @@ function buildAlbumColleagueForm(release: AdminReleaseRow, tracks: ReleaseTrackR
     "0.1. Трек-лист:",
     ...sorted.map((t, i) => `${i + 1}. ${trackTitle(t, i)}`)
   ];
-  if (c.featuring.length > 0) lines.push(`feat.: ${shared(c.featuring.join(", "))}`);
+  // Гости по трекам известны — «*» не нужна.
+  const perTrack = sorted.some((t) => t.featuring_artists != null);
+  if (c.featuring.length > 0) {
+    const names = c.featuring.join(", ");
+    lines.push(`feat.: ${perTrack ? names : shared(names)}`);
+  }
   if (c.musicAuthor) lines.push(`prod.: ${shared(c.musicAuthor)}`);
   lines.push(`0.2. Желаемая дата релиза: ${c.date || DASH}`, `0.3. Жанр релиза: ${c.genre || DASH}`);
 
-  const artist = [c.artist, c.featuring.length > 0 ? `feat. ${c.featuring.join(", ")} *` : null]
-    .filter(Boolean)
-    .join(" ");
+  const trackArtist = (t: ReleaseTrackRow) => {
+    const names = (perTrack ? (t.featuring_artists ?? []) : c.featuring).join(", ");
+    return [c.artist, names ? `feat. ${names}${perTrack ? "" : " *"}` : null].filter(Boolean).join(" ");
+  };
   sorted.forEach((t, i) => {
     lines.push(
       "",
       `Трек ${i + 1}`,
       `1. Название трека: ${trackTitle(t, i)}`,
-      `2. Исполнитель(-и): ${artist || DASH}`,
+      `2. Исполнитель(-и): ${trackArtist(t) || DASH}`,
       `3. Ненормативная лексика: ${t.explicit ? "Есть" : "Нет"}`,
       `4. ФИО артиста(-ов): ${shared(c.fullName)}`,
       `5. Начало отрывка песни в ТикТок: ${shared(c.tiktok)}`,

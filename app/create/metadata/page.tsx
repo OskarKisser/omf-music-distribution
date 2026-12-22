@@ -44,7 +44,7 @@ import {
 } from "@/lib/metadata-validator";
 import {
   PERFORMANCE_LANGUAGE_LABELS,
-  PERFORMANCE_LANGUAGE_VALUES
+  PERFORMANCE_LANGUAGE_OPTIONS
 } from "@/lib/performance-language";
 import { BusyLabel } from "@/components/BusyLabel";
 import { LICENSE_TYPE_LABELS, LICENSE_TYPE_VALUES } from "@/lib/release-rights";
@@ -485,7 +485,7 @@ function CreateMetadataPageInner() {
                 {...register("language")}
                 selectClassName={borderForField(Boolean(errors.language), touchedFields.language, dirtyFields.language)}
               >
-                {PERFORMANCE_LANGUAGE_VALUES.map((code) => (
+                {PERFORMANCE_LANGUAGE_OPTIONS.map((code) => (
                   <option key={code} value={code}>
                     {PERFORMANCE_LANGUAGE_LABELS[code]}
                   </option>
@@ -497,7 +497,11 @@ function CreateMetadataPageInner() {
               <WizardToggleRow
                 id="meta-explicit"
                 label="Есть мат"
-                hint="Площадки поставят пометку E"
+                hint={
+                  values.releaseType === "single"
+                    ? "Площадки поставят пометку E"
+                    : "На шаге «Треки» отметишь, в каких именно"
+                }
                 checked={Boolean(values.explicit)}
                 onChange={(next) =>
                   setValue("explicit", next, { shouldValidate: true, shouldDirty: true, shouldTouch: true })
@@ -522,7 +526,8 @@ function CreateMetadataPageInner() {
                 name="musicAuthor"
                 control={control}
                 label="Автор бита"
-                placeholder="Ник или ФИО битмейкера"
+                placeholder="Петров Пётр Петрович"
+                hint="ФИО битмейкера. Если знаешь только ник, напиши ник"
               />
 
               <MetadataSelectField

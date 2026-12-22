@@ -2,7 +2,7 @@ import { parseArtistLinksFromJson } from "@/lib/artist-links";
 import type { AdminReleaseRow } from "@/lib/admin-release-metadata";
 import { featuringNamesFromCollaboratorsJson, parseCollaboratorsFromDb } from "@/lib/collaborators";
 import { parsePerformanceLanguage, type PerformanceLanguage } from "@/lib/performance-language";
-import { formatSecondsAsTimecode, normalizeGenre } from "@/lib/release-rights";
+import { formatSecondsAsTimecode, isAuthorName, normalizeGenre } from "@/lib/release-rights";
 import { getReleaseDisplayTitle, type ReleaseTrackRow } from "@/repositories/releases/types";
 
 const LABEL = "OMF";
@@ -22,7 +22,25 @@ const GENRES: Record<string, string> = {
   House: "HOUSE",
   Techno: "TECHNO",
   Dance: "DANCE",
-  "Lo-Fi": "CHILL OUT"
+  "Lo-Fi": "CHILL OUT",
+  Soul: "SOUL",
+  Funk: "FUNK",
+  Disco: "DISCO",
+  "Deep House": "DEEP HOUSE",
+  Trance: "TRANCE",
+  Ambient: "AMBIENT",
+  Experimental: "EXPERIMENTAL",
+  "Indie Rock": "INDIE ROCK",
+  Punk: "PUNK",
+  Metal: "METAL",
+  Folk: "FOLK",
+  Jazz: "Jazz",
+  Blues: "BLUES",
+  "Singer/Songwriter": "Singer/Songwriter",
+  Chanson: "Russian Chanson",
+  Classical: "Classical",
+  Soundtrack: "Soundtrack",
+  Instrumental: "Instrumental"
 };
 
 const LANGUAGES: Record<PerformanceLanguage, string> = {
@@ -30,6 +48,19 @@ const LANGUAGES: Record<PerformanceLanguage, string> = {
   EN: "English",
   UA: "Ukrainian",
   KZ: "Kazakh",
+  BY: "Byelorussian",
+  UZ: "Uzbek",
+  TT: "Tatar",
+  BA: "Bashkir",
+  AZ: "Azerbaijani",
+  AM: "Armenian",
+  GE: "Georgian",
+  TR: "Turkish",
+  DE: "German",
+  FR: "French",
+  ES: "Spanish",
+  IT: "Italian",
+  PL: "Polish",
   Instrumental: "",
   Other: ""
 };
@@ -106,9 +137,14 @@ export function buildCabinetPayload(
   const instrumental = performance === "Instrumental";
   const language = LANGUAGES[performance];
   if (!language && !instrumental) warnings.push("выбери язык текста");
+  // До декабря 2026 язык не сохранялся: у таких релизов «русский» — только предположение.
+  if (!str(release.performance_language)) warnings.push("проверь язык текста");
+  if (instrumental) warnings.push("у инструментала кабинет может попросить автора текста и язык");
 
   const lyricist = str(release.author_full_name);
-  const composer = release.license_type === "own" ? lyricist : str(release.music_author);
+  const beatmaker = str(release.music_author);
+  const composer = release.license_type === "own" ? lyricist : isAuthorName(beatmaker) ? beatmaker : "";
+  if (!composer) warnings.push("укажи композитора");
   const authors: CabinetAuthor[] = [];
   // Один человек: 100% одной строкой, как в уже отгруженных релизах. Разные люди: доли не угадываем.
   const samePerson = composer !== "" && composer.toLowerCase() === lyricist.toLowerCase();
@@ -117,7 +153,8 @@ export function buildCabinetPayload(
   if (!samePerson || instrumental) warnings.push("проверь авторов и укажи доли");
 
   const preview = typeof release.tiktok_start_sec === "number" ? formatSecondsAsTimecode(release.tiktok_start_sec) : "";
-  if (!single && feats.length > 0) warnings.push("расставь фиты по трекам");
+  const trackFeats = sorted.some((t) => t.featuring_artists != null);
+  if (!single && feats.length > 0 && !trackFeats) warnings.push("расставь фиты по трекам");
   if (!single && preview) warnings.push("проверь старт предпрослушивания у треков");
   // Общие на релиз текст и мат нельзя приписать конкретному треку.
   if (!single && str(release.lyrics) && !sorted.some((t) => str(t.lyrics))) warnings.push("добавь тексты к трекам");
@@ -170,7 +207,7 @@ export function buildCabinetPayload(
         has_drug_refs: false,
         artists: [
           ...(artist ? [{ name: artist, role: "main" as const }] : []),
-          ...(single ? feats.map((name) => ({ name, role: "feat" as const })) : [])
+          ...(single ? feats : (t.featuring_artists ?? [])).map((name) => ({ name, role: "feat" as const }))
         ],
         authors,
         language,
