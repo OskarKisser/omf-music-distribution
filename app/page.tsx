@@ -7,6 +7,7 @@ import {
   checkIsTelegramMiniApp
 } from "@/lib/hooks/useIsTelegramMiniApp";
 import { appendCurrentTelegramHash } from "@/lib/telegram";
+import { takeTelegramStartPath } from "@/lib/start-path";
 import { LoadingScreen } from "@/components/LoadingScreen";
 
 /**
@@ -23,7 +24,7 @@ export default function HomePage() {
     // Telegram: клиентский переход без перезагрузки документа — скрипты и SDK Telegram уже в памяти,
     // `#tgWebAppData` переносим в адрес. Полная перезагрузка на холодном старте стоила лишнюю загрузку бандла.
     if ((typeof window !== "undefined" && checkIsTelegramMiniApp()) || isTelegram) {
-      router.replace(appendCurrentTelegramHash("/library"));
+      router.replace(appendCurrentTelegramHash(takeTelegramStartPath() ?? "/library"));
       return;
     }
     let active = true;

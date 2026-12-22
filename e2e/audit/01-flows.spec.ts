@@ -83,6 +83,36 @@ test.describe("Создание релиза: выбор формата", () => 
   }
 });
 
+// `tgWebAppStartParam` в адресе — так Telegram передаёт `startapp`, пока его скрипт ещё грузится.
+test("кнопка бота «Начать новый релиз» → паспорт с данными прошлого, без названия и даты", async ({ page }) => {
+  const id = "1a2b3c4d-0000-4000-8000-000000000001";
+  const previous = release({
+    id,
+    genre: "Pop",
+    performance_language: "EN",
+    author_full_name: "Аудитов Тест Тестович",
+    artist_links: { spotify: "https://open.spotify.com/artist/4gzpq5DPGxSnKTe4SA8HAU" }
+  });
+  await mockUserApi(page, [previous]);
+  await page.route(`**/api/releases/${id}**`, (r) => json(r, { ok: true, record: previous, tracks: [] }));
+  await page.goto(`/${Q}&tgWebAppStartParam=n_${id}#tgWebAppVersion=8.0`);
+  // Dev-сервер собирает страницу при первом открытии.
+  await page.waitForURL(/\/create\/metadata/, { timeout: 45_000 });
+  await expect(page.getByPlaceholder("Имя на обложке")).toHaveValue("Audit Artist");
+  await expect(page.getByPlaceholder("Иванов Иван Иванович")).toHaveValue("Аудитов Тест Тестович");
+  await expect(page.getByPlaceholder("Основное название релиза")).toHaveValue("");
+  await expect(page.getByRole("button", { name: "Pop", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(page).toHaveURL(/\/create\/metadata(#|$)/);
+});
+
+test("ссылка из бота открывает нужный экран, а не список релизов", async ({ page }) => {
+  await mockUserApi(page, []);
+  await page.route("**/api/promo/catalog**", (r) => json(r, { ok: true, examples: [], settings: null }));
+  await page.route("**/api/promo/orders**", (r) => json(r, { ok: true, draft: null, orders: [] }));
+  await page.goto(`/${Q}&tgWebAppStartParam=promo#tgWebAppVersion=8.0`);
+  await page.waitForURL(/\/promo/, { timeout: 45_000 });
+});
+
 test.describe("Создание релиза: поля и текст песни", () => {
   test("паспорт: пустая форма не пускает дальше и показывает ошибки", async ({ page }) => {
     await page.goto(`/create/metadata${Q}`);

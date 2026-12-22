@@ -8,6 +8,11 @@ describe("ссылки из карточек в мини-приложение", 
     expect(widgetDeepLinkPath(`r_${ID}`, false)).toBe(`/release/${ID}`);
     expect(widgetDeepLinkPath(`a_${ID.toUpperCase()}`, true)).toBe(`/admin/release/${ID}`);
   });
+  it("новый релиз по прошлому и разделы", () => {
+    expect(widgetDeepLinkPath(`n_${ID}`, false)).toBe(`/create/metadata?from=${ID}`);
+    expect(widgetDeepLinkPath("pitching", false)).toBe("/pitching");
+    expect(widgetDeepLinkPath("promo", false)).toBe("/promo");
+  });
   it("админская ссылка у не-админа и мусор — никуда", () => {
     expect(widgetDeepLinkPath(`a_${ID}`, false)).toBeNull();
     expect(widgetDeepLinkPath("admin", true)).toBeNull();
