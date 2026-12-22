@@ -6,6 +6,7 @@ import { releaseStorageOwnerSegment } from "@/lib/storage-url-allowlist";
 import { MAX_WAV_MB, STORAGE_BUCKET_ARTWORK, STORAGE_BUCKET_RELEASE_TRACKS } from "@/lib/storage-buckets";
 import { getReleaseArtworkPath, getReleaseTrackAudioPath } from "@/lib/storagePaths";
 import { RELEASE_FILE_LIMITS } from "@/repositories/releases/types";
+import { rejectIfTooMany } from "@/lib/api/actor-rate-limit";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -39,7 +40,9 @@ async function handlePost(request: NextRequest, ctx: { params: Promise<{ release
 
   const owned = await loadOwnedRelease(request, releaseId);
   if (!owned.ok) return owned.response;
-  const { admin, row } = owned.value;
+  const { actor, admin, row } = owned.value;
+  const limited = await rejectIfTooMany(actor, "file-upload");
+  if (limited) return limited;
   const locked = rejectIfLocked(row);
   if (locked) return locked;
 

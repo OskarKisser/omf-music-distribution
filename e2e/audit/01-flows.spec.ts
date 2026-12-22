@@ -203,7 +203,7 @@ test.describe("Модерация (админ)", () => {
       json(r, { ok: true, rows: queue.map((release) => ({ release, tracks: [] })) })
     );
     await page.route("**/api/admin/awaiting-link**", (r) => json(r, { ok: true, rows: [] }));
-    await page.route("**/api/admin/stats**", (r) => json(r, { ok: true, pending_queue: 1, ready_today: 0, oldest_wait_hours: 1, ready_30d: 0, failed_30d: 0, top_reject_reasons: [], funnel_30d: [], stuck: [] }));
+    await page.route("**/api/admin/stats**", (r) => json(r, { ok: true, stuck: [] }));
   }
 
   test("очередь модерации показывает релиз", async ({ page }) => {

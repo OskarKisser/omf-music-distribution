@@ -11,9 +11,9 @@ import {
 import { getTelegramAuthContextFromRequest } from "@/lib/api/with-telegram-auth";
 import { isReleaseActorOwner } from "@/lib/release-ownership.server";
 import { stableNumericIdFromAuthUserId } from "@/lib/stable-web-user-id";
-import { invalidateMyReleasesCache } from "@/lib/server/release-list-cache";
 import { formatErrorMessage } from "@/lib/errors";
 import { RELEASE_TYPE_VALUES } from "@/lib/db-enums";
+import { rejectIfTooMany } from "@/lib/api/actor-rate-limit";
 
 export const runtime = "nodejs";
 
@@ -35,6 +35,8 @@ async function handleCreateDraft(request: NextRequest): Promise<Response> {
   const ctx = await resolveActorContext(request);
   if (!ctx.ok) return ctx.response;
   const { actor, admin } = ctx.value;
+  const limited = await rejectIfTooMany(actor, "create-draft");
+  if (limited) return limited;
 
   const body = await readJsonBody(request);
   if (!body.ok) return body.response;
@@ -135,7 +137,6 @@ async function handleCreateDraft(request: NextRequest): Promise<Response> {
     stage: "create",
     status: String(record.status ?? "pending")
   });
-  await invalidateMyReleasesCache(record);
   return NextResponse.json({ ok: true, record });
 }
 

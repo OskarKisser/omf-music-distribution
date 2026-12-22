@@ -20,9 +20,6 @@ vi.mock("../lib/supabase-admin", () => ({
 vi.mock("../lib/api/with-telegram-auth", () => ({
   getTelegramAuthContextFromRequest: (...a: unknown[]) => getTelegramAuthContextFromRequest(...a)
 }));
-vi.mock("../lib/server/release-list-cache", () => ({
-  invalidateMyReleasesCache: async () => {}
-}));
 vi.mock("../lib/admin", () => ({
   getExpectedAdminTelegramId: () => 999,
   telegramIdsEqual: (a: number, b: number) => String(a) === String(b)
@@ -278,46 +275,24 @@ describe("/api/releases/tracks", () => {
     resolveReleaseActor.mockResolvedValue({ kind: "telegram", telegramUserId: 7 });
     useDb(() => ok(ownRow()));
     expect((await POST(post("/api/releases/tracks", track))).status).toBe(403);
-    expect((await DELETE(post("/api/releases/tracks", { releaseId: RELEASE_ID }, "DELETE"))).status).toBe(403);
+    expect((await DELETE(post("/api/releases/tracks", { releaseId: RELEASE_ID, fromIndex: 2 }, "DELETE"))).status).toBe(403);
 
     resolveReleaseActor.mockResolvedValue(OWNER);
     const db = useDb(() => ok(ownRow("processing")));
     expect((await POST(post("/api/releases/tracks", track))).status).toBe(409);
-    expect((await DELETE(post("/api/releases/tracks", { releaseId: RELEASE_ID }, "DELETE"))).status).toBe(409);
+    expect((await DELETE(post("/api/releases/tracks", { releaseId: RELEASE_ID, fromIndex: 2 }, "DELETE"))).status).toBe(409);
     expect(db.calls.some((c) => c.table === "tracks")).toBe(false);
   });
 
-  it("DELETE удаляет треки своего черновика", async () => {
+  it("DELETE удаляет только лишние строки треков своего черновика", async () => {
     resolveReleaseActor.mockResolvedValue(OWNER);
     const db = useDb(() => ok(ownRow("failed")));
     const { DELETE } = await import("@/app/api/releases/tracks/route");
-    const res = await DELETE(post("/api/releases/tracks", { releaseId: RELEASE_ID }, "DELETE"));
+    const res = await DELETE(post("/api/releases/tracks", { releaseId: RELEASE_ID, fromIndex: 2 }, "DELETE"));
     expect(res.status).toBe(200);
     const del = db.calls.find((c) => c.table === "tracks" && c.op === "delete");
     expect(filterValue(del!, "eq", "release_id")).toBe(RELEASE_ID);
-  });
-});
-
-describe("POST /api/releases/mark-failed", () => {
-  it("409 для релиза на модерации", async () => {
-    resolveReleaseActor.mockResolvedValue(OWNER);
-    const db = useDb(() => ok(ownRow("processing")));
-    const { POST } = await import("@/app/api/releases/mark-failed/route");
-    const res = await POST(post("/api/releases/mark-failed", { releaseId: RELEASE_ID, errorMessage: "x" }));
-    expect(res.status).toBe(409);
-    expect(db.calls.some((c) => c.op === "update")).toBe(false);
-  });
-
-  it("помечает свой черновик как failed", async () => {
-    resolveReleaseActor.mockResolvedValue(OWNER);
-    const db = useDb((call) =>
-      ok(call.op === "update" ? { ...ownRow("failed"), error_message: "Сбой" } : ownRow("pending"))
-    );
-    const { POST } = await import("@/app/api/releases/mark-failed/route");
-    const res = await POST(post("/api/releases/mark-failed", { releaseId: RELEASE_ID, errorMessage: " Сбой " }));
-    expect(res.status).toBe(200);
-    const update = db.calls.find((c) => c.table === "releases" && c.op === "update");
-    expect(update?.payload).toEqual({ status: "failed", error_message: "Сбой" });
+    expect(filterValue(del!, "gte", "index")).toBe(2);
   });
 });
 

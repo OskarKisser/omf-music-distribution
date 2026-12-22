@@ -3,14 +3,14 @@ import { userSubmitErrorText, userUploadErrorText } from "@/lib/upload-error-tex
 import { withRequestTimeout } from "@/lib/withRequestTimeout";
 import { getUploadErrorDetails, logClientError } from "@/lib/logger";
 import { hapticMap } from "@/lib/haptic-map";
-import { addReleaseTrack, cleanupReleaseTracks, deleteReleaseFiles, getReleaseById, getReleaseDisplayTitle, markReleaseFailed, updateRelease, uploadReleaseTrackAudio } from "@/repositories/releases.repo";
+import { addReleaseTrack, getReleaseById, getReleaseDisplayTitle, trimReleaseTracks, updateRelease } from "@/repositories/releases.repo";
 import type { ReleaseRecord, UpdateReleasePatch } from "@/repositories/releases.repo";
 import { metadataSchema, tracksSchema } from "../schemas";
 import { selectTracksWavFullySynced, useCreateReleaseDraftStore } from "../store";
-import { celebrateReleaseSubmission } from "@/lib/confetti-release-success";
 import { refreshReleasesListAfterSubmit } from "@/lib/releases-swr-cache";
 import { trackFunnel } from "@/lib/funnel-analytics";
 import { buildReleaseRowPatchFromMetadata } from "./draft";
+import { uploadTrackFile } from "./upload";
 import { persistCombinedReleaseLyricsFromStore, syncTrackRowsAndReleaseLyrics } from "./resume";
 import { SUPABASE_DB_OP_TIMEOUT_MS, initUserContextInStore, parseStoreUserId, requestReleaseSubmitPrecheck, submitReleaseViaServiceApi, syncWebUserIntoStore } from "./session";
 
@@ -18,7 +18,8 @@ import { SUPABASE_DB_OP_TIMEOUT_MS, initUserContextInStore, parseStoreUserId, re
 let submitTracksInFlight = false;
 
 export async function submitTracksAndFinalize(args: {
-  files: File[];
+  /** По местам треков; `null` — файла в этой сессии нет (трек уже загружен). */
+  files: (File | null)[];
   termsAccepted: boolean;
 }): Promise<boolean> {
   initUserContextInStore();
@@ -53,7 +54,8 @@ export async function submitTracksAndFinalize(args: {
   const skipWavUpload = selectTracksWavFullySynced(useCreateReleaseDraftStore.getState());
 
   if (!skipWavUpload) {
-    if (args.files.length !== parsedTracks.data.tracks.length) {
+    const urls = store.trackAudioUrlsFromDb;
+    if (parsedTracks.data.tracks.some((_t, i) => !args.files[i] && !urls[i]?.trim())) {
       store.setSubmitError("Загрузите WAV для каждого трека.");
       return false;
     }
@@ -113,18 +115,19 @@ export async function submitTracksAndFinalize(args: {
           uploadTrackIndex = index;
           store.setSubmitStage("uploading_tracks");
           const track = parsedTracks.data.tracks[index];
-          const file = args.files[index];
+          const file = args.files[index] ?? null;
           uploadPhase = "storage_track_wav";
-          const audioUrl = await uploadReleaseTrackAudio({
-            userId: submitUserId,
-            releaseId,
-            trackIndex: index,
-            file,
-            options: {
-              markReleaseFailedOnError: { releaseId },
+          // Уже загруженные треки не гоняем второй раз: после обрыва догружаем только недостающие.
+          let audioUrl = useCreateReleaseDraftStore.getState().trackAudioUrlsFromDb[index]?.trim() ?? "";
+          if (!audioUrl && file) {
+            audioUrl = await uploadTrackFile({
+              userId: submitUserId,
+              releaseId,
+              index,
+              file,
               onProgress: (pct) => setTrackUploadProgress(index, pct)
-            }
-          });
+            });
+          }
           uploadPhase = "db_release_track";
           await withRequestTimeout(
             addReleaseTrack({
@@ -134,7 +137,7 @@ export async function submitTracksAndFinalize(args: {
               explicit: Boolean(track.explicit),
               audioUrl,
               lyrics: track.lyrics,
-              originalFilename: file.name
+              originalFilename: file?.name
             }),
             SUPABASE_DB_OP_TIMEOUT_MS,
             USER_REQUEST_TIMEOUT_MESSAGE
@@ -144,6 +147,7 @@ export async function submitTracksAndFinalize(args: {
         await persistCombinedReleaseLyricsFromStore(releaseId);
       }
       uploadTrackIndex = null;
+      await trimReleaseTracks(releaseId, totalTracks);
     } catch (e: unknown) {
       const up = getUploadErrorDetails(e);
       logClientError({
@@ -176,29 +180,6 @@ export async function submitTracksAndFinalize(args: {
           error: e
         });
       }
-      let cleanupFailed = false;
-      try {
-        const current = await getReleaseById(releaseId).catch(() => null);
-
-        if (!skipWavUpload) {
-          await cleanupReleaseTracks(releaseId);
-          await deleteReleaseFiles({
-            userId: parseStoreUserId(store.userId)!,
-            releaseId,
-            trackCount: parsedTracks.data.tracks.length
-          });
-        }
-
-        if (!current || current.status !== "failed") {
-          await markReleaseFailed(
-            releaseId,
-            skipWavUpload ? "Отправка прервана." : "Отправка прервана, временные файлы очищены."
-          );
-        }
-      } catch {
-        cleanupFailed = true;
-      }
-
       trackFunnel("submit_error", { releaseId: useCreateReleaseDraftStore.getState().releaseId, step: "upload" });
       useCreateReleaseDraftStore.getState().setSubmitStatus("error");
       useCreateReleaseDraftStore.getState().setSubmitStage("error");
@@ -209,12 +190,9 @@ export async function submitTracksAndFinalize(args: {
             ? userUploadErrorText(e, "database")
             : userSubmitErrorText(e);
 
-      // Что стало с уже загруженными файлами: при повторе они либо грузятся заново, либо остались на месте.
-      const aftermath = skipWavUpload
-        ? ""
-        : cleanupFailed
-          ? " Если повторная отправка не пройдёт, напиши в поддержку."
-          : " При повторе треки загрузятся заново.";
+      // Релиз остаётся черновиком, загруженные треки — на месте.
+      const kept = useCreateReleaseDraftStore.getState().trackAudioUrlsFromDb.some((u) => u?.trim());
+      const aftermath = !skipWavUpload && kept ? " Загруженные треки сохранены, при повторе догрузим остальные." : "";
 
       useCreateReleaseDraftStore.getState().setSubmitError(`${primary}${aftermath}`);
       return false;
@@ -288,7 +266,7 @@ export async function submitTracksAndFinalize(args: {
       }
 
       if (verified.status === "pending" || verified.status === "processing") {
-        celebrateReleaseSubmission();
+        void import("@/lib/confetti-release-success").then((m) => m.celebrateReleaseSubmission()).catch(() => {});
       }
 
       // Cache refresh is best-effort and must not block success navigation.

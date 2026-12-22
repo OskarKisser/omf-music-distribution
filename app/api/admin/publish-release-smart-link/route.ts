@@ -6,7 +6,6 @@ import { getTelegramAuthContextFromRequest } from "@/lib/api/with-telegram-auth"
 import { assertHttpsUrl, mapAdminPublishStatusToDb, normalizeReleaseDate, normalizeUpc } from "@/lib/admin-release-publish";
 import { getReleaseDisplayTitle, type ReleaseRecord } from "@/repositories/releases.repo";
 import { notifyArtist } from "@/lib/server/artist-notify";
-import { invalidateMyReleasesCache } from "@/lib/server/release-list-cache";
 import { linkReadyMessage } from "@/lib/server/release-notify-texts";
 import { logAccepted } from "@/lib/server/release-accepted-at";
 import { deleteApprovedReleaseAudio } from "@/lib/release-audio-cleanup.server";
@@ -131,7 +130,6 @@ async function handlePublishReleaseSmartLink(request: NextRequest): Promise<Resp
   }
 
   const rec = updated as ReleaseRecord;
-  await invalidateMyReleasesCache(rec as Record<string, unknown>);
   if (acceptingNow) await logAccepted(supabase, releaseId);
   // Поправили уже выданную ссылку — артиста второй раз не дёргаем.
   if (!hadLink) {

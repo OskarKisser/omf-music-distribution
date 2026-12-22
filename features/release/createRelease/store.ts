@@ -7,12 +7,7 @@ import type {
   SubmissionStage,
   SubmissionStatus
 } from "./types";
-import {
-  FIXED_RELEASE_LABEL,
-  isAssetsComplete,
-  isMetadataComplete,
-  isTracksComplete
-} from "./schemas";
+import { FIXED_RELEASE_LABEL } from "./constants";
 import { unionFeaturingNamesFromTracks } from "@/lib/collaborators";
 import { parsePerformanceLanguage } from "@/lib/performance-language";
 import { EMPTY_ARTIST_LINKS, type ArtistLinksState } from "@/lib/artist-links";
@@ -81,6 +76,8 @@ type CreateReleaseDraftActions = {
   setTracks: (tracks: CreateTrack[]) => void;
   setTrackFile: (index: number, file: File | null) => void;
   clearTrackFile: (index: number) => void;
+  /** Убрать трек вместе с его файлом: остальные файлы сдвигаются следом за треками. */
+  removeTrackAt: (index: number) => void;
   syncTrackFilesLength: (len: number) => void;
   setTrackAudioUrlAt: (index: number, url: string | null) => void;
   setTracksUploadInProgress: (value: boolean) => void;
@@ -108,15 +105,7 @@ type CreateReleaseDraftActions = {
   resumeFromDraft: (payload: ResumeDraftPayload) => void;
 };
 
-type CreateReleaseDraftStore = CreateReleaseDraftState & CreateReleaseDraftActions;
-
-// Standalone selectors — always recomputed from current state, never frozen by Object.assign
-export const selectIsMetadataComplete = (s: CreateReleaseDraftStore) =>
-  isMetadataComplete(s.metadata);
-export const selectIsAssetsComplete = (s: CreateReleaseDraftStore) =>
-  isAssetsComplete({ artworkUrl: s.artworkUrl });
-export const selectIsTracksComplete = (s: CreateReleaseDraftStore) =>
-  isTracksComplete({ tracks: s.tracks }, s.metadata.releaseType);
+export type CreateReleaseDraftStore = CreateReleaseDraftState & CreateReleaseDraftActions;
 
 /**
  * Производное: все слоты треков имеют URL из БД/Storage — не дублируем отдельным флагом в стейте.
@@ -456,6 +445,17 @@ export const useCreateReleaseDraftStore = create<CreateReleaseDraftStore>()(
             nextFiles[index] = null;
             nextMeta[index] = null;
             return { trackFiles: nextFiles, trackFilesMeta: nextMeta };
+          }),
+        removeTrackAt: (index) =>
+          set((state) => {
+            const without = <T,>(list: T[]): T[] => list.filter((_, i) => i !== index);
+            return {
+              tracks: without(state.tracks),
+              trackFiles: without(state.trackFiles),
+              trackFilesMeta: without(state.trackFilesMeta),
+              trackAudioUrlsFromDb: without(state.trackAudioUrlsFromDb),
+              ...stamp()
+            };
           }),
         setTrackAudioUrlAt: (index, url) =>
           set((state) => {

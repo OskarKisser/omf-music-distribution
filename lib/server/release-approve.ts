@@ -8,7 +8,6 @@ import type { ReleaseRecord } from "@/repositories/releases.repo";
 import { acceptedMessage } from "@/lib/server/release-notify-texts";
 import { logAccepted } from "@/lib/server/release-accepted-at";
 import { notifyArtist } from "@/lib/server/artist-notify";
-import { invalidateMyReleasesCache } from "@/lib/server/release-list-cache";
 import { getReleaseDisplayTitle } from "@/repositories/releases.repo";
 
 type ApproveResult =
@@ -41,7 +40,6 @@ export async function approveRelease(supabase: SupabaseClient, releaseId: string
   if (!updated) return { ok: false, status: 409, error: "Релиз уже обработан." };
 
   const record = updated as ReleaseRecord;
-  await invalidateMyReleasesCache(updated as Record<string, unknown>);
   await logAccepted(supabase, releaseId);
   await notifyArtist(record, acceptedMessage(getReleaseDisplayTitle(record)));
   return { ok: true, record };

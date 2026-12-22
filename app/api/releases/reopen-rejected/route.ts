@@ -4,7 +4,6 @@ import { z } from "zod";
 import { resolveReleaseActor } from "@/lib/api/resolve-submit-actor";
 import { createSupabaseAdmin } from "@/lib/supabase-admin";
 import { isReleaseActorOwner } from "@/lib/release-ownership.server";
-import { invalidateMyReleasesCache } from "@/lib/server/release-list-cache";
 
 export const runtime = "nodejs";
 
@@ -75,7 +74,6 @@ async function handleReopenRejected(request: NextRequest): Promise<Response> {
     return NextResponse.json({ ok: false, error: "Не удалось открыть релиз для правок." }, { status: 500 });
   }
 
-  await invalidateMyReleasesCache(row as Record<string, unknown>);
   return NextResponse.json({ ok: true });
 }
 

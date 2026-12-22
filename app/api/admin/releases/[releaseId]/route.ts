@@ -4,7 +4,6 @@ import { z } from "zod";
 import { requireAdminSupabaseClient } from "@/lib/admin-release-api-guard";
 import { getTelegramAuthContextFromRequest } from "@/lib/api/with-telegram-auth";
 import { deleteAllReleaseFiles } from "@/lib/release-audio-cleanup.server";
-import { invalidateMyReleasesCache } from "@/lib/server/release-list-cache";
 import { getReleaseReferral, type ReleaseReferral } from "@/lib/server/referrals";
 import type { ReleaseRecord, ReleaseTrackRow } from "@/repositories/releases.repo";
 import { loadPressKit } from "@/lib/server/press-kit";
@@ -13,6 +12,7 @@ import { normalizeReleaseDate } from "@/lib/admin-release-publish";
 import { notifyArtist } from "@/lib/server/artist-notify";
 import { releaseDateChangedMessage } from "@/lib/server/release-notify-texts";
 import { getReleaseDisplayTitle } from "@/repositories/releases.repo";
+import { withListenPaths } from "@/lib/server/private-audio";
 
 export const dynamic = "force-dynamic";
 
@@ -80,7 +80,7 @@ async function handleGetAdminRelease(
   } = {
     ok: true,
     release: release as ReleaseRecord,
-    tracks: (tracks ?? []) as ReleaseTrackRow[],
+    tracks: withListenPaths((tracks ?? []) as ReleaseTrackRow[]),
     referral,
     pressKit
   };
@@ -96,7 +96,7 @@ export async function GET(
 }
 
 /**
- * Удалить релиз целиком (тестовые, дубли). Треки, логи и AI-проверки уходят каскадом по FK,
+ * Удалить релиз целиком (тестовые, дубли). Треки и логи уходят каскадом по FK,
  * файлы чистим после — best effort. Артисту ничего не пишем. Необратимо.
  */
 async function handleDeleteAdminRelease(
@@ -156,7 +156,6 @@ async function handleDeleteAdminRelease(
     (tracks ?? []).map((t) => String((t as { file_path?: string | null }).file_path ?? ""))
   );
   // Иначе у артиста до 20 с висит удалённый релиз в «Моих релизах».
-  await invalidateMyReleasesCache(release as Record<string, unknown>);
   console.info("[admin/releases DELETE] deleted", releaseId, "status:", row.status);
 
   return NextResponse.json({ ok: true });
@@ -230,7 +229,6 @@ async function handlePatchAdminRelease(
   }
 
   const rec = updated as ReleaseRecord;
-  await invalidateMyReleasesCache(rec as Record<string, unknown>);
   let notified = false;
   if (parsed.data.notify) {
     notified = await notifyArtist(rec, releaseDateChangedMessage(getReleaseDisplayTitle(rec), releaseDate));

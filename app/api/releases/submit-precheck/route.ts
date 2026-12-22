@@ -5,7 +5,6 @@ import { resolveReleaseActor } from "@/lib/api/resolve-submit-actor";
 import { createSupabaseAdmin } from "@/lib/supabase-admin";
 import {
   isReleaseActorOwner,
-  numericUserIdForReleaseAiLogs,
   type ReleaseActor
 } from "@/lib/release-ownership.server";
 import { RELEASE_TYPE_VALUES, type ReleaseType } from "@/lib/db-enums";
@@ -16,10 +15,7 @@ import {
 } from "@/lib/metadata-validator";
 import { parseArtistLinksFromJson } from "@/lib/artist-links";
 import { parsePerformanceLanguage } from "@/lib/performance-language";
-import {
-  buildAiModerationInput,
-  runAiMetadataPrecheck
-} from "@/lib/release-ai-moderation.server";
+import { rejectIfTooMany } from "@/lib/api/actor-rate-limit";
 
 const bodySchema = z.object({
   releaseId: z.string().uuid(),
@@ -64,7 +60,7 @@ async function handleSubmitPrecheck(request: NextRequest, actor: ReleaseActor): 
   const { data: releaseRow, error: relErr } = await admin
     .from("releases")
     .select(
-      "id, user_id, telegram_id, user_uuid, client_request_id, release_type, artist_name, title, track_name, collaborators, performance_language, artist_links, explicit, is_explicit, lyrics"
+      "id, user_id, telegram_id, user_uuid, client_request_id, release_type, artist_name, title, track_name, performance_language, artist_links"
     )
     .eq("id", releaseId)
     .maybeSingle();
@@ -124,7 +120,7 @@ async function handleSubmitPrecheck(request: NextRequest, actor: ReleaseActor): 
 
   const { data: trackRows, error: trErr } = await admin
     .from("tracks")
-    .select("title, index, explicit")
+    .select("title, index")
     .eq("release_id", releaseId)
     .order("index", { ascending: true });
 
@@ -177,49 +173,6 @@ async function handleSubmitPrecheck(request: NextRequest, actor: ReleaseActor): 
     );
   }
 
-  const rel = releaseRow as typeof row & {
-    collaborators?: unknown;
-    explicit?: boolean | null;
-    is_explicit?: boolean | null;
-    lyrics?: string | null;
-  };
-
-  const moderationInput = buildAiModerationInput({
-    artist_name: rel.artist_name,
-    title: rel.title,
-    track_name: rel.track_name,
-    performance_language: rel.performance_language,
-    artist_links: rel.artist_links,
-    collaborators: rel.collaborators,
-    explicit: rel.explicit,
-    is_explicit: rel.is_explicit,
-    lyrics: rel.lyrics,
-    trackRows: trackRows ?? []
-  });
-
-  const aiUserId = numericUserIdForReleaseAiLogs(actor, rowObj);
-  const aiOutcome = await runAiMetadataPrecheck(admin, {
-    releaseId,
-    telegramUserId: aiUserId,
-    input: moderationInput
-  });
-
-  if (!aiOutcome.allow) {
-    if (aiOutcome.status === 400) {
-      return NextResponse.json(
-        {
-          ok: false,
-          error: aiOutcome.error,
-          details: aiOutcome.details,
-          ai_moderation: true,
-          confidence_score: aiOutcome.confidence_score
-        },
-        { status: 400 }
-      );
-    }
-    return NextResponse.json({ ok: false, error: aiOutcome.error }, { status: aiOutcome.status });
-  }
-
   return NextResponse.json({ ok: true });
 }
 
@@ -228,5 +181,7 @@ export async function POST(request: NextRequest): Promise<Response> {
   if (!actor) {
     return NextResponse.json({ ok: false, error: "Unauthorized" }, { status: 401 });
   }
+  const limited = await rejectIfTooMany(actor, "submit");
+  if (limited) return limited;
   return handleSubmitPrecheck(request, actor);
 }

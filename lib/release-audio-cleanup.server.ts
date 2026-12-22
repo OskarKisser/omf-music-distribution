@@ -12,6 +12,8 @@ import {
   STORAGE_BUCKET_RELEASE_TRACKS
 } from "@/lib/storage-buckets";
 import { removePressPhotos } from "@/lib/server/press-kit";
+import { privateAudioToken } from "@/lib/server/private-audio";
+import { isPrivateBlobUrl } from "@/lib/storage-url-allowlist";
 
 function isBlobUrl(value: string): boolean {
   try {
@@ -54,9 +56,10 @@ function supabaseKey(value: string, bucket: string): string | null {
 
 async function removeTrackAudio(admin: SupabaseClient, releaseId: string, refs: string[]): Promise<void> {
   const blobUrls = refs.filter((v) => isBlobUrl(v) && isOwnTrackKey(blobKey(v), releaseId));
-  if (blobUrls.length > 0) {
-    await del(blobUrls);
-  }
+  const privateUrls = blobUrls.filter(isPrivateBlobUrl);
+  const publicUrls = blobUrls.filter((v) => !isPrivateBlobUrl(v));
+  if (publicUrls.length > 0) await del(publicUrls);
+  if (privateUrls.length > 0) await del(privateUrls, { token: privateAudioToken() });
 
   const supabasePaths = refs
     .map((v) => supabaseKey(v, STORAGE_BUCKET_RELEASE_TRACKS))

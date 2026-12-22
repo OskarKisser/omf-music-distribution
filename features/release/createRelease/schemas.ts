@@ -1,10 +1,10 @@
 import { z } from "zod";
 import { RELEASE_TYPE_VALUES } from "@/lib/db-enums";
 import { PERFORMANCE_LANGUAGE_VALUES } from "@/lib/performance-language";
+import { FIXED_RELEASE_LABEL } from "./constants";
 import { isLicenseType, parseTimecodeToSeconds } from "@/lib/release-rights";
 
-/** Единственный допустимый лейбл в мастере (поле только для отображения). */
-export const FIXED_RELEASE_LABEL = "OMF" as const;
+export { FIXED_RELEASE_LABEL };
 
 export const metadataSchema = z.object({
   releaseTitle: z

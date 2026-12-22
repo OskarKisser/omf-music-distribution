@@ -55,6 +55,7 @@ export default function CreateTracksPage() {
   const setTrackFile = useCreateReleaseDraftStore((s) => s.setTrackFile);
   const clearTrackFile = useCreateReleaseDraftStore((s) => s.clearTrackFile);
   const setTrackAudioUrlAt = useCreateReleaseDraftStore((s) => s.setTrackAudioUrlAt);
+  const removeTrackAt = useCreateReleaseDraftStore((s) => s.removeTrackAt);
   const syncTrackFilesLength = useCreateReleaseDraftStore((s) => s.syncTrackFilesLength);
   const submitError = useCreateReleaseDraftStore((s) => s.submitError);
   const setSubmitError = useCreateReleaseDraftStore((s) => s.setSubmitError);
@@ -252,8 +253,8 @@ export default function CreateTracksPage() {
       syncTrackFilesLength(data.tracks.length);
 
       // Re-read files from store at submit time (avoids stale closure).
-      const currentFiles = useCreateReleaseDraftStore.getState().trackFiles;
-      const missing = data.tracks.some((_t, idx) => !currentFiles[idx]);
+      const { trackFiles: currentFiles, trackAudioUrlsFromDb: uploaded } = useCreateReleaseDraftStore.getState();
+      const missing = data.tracks.some((_t, idx) => !currentFiles[idx] && !uploaded[idx]?.trim());
       if (missing) {
         const msg = "Загрузите WAV-файл для каждого трека.";
         setSubmitError(msg);
@@ -352,9 +353,8 @@ export default function CreateTracksPage() {
         >
           {showResumeAudioBanner && (
             <div className="glass-card px-4 py-3.5 text-[14px] leading-relaxed text-omf-graphite">
-              <span className="font-bold text-omf-ink">Выбери WAV-файлы заново.</span> Мы сохранили
-              их в черновике, но после возврата из списка релизов приложение не видит файлы на
-              телефоне. Без этого отправить релиз на проверку не получится.
+              <span className="font-bold text-omf-ink">Аудио уже загружено.</span> Выбирать WAV заново
+              не нужно. Новый файл прикладывай, только если хочешь заменить трек.
             </div>
           )}
 
@@ -397,14 +397,15 @@ export default function CreateTracksPage() {
                       onClick={() => {
                         triggerHaptic("light");
                         remove(index);
-                        syncTrackFilesLength(fields.length - 1);
+                        removeTrackAt(index);
                         setExpandedTracks((prev) => {
                           const next = prev.filter((_, i) => i !== index);
                           if (next.length > 0 && !next.some(Boolean)) next[0] = true;
                           return next;
                         });
                       }}
-                      className="omf-focus shrink-0 rounded-control px-2 py-1.5 text-[13px] text-omf-graphite transition-colors hover:text-omf-red"
+                      disabled={isUploadingWav || tracksUploadInProgress}
+                      className="omf-focus shrink-0 rounded-control px-2 py-1.5 text-[13px] text-omf-graphite transition-colors hover:text-omf-red disabled:opacity-40"
                       aria-label={`Удалить трек ${index + 1}`}
                     >
                       Удалить
@@ -506,7 +507,7 @@ export default function CreateTracksPage() {
                           }
                         })();
                       }}
-                      invalid={submitAttempted && !storeTrackFiles[index]}
+                      invalid={submitAttempted && !storeTrackFiles[index] && !trackAudioUrlsFromDb[index]?.trim()}
                       uploadProgressPercent={
                         typeof trackUploadProgress[index] === "number"
                           ? trackUploadProgress[index]!
@@ -517,7 +518,7 @@ export default function CreateTracksPage() {
                     />
                     <FormFieldError
                       message={
-                        submitAttempted && !storeTrackFiles[index]
+                        submitAttempted && !storeTrackFiles[index] && !trackAudioUrlsFromDb[index]?.trim()
                           ? "Загрузите WAV-файл для этого трека."
                           : undefined
                       }

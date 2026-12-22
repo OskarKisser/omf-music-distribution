@@ -32,7 +32,7 @@ import {
 } from "@/lib/release-details-cache";
 import { RejectionNotice } from "@/components/RejectionNotice";
 import { describeRejection } from "@/lib/rejection-reasons";
-import { reopenRejectedRelease, resumeDraftFromRelease } from "@/features/release/createRelease/actions";
+import { reopenRejectedRelease, resumeDraftFromRelease } from "@/features/release/createRelease/actions/lazy";
 import {
   DSP_REVIEW_DAYS_TEXT,
   getReleaseNextStep,

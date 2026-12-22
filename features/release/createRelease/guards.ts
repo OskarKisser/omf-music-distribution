@@ -3,12 +3,8 @@
 import { useEffect, useMemo, useState } from "react";
 import type { CreateStep } from "./types";
 import { getTelegramUser, initTelegramWebApp } from "@/lib/telegram";
-import {
-  useCreateReleaseDraftStore,
-  selectIsMetadataComplete,
-  selectIsAssetsComplete,
-  selectIsTracksComplete
-} from "./store";
+import { useCreateReleaseDraftStore } from "./store";
+import { selectIsAssetsComplete, selectIsMetadataComplete, selectIsTracksComplete } from "./completeness";
 import { useWebAuth } from "@/lib/hooks/useWebAuth";
 
 type GuardResult =

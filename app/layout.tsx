@@ -11,6 +11,7 @@ import { TelegramBootstrap } from "@/components/TelegramBootstrap";
 import { TelegramWebAppScript } from "@/components/TelegramWebAppScript";
 import { TelegramThemeSync, THEME_BOOT_SCRIPT } from "@/components/TelegramThemeSync";
 import { AdaptiveLayout } from "@/components/AdaptiveLayout";
+import { SessionExpiredScreen } from "@/components/SessionExpiredScreen";
 function supabasePreconnectOrigin(): string | null {
   const raw = process.env.NEXT_PUBLIC_SUPABASE_URL;
   if (!raw) return null;
@@ -94,6 +95,7 @@ export default function RootLayout({
         <TelegramWebAppScript />
         <TelegramBootstrap />
         <TelegramThemeSync />
+        <SessionExpiredScreen />
         <InputFocusScroll />
         <VisualViewportKeyboardBridge />
         <Toaster richColors expand position="top-center" toastOptions={{ className: "omf-toast" }} />

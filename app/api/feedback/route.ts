@@ -3,6 +3,7 @@ import type { NextRequest } from "next/server";
 import { z } from "zod";
 import { resolveReleaseActor } from "@/lib/api/resolve-submit-actor";
 import { createSupabaseAdmin } from "@/lib/supabase-admin";
+import { rejectIfTooMany } from "@/lib/api/actor-rate-limit";
 
 const bodySchema = z.object({
   message: z.string().trim().min(3).max(4000),
@@ -15,6 +16,8 @@ export async function POST(request: NextRequest) {
   if (!actor) {
     return NextResponse.json({ ok: false, error: "Unauthorized" }, { status: 401 });
   }
+  const limited = await rejectIfTooMany(actor, "feedback");
+  if (limited) return limited;
 
   const admin = createSupabaseAdmin();
   if (!admin) {
