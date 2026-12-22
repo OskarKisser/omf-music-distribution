@@ -350,6 +350,32 @@ export async function sendReleaseToColleagues(releaseId: string): Promise<{ sent
   return { sentAt: typeof json.sentAt === "string" ? json.sentAt : new Date().toISOString() };
 }
 
+export type CabinetSendResult = { warnings: string[]; url: string };
+
+/** Черновик в кабинете TAF. Большой релиз сервер грузит частями — повторяем, пока не закончит. */
+export async function sendReleaseToCabinet(
+  releaseId: string,
+  onProgress: (uploaded: number, total: number) => void
+): Promise<CabinetSendResult> {
+  let last = -1;
+  for (;;) {
+    const json = await postAdmin(
+      `/api/admin/releases/${encodeURIComponent(releaseId)}/send-cabinet`,
+      "Не удалось передать релиз в кабинет."
+    );
+    if (json.done === true) {
+      return {
+        warnings: Array.isArray(json.warnings) ? json.warnings.map(String) : [],
+        url: String(json.url ?? "")
+      };
+    }
+    const uploaded = Number(json.uploaded);
+    if (!(uploaded > last)) throw new Error("Загрузка в кабинет остановилась. Нажми ещё раз.");
+    last = uploaded;
+    onProgress(uploaded, Number(json.total));
+  }
+}
+
 async function sendAdminJson(
   method: "POST" | "PATCH" | "DELETE",
   path: string,
