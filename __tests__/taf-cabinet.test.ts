@@ -106,6 +106,7 @@ describe("черновик в кабинете", () => {
     vi.stubGlobal("fetch", async (url: string, init: RequestInit = {}) => {
       const path = new URL(url).pathname;
       calls.push(`${init.method ?? "GET"} ${path.replace("/api/sublabels/omf", "")}`);
+      expect((init.headers as Record<string, string>).Origin).toBe("https://tafbusiness.com");
       if (path === "/api/auth/login") {
         if (failLogin) return Response.json({ detail: "Неверный пароль" }, { status: 401 });
         return new Response("{}", { headers: { "Set-Cookie": "sid=abc; HttpOnly; Path=/" } });

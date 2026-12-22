@@ -27,6 +27,8 @@ async function request(path: string, init: RequestInit, timeoutMs: number): Prom
   try {
     return await fetch(`${ORIGIN}${path}`, {
       ...init,
+      // Кабинет не принимает запросы с cookie без Origin; браузер ставит его сам, сервер — нет.
+      headers: { ...init.headers, Origin: ORIGIN },
       cache: "no-store",
       redirect: "manual",
       signal: AbortSignal.timeout(timeoutMs)
