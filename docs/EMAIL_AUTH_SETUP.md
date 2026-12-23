@@ -66,13 +66,13 @@ Body:
 ### 3. Настройте Email Auth Settings
 
 1. Перейдите в **Authentication** → **Settings** → **Auth**
-2. **Site URL**: `https://app.omf-studio.ru` (ваш продакшн URL)
+2. **Site URL**: `https://tg-mini-app-orcin.vercel.app` (ваш продакшн URL)
 3. **Redirect URLs**: Добавьте следующие URL:
    ```
    http://localhost:3000/auth/confirm
    http://localhost:3000/auth/update-password
-   https://app.omf-studio.ru/auth/confirm
-   https://app.omf-studio.ru/auth/update-password
+   https://tg-mini-app-orcin.vercel.app/auth/confirm
+   https://tg-mini-app-orcin.vercel.app/auth/update-password
    ```
 
 4. **Email Settings**:
@@ -106,7 +106,7 @@ Sender name: OMF Distribution
    - Нажимает "Зарегистрироваться"
 
 2. **Supabase отправляет письмо** с ссылкой подтверждения
-   - Письмо содержит ссылку вида: `https://app.omf-studio.ru/auth/confirm?token=...`
+   - Письмо содержит ссылку вида: `https://tg-mini-app-orcin.vercel.app/auth/confirm?token=...`
 
 3. **Пользователь кликает на ссылку** в письме
    - Открывается страница `/auth/confirm`

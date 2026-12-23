@@ -33,3 +33,6 @@ yarn-error.log*
 *.tmp
 *.temp
 .vercel
+
+# Supabase CLI: локальный кэш привязки
+supabase/.temp
