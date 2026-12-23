@@ -13,6 +13,7 @@ import { notifyArtist } from "@/lib/server/artist-notify";
 import { releaseDateChangedMessage } from "@/lib/server/release-notify-texts";
 import { getReleaseDisplayTitle } from "@/repositories/releases.repo";
 import { withListenPaths } from "@/lib/server/private-audio";
+import { releasedAudioKeptUntil } from "@/lib/server/released-audio";
 
 export const dynamic = "force-dynamic";
 
@@ -63,12 +64,14 @@ async function handleGetAdminRelease(
     return NextResponse.json({ ok: false, error: "Не удалось загрузить треки." }, { status: 500 });
   }
 
-  const [referral, pressKit] = await Promise.all([
+  const hasLink = Boolean((release as ReleaseRecord).smart_link?.trim());
+  const [referral, pressKit, audioKeptUntil] = await Promise.all([
     getReleaseReferral(guard.supabase, {
       id: releaseId,
       telegram_id: (release as ReleaseRecord).telegram_id
     }),
-    loadPressKit(guard.supabase, releaseId)
+    loadPressKit(guard.supabase, releaseId),
+    hasLink ? releasedAudioKeptUntil(guard.supabase, releaseId) : null
   ]);
 
   const body: {
@@ -77,12 +80,15 @@ async function handleGetAdminRelease(
     tracks: ReleaseTrackRow[];
     referral: ReleaseReferral | null;
     pressKit: PressKit | null;
+    /** Только у релиза со ссылкой: до какого дня лежат WAV; null — удалены. */
+    audioKeptUntil: string | null;
   } = {
     ok: true,
     release: release as ReleaseRecord,
     tracks: withListenPaths((tracks ?? []) as ReleaseTrackRow[]),
     referral,
-    pressKit
+    pressKit,
+    audioKeptUntil
   };
 
   return NextResponse.json(body);

@@ -12,6 +12,7 @@ export async function fetchAdminReleaseDetail(
   tracks: ReleaseTrackRow[];
   referral: ReleaseReferral | null;
   pressKit: PressKit | null;
+  audioKeptUntil: string | null;
 }> {
   const authHeaders = await getAdminApiAuthHeaders();
   const res = await fetch(`/api/admin/releases/${encodeURIComponent(releaseId)}`, {
@@ -45,6 +46,7 @@ export async function fetchAdminReleaseDetail(
     tracks?: ReleaseTrackRow[];
     referral?: ReleaseReferral | null;
     pressKit?: PressKit | null;
+    audioKeptUntil?: string | null;
   };
   if (parsed.ok !== true || !parsed.release || !Array.isArray(parsed.tracks)) {
     throw new Error("Некорректный ответ сервера.");
@@ -54,6 +56,21 @@ export async function fetchAdminReleaseDetail(
     release: parsed.release,
     tracks: parsed.tracks,
     referral: parsed.referral ?? null,
-    pressKit: parsed.pressKit ?? null
+    pressKit: parsed.pressKit ?? null,
+    audioKeptUntil: parsed.audioKeptUntil ?? null
   };
+}
+
+/** Замечания к материалу. Первый раз сервер скачивает и считает все WAV, это может занять минуту. */
+export async function fetchMaterialNotes(releaseId: string): Promise<string[]> {
+  const res = await fetch(`/api/admin/releases/${encodeURIComponent(releaseId)}/material`, {
+    credentials: "same-origin",
+    headers: { Accept: "application/json", ...(await getAdminApiAuthHeaders()) },
+    cache: "no-store"
+  });
+  const json = (await res.json().catch(() => null)) as { ok?: boolean; notes?: string[]; error?: string } | null;
+  if (!res.ok || json?.ok !== true || !Array.isArray(json.notes)) {
+    throw new Error(json?.error || "Не удалось проверить материал.");
+  }
+  return json.notes;
 }

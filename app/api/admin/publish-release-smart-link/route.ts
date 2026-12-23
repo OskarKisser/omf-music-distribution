@@ -8,7 +8,7 @@ import { getReleaseDisplayTitle, type ReleaseRecord } from "@/repositories/relea
 import { notifyArtist } from "@/lib/server/artist-notify";
 import { linkReadyMessage } from "@/lib/server/release-notify-texts";
 import { logAccepted } from "@/lib/server/release-accepted-at";
-import { deleteApprovedReleaseAudio } from "@/lib/release-audio-cleanup.server";
+import { markLinkIssued, purgeReleasedAudio } from "@/lib/server/released-audio";
 
 const bodySchema = z.object({
   releaseId: z.string().uuid(),
@@ -24,7 +24,7 @@ const bodySchema = z.object({
  * Ссылка на пресейв (BandLink и т.п.):
  * - релиз на проверке → принять сразу со ссылкой;
  * - уже принятый (`ready`) → добавить или поправить ссылку после модерации площадок.
- * Когда ссылка есть, релиз вышел — WAV из хранилища удаляем.
+ * WAV лежат ещё 30 дней после первой ссылки (см. lib/server/released-audio.ts).
  */
 async function handlePublishReleaseSmartLink(request: NextRequest): Promise<Response> {
   const guard = await requireAdminSupabaseClient(
@@ -137,8 +137,12 @@ async function handlePublishReleaseSmartLink(request: NextRequest): Promise<Resp
         acceptedNow: acceptingNow,
         releaseDate: rec.release_date
       }));
+    await markLinkIssued(supabase, releaseId);
+    // Место проверяем сразу, не дожидаясь ночной уборки: лимит хранилища общий с загрузками артистов.
+    await purgeReleasedAudio(supabase).catch((e) =>
+      console.error("[admin/publish-release-smart-link] purge:", e instanceof Error ? e.message : e)
+    );
   }
-  await deleteApprovedReleaseAudio(supabase, releaseId);
   return NextResponse.json({ ok: true, record: rec });
 }
 
