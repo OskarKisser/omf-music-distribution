@@ -34,7 +34,7 @@ export async function GET(
       .maybeSingle(),
     guard.supabase
       .from("tracks")
-      .select("release_id, index, title, explicit, file_path, lyrics")
+      .select("release_id, index, title, explicit, file_path, lyrics, credits")
       .eq("release_id", releaseId)
       .order("index", { ascending: true })
   ]);

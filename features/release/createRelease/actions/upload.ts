@@ -1,3 +1,4 @@
+import { trackCreditsFromForm } from "@/lib/track-credits";
 import { getPostgrestErrorPayload, USER_REQUEST_TIMEOUT_MESSAGE } from "@/lib/errors";
 import { userUploadErrorText } from "@/lib/upload-error-text";
 import { withRequestTimeout } from "@/lib/withRequestTimeout";
@@ -127,6 +128,7 @@ export async function uploadTrackWavAtIndex(options: {
           audioUrl,
           lyrics: track.lyrics,
           featuringArtists: track.featuringArtistNames,
+          credits: trackCreditsFromForm(track.credits),
           originalFilename: options.file.name
         }),
         SUPABASE_DB_OP_TIMEOUT_MS,
@@ -254,6 +256,7 @@ export async function uploadTracksForDraftStep(options: {
               audioUrl,
               lyrics: track.lyrics,
               featuringArtists: track.featuringArtistNames,
+              credits: trackCreditsFromForm(track.credits),
               originalFilename: file?.name
             }),
             SUPABASE_DB_OP_TIMEOUT_MS,

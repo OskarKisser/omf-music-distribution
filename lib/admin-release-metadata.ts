@@ -2,6 +2,7 @@ import type { ReleaseRecord, ReleaseTrackRow } from "@/repositories/releases/typ
 import { getReleaseDisplayTitle } from "@/repositories/releases/types";
 import { featuringNamesFromCollaboratorsJson, parseCollaboratorsFromDb } from "@/lib/collaborators";
 import { parseArtistLinksFromJson } from "@/lib/artist-links";
+import { parseTrackCredits, releaseWithTrackCredits } from "@/lib/track-credits";
 import {
   formatSecondsAsTimecode,
   GENRE_OPTIONS,
@@ -156,6 +157,11 @@ export function buildReleaseMetadataSections(release: AdminReleaseRow, tracks: R
     if (t.position != null) pushString(te, "Position", String(t.position));
     pushString(te, "Название трека", t.title);
     pushString(te, "Гости трека", t.featuring_artists?.join(", "));
+    const own = parseTrackCredits(t.credits);
+    pushString(te, "ФИО артиста (этот трек)", own?.author_full_name);
+    pushString(te, "Автор музыки (этот трек)", own?.music_author);
+    pushString(te, "Условия бита (этот трек)", own?.license_type ? licenseLabel(own.license_type) : null);
+    pushString(te, "Начало отрывка TikTok (этот трек)", tiktokStartLabel(own?.tiktok_start_sec));
     pushLyricsDisplay(te, t.lyrics);
     te.push({ label: "Explicit", value: yn(t.explicit) });
     const dur = formatDuration(t.duration);
@@ -268,7 +274,7 @@ function buildSingleColleagueForm(release: AdminReleaseRow, tracks: ReleaseTrack
 
 /**
  * EP / альбом: шапка релиза + блок на каждый трек.
- * Мастер собирает feat., ФИО, бит и отрывок ТикТок один раз на релиз — такие значения
+ * У старых релизов feat., ФИО, бит и отрывок ТикТок указаны один раз на релиз — такие значения
  * помечены «*», чтобы коллеги не приняли их за данные конкретного трека.
  */
 function buildAlbumColleagueForm(release: AdminReleaseRow, tracks: ReleaseTrackRow[]): string {
@@ -291,7 +297,10 @@ function buildAlbumColleagueForm(release: AdminReleaseRow, tracks: ReleaseTrackR
     const names = c.featuring.join(", ");
     lines.push(`feat.: ${perTrack ? names : shared(names)}`);
   }
-  if (c.musicAuthor) lines.push(`prod.: ${shared(c.musicAuthor)}`);
+  const asked = sorted.length > 0 && sorted.every((t) => parseTrackCredits(t.credits) != null);
+  const perTrackCommon = sorted.map((t) => colleagueFormCommon(releaseWithTrackCredits(release, t.credits)));
+  const producers = [...new Set(perTrackCommon.map((p) => p.musicAuthor).filter(Boolean))].join(", ");
+  if (producers) lines.push(`prod.: ${asked ? producers : shared(producers)}`);
   lines.push(`0.2. Желаемая дата релиза: ${c.date || DASH}`, `0.3. Жанр релиза: ${c.genre || DASH}`);
 
   const trackArtist = (t: ReleaseTrackRow) => {
@@ -299,16 +308,18 @@ function buildAlbumColleagueForm(release: AdminReleaseRow, tracks: ReleaseTrackR
     return [c.artist, names ? `feat. ${names}${perTrack ? "" : " *"}` : null].filter(Boolean).join(" ");
   };
   sorted.forEach((t, i) => {
+    const own = perTrackCommon[i];
+    const value = (v: string) => (parseTrackCredits(t.credits) != null ? v || DASH : shared(v));
     lines.push(
       "",
       `Трек ${i + 1}`,
       `1. Название трека: ${trackTitle(t, i)}`,
       `2. Исполнитель(-и): ${trackArtist(t) || DASH}`,
       `3. Ненормативная лексика: ${t.explicit ? "Есть" : "Нет"}`,
-      `4. ФИО артиста(-ов): ${shared(c.fullName)}`,
-      `5. Начало отрывка песни в ТикТок: ${shared(c.tiktok)}`,
+      `4. ФИО артиста(-ов): ${value(own.fullName)}`,
+      `5. Начало отрывка песни в ТикТок: ${value(own.tiktok)}`,
       `6. Текст трека: ${t.lyrics?.trim() ? "файлом" : DASH}`,
-      `7. Условия использования бита: ${shared(c.beat)}`
+      `7. Условия использования бита: ${value(own.beat)}`
     );
   });
 

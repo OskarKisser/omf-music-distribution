@@ -35,6 +35,7 @@ import {
 import { validateWavFile } from "@/lib/wav-validator";
 import { toast } from "sonner";
 import { BusyLabel } from "@/components/BusyLabel";
+import { TrackCreditsFields } from "@/features/release/createRelease/components/TrackCreditsFields";
 
 const FileUploader = dynamic(
   () => import("@/components/FileUploader").then((m) => m.FileUploader),
@@ -695,6 +696,15 @@ export default function CreateTracksPage() {
                         </button>
                       ) : null}
                     </div>
+                  )}
+
+                  {!isSingle && (
+                    <TrackCreditsFields
+                      index={index}
+                      register={register}
+                      errors={errors.tracks?.[index]?.credits}
+                      values={values.tracks[index]?.credits}
+                    />
                   )}
 
                   {isSingle ? (

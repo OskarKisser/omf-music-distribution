@@ -1,3 +1,4 @@
+import { trackCreditsFromForm } from "@/lib/track-credits";
 import { create } from "zustand";
 import { persist, createJSONStorage, type StateStorage } from "zustand/middleware";
 import type {
@@ -199,6 +200,9 @@ function areTracksEqual(current: CreateTrack[], next: CreateTrack[]) {
     ) {
       return false;
     }
+    if (JSON.stringify(trackCreditsFromForm(current[i]?.credits)) !== JSON.stringify(trackCreditsFromForm(next[i]?.credits))) {
+      return false;
+    }
   }
   return true;
 }
@@ -253,7 +257,8 @@ function syncStateForSingleRelease(
   };
   const mergedFeat = unionFeaturingNamesFromTracks(state.tracks);
   const nextTracks: CreateTrack[] = [
-    { ...prev0, title: nextMetadata.releaseTitle, featuringArtistNames: mergedFeat }
+    // У сингла ФИО, бит и отрывок стоят в паспорте.
+    { ...prev0, title: nextMetadata.releaseTitle, featuringArtistNames: mergedFeat, credits: undefined }
   ];
   const nextTrackFiles = state.trackFiles.slice(0, 1);
   while (nextTrackFiles.length < 1) nextTrackFiles.push(null);

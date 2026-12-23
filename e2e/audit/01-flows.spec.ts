@@ -222,12 +222,20 @@ test.describe("Создание релиза: поля и текст песни"
     await page.getByPlaceholder("Имя артиста").last().fill("Guest");
     // На телефоне панель «Дальше» спрятана, пока открыта клавиатура.
     await page.getByPlaceholder("Имя артиста").last().blur();
+    await page.getByRole("button", { name: "Другой бит, ФИО или отрывок" }).last().click();
+    const start = page.getByLabel("Начало отрывка для TikTok").last();
+    await start.fill("abc");
+    await expect(page.getByText("Формат: 0:45 или 1:05")).toBeVisible();
+    await start.fill("1:05");
+    await page.getByLabel("Автор бита").last().fill("Другой Битмейкер");
+    await page.getByLabel("Условия бита").last().selectOption("lease");
+    await page.getByLabel("Автор бита").last().blur();
     await next.click();
     await page.waitForURL(/\/create\/review/);
 
-    expect(saved.slice(-2).map((t) => [t.index, t.explicit, t.featuringArtists])).toEqual([
-      [0, false, []],
-      [1, true, ["Guest"]]
+    expect(saved.slice(-2).map((t) => [t.index, t.explicit, t.featuringArtists, t.credits])).toEqual([
+      [0, false, [], {}],
+      [1, true, ["Guest"], { music_author: "Другой Битмейкер", license_type: "lease", tiktok_start_sec: 65 }]
     ]);
     expect(patches.some((p) => p.performance_language === "EN" && p.explicit === true)).toBe(true);
   });

@@ -9,6 +9,7 @@ import {
 } from "@/lib/api/release-owner-route";
 import { formatErrorMessage } from "@/lib/errors";
 import { sanitizeTrackFilename } from "@/lib/track-filename";
+import { parseTrackCredits } from "@/lib/track-credits";
 import { isAllowedStorageUrl, isReleaseFileUrl, STORAGE_URL_NOT_ALLOWED } from "@/lib/storage-url-allowlist";
 
 export const runtime = "nodejs";
@@ -24,7 +25,16 @@ const upsertSchema = z.object({
   /** Имя файла у клиента. Нет при синхронизации без файла — тогда сохранённое имя не трогаем. */
   originalFilename: z.string().max(1024).nullable().optional(),
   /** Гости трека. Нет у открытой старой версии приложения — тогда сохранённое не трогаем. */
-  featuringArtists: z.array(z.string().trim().min(1).max(120)).max(12).optional()
+  featuringArtists: z.array(z.string().trim().min(1).max(120)).max(12).optional(),
+  /** Отличия трека от паспорта. Нет у старой версии приложения — тогда сохранённое не трогаем. */
+  credits: z
+    .object({
+      author_full_name: z.string().max(200).optional(),
+      music_author: z.string().max(200).optional(),
+      license_type: z.string().max(40).optional(),
+      tiktok_start_sec: z.number().int().min(0).max(36000).optional()
+    })
+    .optional()
 });
 
 const deleteSchema = z.object({
@@ -66,7 +76,8 @@ async function handleUpsertTrack(request: NextRequest): Promise<Response> {
     explicit: input.explicit,
     file_path: input.audioUrl,
     lyrics,
-    ...(input.featuringArtists ? { featuring_artists: input.featuringArtists } : {})
+    ...(input.featuringArtists ? { featuring_artists: input.featuringArtists } : {}),
+    ...(input.credits ? { credits: parseTrackCredits(input.credits) ?? {} } : {})
   };
   const upsertOptions = { onConflict: "release_id,index" };
 

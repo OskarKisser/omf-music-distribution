@@ -85,6 +85,14 @@ const assetsSchema = z.object({
   artworkUrl: z.string().url().nullable().default(null)
 });
 
+/** Поля трека, если он отличается от паспорта; пусто — как в паспорте. */
+const trackCreditsSchema = z.object({
+  authorFullName: z.string().trim().max(200, "ФИО слишком длинное").refine((v) => !v || isAuthorName(v), "Укажите настоящие ФИО").optional().default(""),
+  musicAuthor: z.string().trim().max(200, "Слишком длинно").refine((v) => !v || isAuthorName(v), "Укажите ФИО битмейкера").optional().default(""),
+  licenseType: z.string().refine((v) => !v || isLicenseType(v), "Выберите условия").optional().default(""),
+  tiktokStart: z.string().trim().refine((v) => !v || parseTimecodeToSeconds(v) != null, "Формат: 0:45 или 1:05").optional().default(""),
+});
+
 const trackSchema = z.object({
   title: z
     .string()
@@ -102,7 +110,8 @@ const trackSchema = z.object({
     .array(z.string())
     .max(12, "Не более 12 дополнительных артистов на трек")
     .optional()
-    .default([])
+    .default([]),
+  credits: trackCreditsSchema.optional()
 });
 
 export const tracksSchema = z.object({

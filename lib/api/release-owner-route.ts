@@ -17,7 +17,7 @@ const RELEASE_OWNER_COLUMNS = "id, user_id, telegram_id, user_uuid, status";
 
 /** Колонки треков для резюме черновика и карточки релиза. */
 export const RELEASE_TRACKS_SELECT =
-  "id, release_id, user_id, index, position, title, explicit, file_path, lyrics, duration, featuring_artists";
+  "id, release_id, user_id, index, position, title, explicit, file_path, lyrics, duration, featuring_artists, credits";
 
 /** Статусы, в которых владелец ещё может править релиз и треки. */
 const OWNER_EDITABLE_STATUSES = ["draft", "pending", "failed"] as const;

@@ -3,6 +3,7 @@ import type { AdminReleaseRow } from "@/lib/admin-release-metadata";
 import { featuringNamesFromCollaboratorsJson, parseCollaboratorsFromDb } from "@/lib/collaborators";
 import { parsePerformanceLanguage, type PerformanceLanguage } from "@/lib/performance-language";
 import { formatSecondsAsTimecode, isAuthorName, normalizeGenre } from "@/lib/release-rights";
+import { parseTrackCredits, releaseWithTrackCredits } from "@/lib/track-credits";
 import { getReleaseDisplayTitle, type ReleaseTrackRow } from "@/repositories/releases/types";
 
 const LABEL = "OMF";
@@ -115,6 +116,21 @@ export function sortTracks(tracks: ReleaseTrackRow[]): ReleaseTrackRow[] {
   return [...tracks].sort((a, b) => a.index - b.index);
 }
 
+function trackAuthors(
+  release: AdminReleaseRow,
+  instrumental: boolean
+): { authors: CabinetAuthor[]; hasComposer: boolean; samePerson: boolean } {
+  const lyricist = str(release.author_full_name);
+  const beatmaker = str(release.music_author);
+  const composer = release.license_type === "own" ? lyricist : isAuthorName(beatmaker) ? beatmaker : "";
+  const authors: CabinetAuthor[] = [];
+  // Один человек: 100% одной строкой, как в уже отгруженных релизах. Разные люди: доли не угадываем.
+  const samePerson = composer !== "" && composer.toLowerCase() === lyricist.toLowerCase();
+  if (composer) authors.push({ name: composer, role: "composer", share: samePerson ? 100 : null });
+  if (lyricist && !instrumental) authors.push({ name: lyricist, role: "lyricist", share: samePerson ? 0 : null });
+  return { authors, hasComposer: composer !== "", samePerson };
+}
+
 /** Поля формы кабинета и список того, что в черновике нужно проверить или дозаполнить руками. */
 export function buildCabinetPayload(
   release: AdminReleaseRow,
@@ -141,21 +157,19 @@ export function buildCabinetPayload(
   if (!str(release.performance_language)) warnings.push("проверь язык текста");
   if (instrumental) warnings.push("у инструментала кабинет может попросить автора текста и язык");
 
-  const lyricist = str(release.author_full_name);
-  const beatmaker = str(release.music_author);
-  const composer = release.license_type === "own" ? lyricist : isAuthorName(beatmaker) ? beatmaker : "";
-  if (!composer) warnings.push("укажи композитора");
-  const authors: CabinetAuthor[] = [];
-  // Один человек: 100% одной строкой, как в уже отгруженных релизах. Разные люди: доли не угадываем.
-  const samePerson = composer !== "" && composer.toLowerCase() === lyricist.toLowerCase();
-  if (composer) authors.push({ name: composer, role: "composer", share: samePerson ? 100 : null });
-  if (lyricist && !instrumental) authors.push({ name: lyricist, role: "lyricist", share: samePerson ? 0 : null });
-  if (!samePerson || instrumental) warnings.push("проверь авторов и укажи доли");
+  const credits = sorted.map((t) => trackAuthors(releaseWithTrackCredits(release, t.credits), instrumental));
+  if (credits.some((c) => !c.hasComposer)) warnings.push("укажи композитора");
+  if (instrumental || credits.some((c) => !c.samePerson)) warnings.push("проверь авторов и укажи доли");
 
-  const preview = typeof release.tiktok_start_sec === "number" ? formatSecondsAsTimecode(release.tiktok_start_sec) : "";
+  // Общий на альбом отрывок ставим только первому треку, свой — тому, где он указан.
+  const previews = sorted.map((t, i) => {
+    const own = parseTrackCredits(t.credits)?.tiktok_start_sec;
+    const sec = own ?? (i === 0 ? release.tiktok_start_sec : null);
+    return typeof sec === "number" ? formatSecondsAsTimecode(sec) : "";
+  });
   const trackFeats = sorted.some((t) => t.featuring_artists != null);
   if (!single && feats.length > 0 && !trackFeats) warnings.push("расставь фиты по трекам");
-  if (!single && preview) warnings.push("проверь старт предпрослушивания у треков");
+  if (!single && previews.some((p) => !p) && previews.some(Boolean)) warnings.push("проверь старт предпрослушивания у треков");
   // Общие на релиз текст и мат нельзя приписать конкретному треку.
   if (!single && str(release.lyrics) && !sorted.some((t) => str(t.lyrics))) warnings.push("добавь тексты к трекам");
   if (!single && Boolean(release.explicit ?? release.is_explicit) && !sorted.some((t) => t.explicit)) {
@@ -200,7 +214,7 @@ export function buildCabinetPayload(
         title: str(t.title),
         version: "",
         genre,
-        preview_start: i === 0 && preview ? preview.padStart(5, "0") : "",
+        preview_start: previews[i] ? previews[i].padStart(5, "0") : "",
         is_cover: false,
         is_instrumental: instrumental,
         is_explicit: Boolean(t.explicit) || (single && Boolean(release.explicit ?? release.is_explicit)),
@@ -209,7 +223,7 @@ export function buildCabinetPayload(
           ...(artist ? [{ name: artist, role: "main" as const }] : []),
           ...(single ? feats : (t.featuring_artists ?? [])).map((name) => ({ name, role: "feat" as const }))
         ],
-        authors,
+        authors: credits[i].authors,
         language,
         ai_phonogram: "",
         ai_work: "",
