@@ -4,7 +4,8 @@ import { createSupabaseMock, type MockCall, type MockResult } from "./helpers/su
 
 const guard = vi.fn();
 const notifyArtist = vi.fn();
-const deleteAudio = vi.fn();
+const markLink = vi.fn();
+const purgeAudio = vi.fn();
 
 vi.mock("../lib/admin-release-api-guard", () => ({
   requireAdminSupabaseClient: (...a: unknown[]) => guard(...a)
@@ -15,8 +16,9 @@ vi.mock("../lib/api/with-telegram-auth", () => ({
 vi.mock("../lib/server/artist-notify", () => ({
   notifyArtist: (...a: unknown[]) => notifyArtist(...a)
 }));
-vi.mock("../lib/release-audio-cleanup.server", () => ({
-  deleteApprovedReleaseAudio: (...a: unknown[]) => deleteAudio(...a)
+vi.mock("../lib/server/released-audio", () => ({
+  markLinkIssued: (...a: unknown[]) => markLink(...a),
+  purgeReleasedAudio: (...a: unknown[]) => purgeAudio(...a)
 }));
 
 const ID = "11111111-1111-4111-8111-111111111111";
@@ -42,7 +44,8 @@ function post(path: string, body: unknown) {
 beforeEach(() => {
   guard.mockReset();
   notifyArtist.mockReset();
-  deleteAudio.mockReset();
+  markLink.mockReset().mockResolvedValue(true);
+  purgeAudio.mockReset().mockResolvedValue({ purged: 0, early: 0, failed: 0 });
 });
 
 describe("«Принять» (update-release-status approve)", () => {
@@ -60,7 +63,7 @@ describe("«Принять» (update-release-status approve)", () => {
     expect(log?.payload).toMatchObject({ release_id: ID, stage: "status", status: "ready" });
 
     expect(String(notifyArtist.mock.calls[0][1])).toContain("принят");
-    expect(deleteAudio).not.toHaveBeenCalled();
+    expect(markLink).not.toHaveBeenCalled();
   });
 });
 
@@ -72,7 +75,7 @@ describe("ссылка на пресейв (publish-release-smart-link)", () => 
     ...extra
   });
 
-  it("принятому релизу: ссылка + UPC, сообщение «прошёл модерацию площадок», WAV удаляем", async () => {
+  it("принятому релизу: ссылка + UPC, сообщение «прошёл модерацию площадок», WAV храним 30 дней со ссылки", async () => {
     const db = useDb({ id: ID, title: "LAFFERA", status: "ready", smart_link: null, telegram_id: "1" });
     const { POST } = await import("@/app/api/admin/publish-release-smart-link/route");
     const res = await POST(post("/api/admin/publish-release-smart-link", body({ upc: "1234 5678 9012" })));
@@ -82,7 +85,8 @@ describe("ссылка на пресейв (publish-release-smart-link)", () => 
     expect(upd?.payload).toMatchObject({ status: "ready", smart_link: "https://band.link/laffera", upc: "123456789012" });
     expect(db.calls.some((c) => c.table === "release_logs")).toBe(false);
     expect(String(notifyArtist.mock.calls[0][1])).toContain("прошёл модерацию площадок");
-    expect(deleteAudio).toHaveBeenCalledWith(expect.anything(), ID);
+    expect(markLink).toHaveBeenCalledWith(expect.anything(), ID);
+    expect(purgeAudio).toHaveBeenCalledTimes(1);
   });
 
   it("из очереди сразу со ссылкой: лог приёма и сообщение «принят и уже прошёл»", async () => {
@@ -125,6 +129,8 @@ describe("ссылка на пресейв (publish-release-smart-link)", () => 
     const { POST } = await import("@/app/api/admin/publish-release-smart-link/route");
     expect((await POST(post("/api/admin/publish-release-smart-link", body()))).status).toBe(200);
     expect(notifyArtist).not.toHaveBeenCalled();
+    // Срок хранения WAV от правки ссылки не продлевается.
+    expect(markLink).not.toHaveBeenCalled();
   });
 
   it("409 для черновика или отклонённого, 400 для кривого UPC", async () => {
@@ -133,7 +139,7 @@ describe("ссылка на пресейв (publish-release-smart-link)", () => 
     expect((await POST(post("/api/admin/publish-release-smart-link", body()))).status).toBe(409);
     useDb({ id: ID, status: "ready" });
     expect((await POST(post("/api/admin/publish-release-smart-link", body({ upc: "123" })))).status).toBe(400);
-    expect(deleteAudio).not.toHaveBeenCalled();
+    expect(markLink).not.toHaveBeenCalled();
   });
 });
 

@@ -12,6 +12,7 @@ import { AudioPlayerLazy } from "@/components/AudioPlayerLazy";
 import { openSmartLink } from "@/lib/open-smart-link";
 import { AdminCabinetSend } from "@/components/admin/AdminCabinetSend";
 import { AdminColleagueFormCopy } from "@/components/admin/AdminColleagueFormCopy";
+import { AdminMaterialCheck } from "@/components/admin/AdminMaterialCheck";
 import { AdminReleaseDownloads } from "@/components/admin/AdminReleaseDownloads";
 import { AdminReleaseMetadataCard } from "@/components/admin/AdminReleaseMetadataCard";
 import { AdminPaymentPanel } from "@/components/admin/AdminPaymentPanel";
@@ -34,6 +35,7 @@ import type { ReleaseReferral } from "@/lib/server/referrals";
 import { fetchAdminModerationQueue } from "@/features/admin/moderation-queue";
 import {
   buildAdminReleaseSummary,
+  formatReleaseDateRu,
   pickNextReleaseId,
   pickPrevReleaseId,
   type AdminReleaseRow
@@ -103,6 +105,7 @@ export default function AdminReleaseDetailPage() {
   const [referral, setReferral] = useState<ReleaseReferral | null>(null);
   const [pressKit, setPressKit] = useState<PressKit | null>(null);
   const [tracks, setTracks] = useState<ReleaseTrackRow[]>([]);
+  const [audioKeptUntil, setAudioKeptUntil] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -140,11 +143,12 @@ export default function AdminReleaseDetailPage() {
     setMetaOpen(false);
     setDeleteOpen(false);
     try {
-      const { release: row, tracks: tr, referral: ref, pressKit: kit } = await fetchAdminReleaseDetail(releaseId);
+      const { release: row, tracks: tr, referral: ref, pressKit: kit, audioKeptUntil: kept } = await fetchAdminReleaseDetail(releaseId);
       setRelease(row);
       setReferral(ref);
       setPressKit(kit);
       setTracks(tr);
+      setAudioKeptUntil(kept);
     } catch (e: unknown) {
       const msg = e instanceof Error ? e.message : "Не удалось загрузить релиз.";
       setLoadError(msg);
@@ -324,8 +328,9 @@ export default function AdminReleaseDetailPage() {
   const canonical = normalizeReleaseStatus(release.status);
   const audioItems = buildAudioItems(release, tracks);
   const smartLink = (release.smart_link ?? "").trim();
-  // Ссылку выдают только через publish-release-smart-link, и он сразу удаляет WAV: плеер грузить нечего.
-  const audioArchived = smartLink.length > 0;
+  // После ссылки WAV лежат ещё 30 дней, потом удаляются: плеер грузить нечего.
+  const audioArchived = smartLink.length > 0 && audioKeptUntil == null;
+  const keptUntilText = smartLink.length > 0 ? formatReleaseDateRu(audioKeptUntil) : null;
   const canModerate = canonical === "processing";
   const awaitingLink = canonical === "ready" && !(release.smart_link ?? "").trim();
   const displayTitle = getReleaseDisplayTitle(release);
@@ -530,7 +535,7 @@ export default function AdminReleaseDetailPage() {
             </h2>
             {audioArchived ? (
               <p className="text-[14px] leading-snug text-omf-graphite">
-                WAV удалены после выдачи ссылки.{" "}
+                WAV удалены: релиз уже вышел.{" "}
                 <button
                   type="button"
                   onClick={() => openSmartLink(smartLink)}
@@ -546,8 +551,14 @@ export default function AdminReleaseDetailPage() {
                 {audioItems.map((item) => (
                   <AudioPlayerLazy key={item.key} src={item.src} label={item.label} variant="admin" />
                 ))}
+                {keptUntilText ? (
+                  <p className="text-[13px] text-omf-graphite">
+                    WAV хранятся до {keptUntilText}. Если кончится место, удалятся раньше.
+                  </p>
+                ) : null}
               </div>
             )}
+            {canModerate || awaitingLink ? <AdminMaterialCheck releaseId={release.id} /> : null}
           </section>
 
         </div>

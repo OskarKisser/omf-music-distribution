@@ -1,5 +1,5 @@
 /**
- * Удаляет файлы релиза из хранилища: WAV после одобрения (экономит бесплатные лимиты Blob/Supabase)
+ * Удаляет файлы релиза из хранилища: WAV вышедшего релиза (экономит бесплатные лимиты Blob/Supabase)
  * или вообще всё — при удалении релиза из админки.
  * Best-effort: ошибки только логируются и не отменяют одобрение / удаление.
  */
@@ -54,7 +54,7 @@ function supabaseKey(value: string, bucket: string): string | null {
   return decodeURIComponent(value.split(marker)[1].split("?")[0]);
 }
 
-async function removeTrackAudio(admin: SupabaseClient, releaseId: string, refs: string[]): Promise<void> {
+async function removeTrackAudio(admin: SupabaseClient, releaseId: string, refs: string[]): Promise<boolean> {
   const blobUrls = refs.filter((v) => isBlobUrl(v) && isOwnTrackKey(blobKey(v), releaseId));
   const privateUrls = blobUrls.filter(isPrivateBlobUrl);
   const publicUrls = blobUrls.filter((v) => !isPrivateBlobUrl(v));
@@ -66,23 +66,29 @@ async function removeTrackAudio(admin: SupabaseClient, releaseId: string, refs: 
     .filter((key): key is string => key != null && isOwnTrackKey(key, releaseId));
   if (supabasePaths.length > 0) {
     const { error: rmErr } = await admin.storage.from(STORAGE_BUCKET_RELEASE_TRACKS).remove(supabasePaths);
-    if (rmErr) console.error("[audio-cleanup] supabase remove:", rmErr.message);
+    if (rmErr) {
+      console.error("[audio-cleanup] supabase remove:", rmErr.message);
+      return false;
+    }
   }
+  return true;
 }
 
-export async function deleteApprovedReleaseAudio(admin: SupabaseClient, releaseId: string): Promise<void> {
+/** true — файлов больше нет; false — не вышло, можно повторить. */
+export async function deleteApprovedReleaseAudio(admin: SupabaseClient, releaseId: string): Promise<boolean> {
   try {
     const { data, error } = await admin.from("tracks").select("file_path").eq("release_id", releaseId);
     if (error) {
       console.error("[audio-cleanup] load tracks:", error.message);
-      return;
+      return false;
     }
     const refs = (data ?? [])
       .map((r) => String((r as { file_path?: string | null }).file_path ?? "").trim())
       .filter((v) => v.length > 0);
-    await removeTrackAudio(admin, releaseId, refs);
+    return await removeTrackAudio(admin, releaseId, refs);
   } catch (e) {
     console.error("[audio-cleanup] failed:", e instanceof Error ? e.message : e);
+    return false;
   }
 }
 

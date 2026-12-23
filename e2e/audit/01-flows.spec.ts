@@ -220,6 +220,8 @@ test.describe("Создание релиза: поля и текст песни"
     await page.getByRole("switch", { name: "Есть мат в этом треке" }).last().click();
     await page.getByRole("button", { name: "Добавить артиста" }).last().click();
     await page.getByPlaceholder("Имя артиста").last().fill("Guest");
+    // На телефоне панель «Дальше» спрятана, пока открыта клавиатура.
+    await page.getByPlaceholder("Имя артиста").last().blur();
     await next.click();
     await page.waitForURL(/\/create\/review/);
 
@@ -324,5 +326,46 @@ test.describe("Модерация (админ)", () => {
     const confirm = page.getByRole("button", { name: /Всё равно принять|Подтвердить/ }).last();
     if (await confirm.isVisible().catch(() => false)) await confirm.click();
     await expect.poll(() => approveBody).toMatchObject({ releaseId: "rel-q-1", action: "approve" });
+  });
+
+  test("карточка: замечания к материалу видны под плеером", async ({ page }) => {
+    await mockAdmin(page);
+    await page.route("**/api/admin/releases/rel-q-1", (r) =>
+      json(r, { ok: true, release: queue[0], tracks: [], referral: null, pressKit: null, audioKeptUntil: null })
+    );
+    await page.route("**/api/admin/releases/rel-q-1/material", (r) =>
+      json(r, { ok: true, notes: ["«A»: тишина в начале, 5 сек", "Нет текста песни"] })
+    );
+    await page.goto(`/admin/release/rel-q-1${Q}`);
+    await expect(page.getByText("«A»: тишина в начале, 5 сек")).toBeVisible();
+    await expect(page.getByText("Нет текста песни")).toBeVisible();
+  });
+
+  test("ждут ссылку: выгрузка нескольких релизов, несработавшие остаются выбранными", async ({ page }) => {
+    allowed.push(/send-colleagues → 502/, /status of 502/);
+    await mockAdmin(page);
+    const row = (id: string, title: string) => ({
+      id, title, artist_name: "Артист", artwork_url: null, telegram_username: null, upc: null,
+      release_date: "2027-01-15", accepted_at: NOW
+    });
+    await page.route("**/api/admin/awaiting-link**", (r) =>
+      json(r, { ok: true, rows: [row("w-1", "Первый"), row("w-2", "Второй"), row("w-3", "Третий")] })
+    );
+    const sent: string[] = [];
+    await page.route("**/api/admin/releases/*/send-colleagues", (r) => {
+      const id = r.request().url().split("/").at(-2)!;
+      sent.push(id);
+      return id === "w-2"
+        ? r.fulfill({ status: 502, contentType: "application/json", body: JSON.stringify({ ok: false, error: "x" }) })
+        : json(r, { ok: true, sentAt: NOW });
+    });
+    await page.goto(`/admin${Q}`);
+    await page.getByRole("button", { name: "Выгрузить несколько" }).click();
+    await page.getByRole("checkbox", { name: "Выбрать «Первый»" }).click();
+    await page.getByRole("checkbox", { name: "Выбрать «Второй»" }).click();
+    await page.getByRole("button", { name: "Прислать в Telegram" }).click();
+    await expect(page.getByText("Выбрано: 1")).toBeVisible();
+    await expect(page.getByRole("checkbox", { name: "Выбрать «Второй»" })).toBeChecked();
+    expect(sent).toEqual(["w-1", "w-2"]);
   });
 });
