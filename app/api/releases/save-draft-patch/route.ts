@@ -7,7 +7,6 @@ import { formatErrorMessage } from "@/lib/errors";
 import { isReleaseActorOwner } from "@/lib/release-ownership.server";
 import { mergeFormCollaboratorsWithExistingDb } from "@/lib/collaborators";
 import { isOwnerEditableStatus } from "@/lib/api/release-owner-route";
-import { invalidateMyReleasesCache } from "@/lib/server/release-list-cache";
 import { RELEASE_TYPE_VALUES } from "@/lib/db-enums";
 import { isAllowedStorageUrl, isReleaseFileUrl, STORAGE_URL_NOT_ALLOWED } from "@/lib/storage-url-allowlist";
 import { LICENSE_TYPE_VALUES } from "@/lib/release-rights";
@@ -155,7 +154,6 @@ async function handleSaveDraftPatch(request: NextRequest): Promise<Response> {
   }
 
   if ("status" in patchObj) {
-    await invalidateMyReleasesCache(rowObj);
   }
 
   return NextResponse.json({ ok: true, record: rows[0] });

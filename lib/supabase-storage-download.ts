@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { readableAudioUrl } from "./server/private-audio";
 import { isAllowedStorageUrl } from "./storage-url-allowlist";
 
 type ParsedSupabaseObject = {
@@ -82,7 +83,7 @@ export async function downloadStorageObjectBytes(
     }
   }
 
-  const res = await fetch(trimmed, { cache: "no-store", redirect: "error", signal: AbortSignal.timeout(60_000) });
+  const res = await fetch(await readableAudioUrl(trimmed), { cache: "no-store", redirect: "error", signal: AbortSignal.timeout(60_000) });
   if (!res.ok) {
     throw new Error(`Failed to fetch asset: HTTP ${res.status}`);
   }

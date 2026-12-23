@@ -1,3 +1,4 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { createSupabaseAdmin } from "@/lib/supabase-admin";
 
 /**
@@ -58,6 +59,14 @@ export async function rateLimitUndo(key: string, windowSeconds: number): Promise
   } catch (e) {
     console.warn("[rate-limit] undo exception:", e instanceof Error ? e.message : e);
   }
+}
+
+/** Самое длинное окно лимита — сутки, поэтому счётчики старше двух суток уже ни на что не влияют. */
+export async function purgeOldRateLimits(admin: SupabaseClient, now: Date): Promise<{ deleted: number }> {
+  const before = new Date(now.getTime() - 2 * 24 * 60 * 60 * 1000).toISOString();
+  const { count, error } = await admin.from("rate_limits").delete({ count: "exact" }).lt("window_start", before);
+  if (error) throw new Error(error.message);
+  return { deleted: count ?? 0 };
 }
 
 /**

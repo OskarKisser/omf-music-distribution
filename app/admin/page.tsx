@@ -101,7 +101,7 @@ function AdminPageInner() {
       ),
     {
       ...SWR_LIST_OPTIONS,
-      refreshInterval: 8000,
+      refreshInterval: 20_000,
       keepPreviousData: true
     }
   );
@@ -111,7 +111,7 @@ function AdminPageInner() {
     mutate: mutateStats
   } = useSWR(statsKey, fetchAdminStats, {
     ...SWR_LIST_OPTIONS,
-    refreshInterval: 15000
+    refreshInterval: 60_000
   });
 
   const moderationQueue = useMemo(() => data ?? [], [data]);
@@ -154,7 +154,7 @@ function AdminPageInner() {
   const awaitingKey = isAdmin ? (["admin-awaiting-link"] as const) : null;
   const { data: awaitingLink, mutate: mutateAwaiting } = useSWR(awaitingKey, fetchAdminAwaitingLink, {
     ...SWR_LIST_OPTIONS,
-    refreshInterval: 30000
+    refreshInterval: 60_000
   });
 
   const refreshAll = useCallback(async () => {

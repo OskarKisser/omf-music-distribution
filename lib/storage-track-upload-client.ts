@@ -4,7 +4,6 @@
 
 import { MAX_WAV_MB } from "@/lib/storage-buckets";
 import { requestStorageUploadTicket } from "@/lib/storage-upload-client";
-import { Upload } from "tus-js-client";
 import { getTelegramApiAuthHeaders } from "@/lib/telegram";
 
 function getSupabasePublicConfig(): { url: string; anonKey: string } {
@@ -30,6 +29,9 @@ async function uploadReleaseTrackFileViaTus(
 ): Promise<string> {
   const { url, anonKey } = getSupabasePublicConfig();
   const ticket = await requestStorageUploadTicket(releaseId, { kind: "track", trackIndex, size: file.size });
+
+  // Библиотека нужна только в режиме Supabase Storage — не тянем её на каждый экран.
+  const { Upload } = await import("tus-js-client");
 
   await new Promise<void>((resolve, reject) => {
     const upload = new Upload(file, {
@@ -95,7 +97,8 @@ async function uploadReleaseTrackFileToVercelBlob(
   const { upload } = await import("@vercel/blob/client");
   try {
     const blob = await upload(objectPath, file, {
-      access: "public",
+      // Приватное хранилище включается вместе с AUDIO_BLOB_READ_WRITE_TOKEN на сервере.
+      access: process.env.NEXT_PUBLIC_AUDIO_BLOB_ACCESS === "private" ? "private" : "public",
       handleUploadUrl: "/api/releases/audio-blob-token",
       clientPayload: JSON.stringify({ releaseId, trackIndex }),
       headers: getTelegramApiAuthHeaders(),

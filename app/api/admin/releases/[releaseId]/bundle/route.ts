@@ -1,18 +1,17 @@
+import { Readable } from "node:stream";
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import JSZip from "jszip";
 import { z } from "zod";
-import { buildReleaseExportPayload, type AdminReleaseRow } from "@/lib/admin-release-metadata";
+import type { AdminReleaseRow } from "@/lib/admin-release-metadata";
 import { requireAdminSupabaseClient } from "@/lib/admin-release-api-guard";
 import { getTelegramAuthContextFromRequest } from "@/lib/api/with-telegram-auth";
 import type { ReleaseTrackRow } from "@/repositories/releases/types";
-import { buildAdminLyricsTxtFilename } from "@/lib/admin-track-lyrics";
 import {
   contentDispositionAttachment,
-  downloadStorageObjectBytes,
-  guessFilenameFromUrl
+  downloadStorageObjectBytes
 } from "@/lib/supabase-storage-download";
-import { buildTrackAudioFilename, claimUniqueFilename } from "@/lib/track-filename";
+import { buildReleaseBundleEntries, releaseBundleFilename } from "@/lib/release-bundle";
 import { ensureWavBitDepthForDelivery } from "@/lib/wav-bit-depth";
 
 export const dynamic = "force-dynamic";
@@ -66,92 +65,25 @@ async function handleBundle(
   }
 
   const tracks = (trackRows ?? []) as ReleaseTrackRow[];
-  const exportDoc = buildReleaseExportPayload(row as AdminReleaseRow, tracks);
-
+  const release = row as AdminReleaseRow;
   const zip = new JSZip();
-  zip.file("metadata.json", `${JSON.stringify(exportDoc, null, 2)}\n`);
-
-  type LyricsZipFile = { path: string; content: string };
-  const lyricsParts: LyricsZipFile[] = [];
-  for (const t of tracks) {
-    const raw = typeof t.lyrics === "string" ? t.lyrics.trim() : "";
-    if (!raw) continue;
-    const idx = typeof t.index === "number" ? t.index : 0;
-    lyricsParts.push({
-      path: buildAdminLyricsTxtFilename({
-        trackIndex: idx,
-        title: String(t.title ?? "")
-      }),
-      content: raw
-    });
-  }
-  const agg =
-    row && typeof (row as { lyrics?: string }).lyrics === "string"
-      ? (row as { lyrics: string }).lyrics.trim()
-      : "";
-  if (agg.length > 0) {
-    lyricsParts.push({ path: "release-aggregated.txt", content: agg });
-  }
-  if (lyricsParts.length > 0) {
-    const lyricsFolder = zip.folder("lyrics");
-    if (lyricsFolder) {
-      for (const f of lyricsParts) {
-        lyricsFolder.file(f.path, f.content);
-      }
-    }
-  }
-
-  const audioFolder = zip.folder("audio");
-  if (!audioFolder) {
-    return NextResponse.json({ ok: false, error: "ZIP: не удалось создать папку." }, { status: 500 });
-  }
 
   try {
-    if (tracks.length > 0) {
-      const usedAudioNames = new Set<string>();
-      for (const t of tracks) {
-        const url = typeof t.file_path === "string" ? t.file_path.trim() : "";
-        if (!url) continue;
-        const idx = typeof t.index === "number" ? t.index : 0;
-        const { data } = await downloadStorageObjectBytes(guard.supabase, url);
-        const fallback = `track-${String(idx + 1).padStart(2, "0")}`;
-        const name = claimUniqueFilename(
-          buildTrackAudioFilename({
-            originalFilename: t.original_filename,
-            title: t.title,
-            fallback: guessFilenameFromUrl(url, fallback)
-          }),
-          usedAudioNames
-        );
-        audioFolder.file(name, new Uint8Array(ensureWavBitDepthForDelivery(data)), { binary: true });
+    for (const entry of buildReleaseBundleEntries(release, tracks)) {
+      if (entry.kind === "text") {
+        zip.file(entry.name, entry.content);
+        continue;
       }
-    } else {
-      const legacy = typeof row.audio_url === "string" ? row.audio_url.trim() : "";
-      if (legacy) {
-        const { data } = await downloadStorageObjectBytes(guard.supabase, legacy);
-        const name = guessFilenameFromUrl(legacy, `master-${releaseId}`);
-        audioFolder.file(name, new Uint8Array(ensureWavBitDepthForDelivery(data)), { binary: true });
-      }
+      const { data } = await downloadStorageObjectBytes(guard.supabase, entry.url);
+      zip.file(entry.name, new Uint8Array(entry.kind === "audio" ? ensureWavBitDepthForDelivery(data) : data));
     }
 
-    const artworkUrl = typeof row.artwork_url === "string" ? row.artwork_url.trim() : "";
-    if (artworkUrl) {
-      const { data } = await downloadStorageObjectBytes(guard.supabase, artworkUrl);
-      const artName = guessFilenameFromUrl(artworkUrl, `cover-${releaseId}`);
-      zip.file(`artwork/${artName}`, new Uint8Array(data), { binary: true });
-    }
-
-    const out = await zip.generateAsync({
-      type: "uint8array",
-      compression: "DEFLATE",
-      compressionOptions: { level: 6 }
-    });
-
-    const zipName = `release-${releaseId}.zip`;
-    return new NextResponse(Buffer.from(out), {
+    // Без сжатия и потоком: WAV почти не жмётся, а второй альбом целиком в память может не влезть.
+    const out = new Readable().wrap(zip.generateNodeStream({ compression: "STORE" }));
+    return new NextResponse(Readable.toWeb(out) as ReadableStream, {
       headers: {
         "Content-Type": "application/zip",
-        "Content-Disposition": contentDispositionAttachment(zipName),
+        "Content-Disposition": contentDispositionAttachment(releaseBundleFilename(release)),
         "Cache-Control": "no-store"
       }
     });

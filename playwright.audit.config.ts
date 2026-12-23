@@ -44,10 +44,7 @@ export default defineConfig({
       TELEGRAM_BOT_TOKEN: "0:e2e-placeholder",
       BLOB_READ_WRITE_TOKEN: "",
       OPENAI_API_KEY: "",
-      GEMINI_API_KEY: "",
       VERCEL_OIDC_TOKEN: "",
-      UPSTASH_REDIS_REST_URL: "",
-      UPSTASH_REDIS_REST_TOKEN: "",
       KV_REST_API_URL: "",
       KV_REST_API_TOKEN: ""
     }

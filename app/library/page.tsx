@@ -13,7 +13,7 @@ import { LibraryReleaseSkeletonGrid, Skeleton } from "@/components/ui/LibrarySke
 import { motion } from "motion/react";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { BottomSheet } from "@/components/ui/BottomSheet";
-import { reopenRejectedRelease, resumeDraftFromRelease } from "@/features/release/createRelease/actions";
+import { reopenRejectedRelease, resumeDraftFromRelease } from "@/features/release/createRelease/actions/lazy";
 import { prepareNewReleaseDraft, useCreateReleaseDraftStore } from "@/features/release/createRelease/store";
 import { normalizeReleaseStatus } from "@/lib/release-status";
 import { getReleaseDisplayTitle } from "@/repositories/releases.repo";

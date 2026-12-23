@@ -1,6 +1,7 @@
 import { createSupabaseAdmin } from "@/lib/supabase-admin";
 import { getUserProfileByTelegramId } from "@/lib/auth/hybrid-auth";
 import { sendTelegramNotification } from "@/lib/telegram-notifications";
+import type { InlineKeyboard } from "@/lib/telegram-bot.server";
 import { kickWidgets } from "@/lib/widgets/service";
 
 type NotifiableRelease = {
@@ -9,12 +10,14 @@ type NotifiableRelease = {
 };
 
 /** Какой переключатель профиля отвечает за сообщение. */
-type ArtistNotifyKind = "release" | "draft_reminder" | "release_day";
+type ArtistNotifyKind = "release" | "draft_reminder" | "release_day" | "next_release";
 
 const PREF_COLUMN: Record<ArtistNotifyKind, string> = {
   release: "push_notifications",
   draft_reminder: "notify_draft_reminder",
-  release_day: "notify_release_day"
+  release_day: "notify_release_day",
+  // Советы вокруг выхода: тот же переключатель «Вокруг выхода релиза».
+  next_release: "notify_release_day"
 };
 
 /** Уважает переключатели в профиле (user_preferences). Ошибки и нет колонки → считаем, что можно. */
@@ -49,12 +52,12 @@ export async function notifyArtist(
   record: NotifiableRelease,
   text: string,
   kind: ArtistNotifyKind = "release",
-  opts: { ensureCard?: boolean } = {}
+  opts: { ensureCard?: boolean; replyMarkup?: InlineKeyboard } = {}
 ): Promise<boolean> {
   const tid = artistTelegramId(record);
   if (!tid) return false;
   if (!(await isPushEnabled(record, tid, kind))) return false;
-  await sendTelegramNotification(tid, text);
+  await (opts.replyMarkup ? sendTelegramNotification(tid, text, opts.replyMarkup) : sendTelegramNotification(tid, text));
   // Событие по релизу — карточка «Мои релизы» и пульт обновятся сразу, не дожидаясь минутного цикла.
   // Если карточки у артиста ещё нет, она придёт тихо (кроме случаев, когда вызывающий шлёт свою).
   if (kind === "release") await kickWidgets([tid], { ensureCard: opts.ensureCard !== false });

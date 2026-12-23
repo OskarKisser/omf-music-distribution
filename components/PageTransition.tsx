@@ -1,6 +1,7 @@
 "use client";
 
 import { usePathname } from "next/navigation";
+import { HydrationSlot } from "@/components/HydrationSlot";
 
 /**
  * Переход между разделами: новый экран сразу проявляется и чуть подъезжает (200 мс), без ожидания,
@@ -17,7 +18,7 @@ export function PageTransition({ children }: { children: React.ReactNode }) {
       key={pathname}
       className={`relative min-h-app w-full min-w-0 overflow-x-hidden${animate ? " omf-page-enter" : ""}`}
     >
-      {children}
+      <HydrationSlot>{children}</HydrationSlot>
     </div>
   );
 }

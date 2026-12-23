@@ -3,7 +3,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Check, ImagePlus, Music2, Pause, Play, Plus, X } from "lucide-react";
 import useSWR, { mutate as mutateSWR } from "swr";
 import { AuthGuard } from "@/components/AuthGuard";
 import { ScreenBack } from "@/components/ui/ScreenBack";
@@ -19,21 +18,20 @@ import {
   uploadPromoFile,
   type PromoOrder
 } from "@/features/promo/api";
-import { FieldLabel, PromoMock, Segmented, TrackPlayer } from "@/features/promo/components/PromoParts";
-import { MOOD_INFO, STYLE_INFO, formatRub } from "@/features/promo/labels";
-import { WIZARD_INPUT_CLASS } from "@/lib/glass-form-classes";
+import { PromoFilesStep } from "@/features/promo/components/PromoFilesStep";
+import { PromoLookStep } from "@/features/promo/components/PromoLookStep";
+import { PromoOrderDone } from "@/features/promo/components/PromoOrderDone";
+import { PromoReviewStep } from "@/features/promo/components/PromoReviewStep";
+import { pickCover, pickTrack, snippetsFromRows, type SnippetDraft } from "@/features/promo/wizard";
 import { hapticMap } from "@/lib/haptic-map";
-import { openTelegramChat } from "@/lib/open-smart-link";
 import {
   PROMO_LIMITS,
   formatMinSec,
   isValidTagDate,
   parseMinSec,
-  promoOrderPrice,
   promoTagText,
   snippetError,
   type PromoMood,
-  type PromoSnippetRow,
   type PromoStyle,
   type PromoTagKind
 } from "@/lib/promo/order";
@@ -42,24 +40,6 @@ import { cn } from "@/lib/utils";
 
 const STEPS = ["Трек и обложка", "Как будет выглядеть", "Проверка"] as const;
 const DEFAULT_SNIPPET_SEC = 15;
-
-type SnippetDraft = { start: string; end: string };
-
-function snippetsFromRows(rows: PromoSnippetRow[]): SnippetDraft[] {
-  const list = [...rows].sort((a, b) => a.idx - b.idx).map((s) => ({ start: formatMinSec(s.start_sec), end: formatMinSec(s.end_sec) }));
-  return list.length ? list : [{ start: "", end: "" }];
-}
-
-function UploadRing({ pct }: { pct: number }) {
-  return (
-    <div className="absolute inset-0 flex items-center justify-center bg-black/55 text-[15px] font-semibold tabular-nums text-white">
-      {pct}%
-    </div>
-  );
-}
-
-const TIME_INPUT =
-  "omf-focus h-11 w-[68px] rounded-[10px] border border-omf-line bg-omf-bg text-center text-[16px] tabular-nums text-omf-ink placeholder:text-omf-disabled";
 
 function PromoWizard() {
   const router = useRouter();
@@ -312,7 +292,6 @@ function PromoWizard() {
   }
 
   const tagText = promoTagText(tagKind, tagDate);
-  const validSnippetCount = parsedSnippets.filter((s) => !s.err).length;
   const coverSrc = coverPreview ?? order?.cover_url ?? null;
   const mockProps = {
     coverUrl: coverSrc,
@@ -325,35 +304,7 @@ function PromoWizard() {
   };
 
   if (done) {
-    return (
-      <div className="mx-auto flex min-h-app max-w-lg flex-col items-center px-1 pt-8 text-center text-omf-ink">
-        <PromoMock {...mockProps} className="w-[46%] max-w-[190px] rotate-[-3deg]" />
-        <p className="mt-7 text-[13px] text-omf-graphite">Заказ промо #{done.id}</p>
-        <h1 className="mt-1 text-[32px] font-bold leading-[0.95] tracking-[-0.05em]">Заказ оформлен</h1>
-        <p className="mt-3 max-w-[320px] text-[15px] leading-relaxed text-omf-graphite">
-          Осталось оплатить. Напишите менеджеру: сообщение с номером заказа уже готово.
-        </p>
-        <div className="mt-6 flex w-full flex-col gap-2">
-          {done.manager ? (
-            <button
-              type="button"
-              className="omf-btn-primary w-full"
-              onClick={() => {
-                hapticMap.impactLight();
-                openTelegramChat(done.manager as string, `Заказ промо #${done.id}`);
-              }}
-            >
-              Написать менеджеру
-            </button>
-          ) : (
-            <p className="text-[14px] text-omf-graphite">Менеджер напишет вам в Telegram.</p>
-          )}
-          <Link href="/promo?view=orders" className="omf-btn-secondary w-full">
-            Мои заказы
-          </Link>
-        </div>
-      </div>
-    );
+    return <PromoOrderDone orderId={done.id} manager={done.manager} preview={mockProps} />;
   }
 
   const uploading = coverPct != null || trackPct != null;
@@ -402,356 +353,44 @@ function PromoWizard() {
       {!order ? (
         <Skeleton className="h-64 w-full rounded-[22px]" />
       ) : step === 0 ? (
-        <section className="flex flex-col gap-5">
-          <div className="grid grid-cols-[112px_1fr] gap-3">
-            <label
-              className={cn(
-                "omf-focus relative block aspect-square cursor-pointer overflow-hidden rounded-control bg-omf-surface",
-                coverSrc ? "" : "border border-dashed border-omf-line-strong"
-              )}
-            >
-              <input
-                type="file"
-                accept="image/jpeg,image/png,.jpg,.jpeg,.png"
-                className="sr-only"
-                disabled={coverPct != null}
-                onChange={(e) => {
-                  const f = e.target.files?.[0];
-                  e.target.value = "";
-                  if (f) void onCover(f);
-                }}
-              />
-              {coverSrc ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={coverSrc} alt="Обложка" className="h-full w-full object-cover" />
-              ) : (
-                <span className="flex h-full flex-col items-center justify-center gap-1.5 text-[12.5px] text-omf-graphite">
-                  <ImagePlus className="h-6 w-6" aria-hidden />
-                  Обложка
-                </span>
-              )}
-              {coverPct != null ? <UploadRing pct={coverPct} /> : null}
-            </label>
-
-            <div className="flex min-w-0 flex-col justify-between gap-2">
-              <div>
-                <p className="text-[14px] font-medium">
-                  {order.cover_url && coverPct == null ? (
-                    <span className="inline-flex items-center gap-1">
-                      <Check className="h-4 w-4 text-omf-green" aria-hidden /> Обложка {order.cover_width}×{order.cover_height}
-                    </span>
-                  ) : (
-                    "Обложка"
-                  )}
-                </p>
-                <p className="mt-0.5 text-[12.5px] leading-snug text-omf-graphite">JPG/PNG, квадрат от 1500, лучше 3000</p>
-              </div>
-              <label
-                className={cn(
-                  "omf-focus relative flex min-h-[48px] cursor-pointer items-center gap-2 overflow-hidden rounded-control border px-3 text-[14px]",
-                  order.track_url ? "border-omf-line bg-omf-surface" : "border-dashed border-omf-line-strong bg-omf-surface"
-                )}
-              >
-                <input
-                  type="file"
-                  accept="audio/wav,audio/x-wav,audio/mpeg,.wav,.mp3"
-                  className="sr-only"
-                  disabled={trackPct != null}
-                  onChange={(e) => {
-                    const f = e.target.files?.[0];
-                    e.target.value = "";
-                    if (f) void onTrack(f);
-                  }}
-                />
-                {trackPct != null ? (
-                  <span
-                    aria-hidden
-                    className="absolute inset-y-0 left-0 bg-[var(--omf-accent-soft)] transition-[width]"
-                    style={{ width: `${trackPct}%` }}
-                  />
-                ) : null}
-                <Music2 className="relative h-4 w-4 shrink-0 text-omf-graphite" aria-hidden />
-                <span className="relative min-w-0 truncate">
-                  {trackPct != null
-                    ? `Трек загружается… ${trackPct}%`
-                    : order.track_url
-                      ? "Заменить трек"
-                      : "Трек WAV или MP3"}
-                </span>
-              </label>
-            </div>
-          </div>
-
-          {trackSrc ? (
-            <TrackPlayer
-              audioRef={audioRef}
-              src={trackSrc}
-              duration={duration}
-              filename={order.track_filename}
-              ranges={parsedSnippets
-                .filter((p) => p.startSec != null && p.endSec != null && p.endSec > p.startSec)
-                .map((p) => ({ start: p.startSec as number, end: p.endSec as number }))}
-              canAdd={
-                snippets.some((x) => !x.start && !x.end) || snippets.length < PROMO_LIMITS.maxSnippets
-              }
-              onAddHere={addSnippetAt}
-            />
-          ) : null}
-
-          <div>
-            <FieldLabel aside={`${PROMO_LIMITS.minSnippetSec}–${PROMO_LIMITS.maxSnippetSec} сек, до ${PROMO_LIMITS.maxSnippets}`}>
-              Отрезки — каждый станет роликом
-            </FieldLabel>
-            <div className="flex flex-col gap-2">
-              {snippets.map((s, i) => {
-                const p = parsedSnippets[i];
-                const touched = s.start !== "" && s.end !== "";
-                return (
-                  <div key={i} className="glass-card px-3 py-2.5">
-                    <div className="flex items-center gap-2">
-                      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-omf-surface-2 text-[12px] font-semibold text-omf-graphite">
-                        {i + 1}
-                      </span>
-                      {(["start", "end"] as const).map((field, k) => (
-                        <span key={field} className="flex items-center gap-2">
-                          {k === 1 ? <span className="text-omf-faint">–</span> : null}
-                          <input
-                            className={cn(TIME_INPUT, touched && p.err ? "border-omf-red" : "")}
-                            value={s[field]}
-                            inputMode="decimal"
-                            aria-label={`${field === "start" ? "Начало" : "Конец"} отрезка ${i + 1}`}
-                            placeholder="м:сс"
-                            maxLength={5}
-                            onChange={(e) => {
-                              const v = e.target.value.replace(/[^\d:]/g, "");
-                              setSnippets((list) => list.map((x, j) => (j === i ? { ...x, [field]: v } : x)));
-                            }}
-                          />
-                        </span>
-                      ))}
-                      <span className="ml-auto flex items-center gap-1">
-                        <button
-                          type="button"
-                          disabled={!!p.err || !trackSrc}
-                          onClick={() => playSnippet(i)}
-                          aria-label={playingIdx === i ? "Остановить" : `Прослушать отрезок ${i + 1}`}
-                          className="omf-focus flex h-10 w-10 items-center justify-center rounded-full bg-omf-surface-2 text-omf-ink disabled:opacity-35"
-                        >
-                          {playingIdx === i ? <Pause className="h-4 w-4" aria-hidden /> : <Play className="ml-0.5 h-4 w-4" aria-hidden />}
-                        </button>
-                        {snippets.length > 1 ? (
-                          <button
-                            type="button"
-                            aria-label={`Удалить отрезок ${i + 1}`}
-                            className="omf-focus flex h-8 w-8 items-center justify-center rounded-full text-omf-faint"
-                            onClick={() => setSnippets((list) => list.filter((_, j) => j !== i))}
-                          >
-                            <X className="h-4 w-4" aria-hidden />
-                          </button>
-                        ) : null}
-                      </span>
-                    </div>
-                    {touched && p.err ? (
-                      <p className="mt-1.5 pl-8 text-[12.5px] text-omf-red">{p.err}</p>
-                    ) : !p.err && p.startSec != null && p.endSec != null ? (
-                      <p className="mt-1.5 pl-8 text-[12.5px] text-omf-graphite">{p.endSec - p.startSec} сек</p>
-                    ) : null}
-                  </div>
-                );
-              })}
-              {snippets.length < PROMO_LIMITS.maxSnippets ? (
-                <button
-                  type="button"
-                  className="omf-focus glass flex h-11 items-center justify-center gap-1.5 rounded-control text-[14px] text-omf-graphite"
-                  onClick={() => {
-                    hapticMap.impactLight();
-                    setSnippets((list) => [...list, { start: "", end: "" }]);
-                  }}
-                >
-                  <Plus className="h-4 w-4" aria-hidden /> Ещё отрезок
-                </button>
-              ) : null}
-            </div>
-            {trackSrc ? (
-              <p className="mt-2 text-[12.5px] leading-snug text-omf-faint">
-                Слушайте трек и жмите «+ Отрезок отсюда» в нужном месте — время подставится само.
-              </p>
-            ) : null}
-          </div>
-        </section>
+        <PromoFilesStep
+          order={order}
+          coverSrc={coverSrc}
+          coverPct={coverPct}
+          trackSrc={trackSrc}
+          trackPct={trackPct}
+          duration={duration}
+          audioRef={audioRef}
+          snippets={snippets}
+          parsedSnippets={parsedSnippets}
+          playingIdx={playingIdx}
+          setSnippets={setSnippets}
+          onCover={(file) => void onCover(file)}
+          onTrack={(file) => void onTrack(file)}
+          onPlay={playSnippet}
+          onAddAt={addSnippetAt}
+        />
       ) : step === 1 ? (
-        <section className="flex flex-col gap-5">
-          <div className="flex gap-4">
-            <PromoMock {...mockProps} className="w-[40%] max-w-[170px] shrink-0" />
-            <div className="flex min-w-0 flex-1 flex-col gap-4">
-              <div>
-                <FieldLabel>Стиль</FieldLabel>
-                <Segmented
-                  label="Стиль"
-                  value={style}
-                  onChange={setStyle}
-                  options={[
-                    ["story", STYLE_INFO.story.title],
-                    ["card", STYLE_INFO.card.title]
-                  ]}
-                />
-                {style ? <p className="mt-1.5 text-[12px] leading-snug text-omf-graphite">{STYLE_INFO[style].text}</p> : null}
-              </div>
-              <div>
-                <FieldLabel>Настроение</FieldLabel>
-                <Segmented
-                  label="Настроение"
-                  value={mood}
-                  onChange={setMood}
-                  options={[
-                    ["energetic", "Энергия"],
-                    ["lyrical", "Лирика"]
-                  ]}
-                />
-                {mood ? <p className="mt-1.5 text-[12px] leading-snug text-omf-graphite">{MOOD_INFO[mood].text}</p> : null}
-              </div>
-              {exampleFor(style, mood) ? (
-                <a
-                  href={exampleFor(style, mood)?.video_url}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="text-[13px] text-omf-ultra-text"
-                >
-                  Смотреть пример →
-                </a>
-              ) : null}
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 gap-2">
-            <label>
-              <FieldLabel>Ник артиста</FieldLabel>
-              <input
-                className={WIZARD_INPUT_CLASS}
-                value={artist}
-                maxLength={PROMO_LIMITS.maxArtist}
-                placeholder="Как в ролике"
-                onChange={(e) => setArtist(e.target.value)}
-                autoComplete="off"
-              />
-            </label>
-            <label>
-              <FieldLabel>Название</FieldLabel>
-              <input
-                className={WIZARD_INPUT_CLASS}
-                value={title}
-                maxLength={PROMO_LIMITS.maxTitle}
-                placeholder="Как в ролике"
-                onChange={(e) => setTitle(e.target.value)}
-                autoComplete="off"
-              />
-            </label>
-          </div>
-          <p className="-mt-3 text-[12px] text-omf-faint">Пишите как в ролике: регистр и буквы сохраняем.</p>
-
-          <div>
-            <FieldLabel>Подпись</FieldLabel>
-            <Segmented
-              label="Подпись"
-              value={tagKind}
-              onChange={setTagKind}
-              options={[
-                ["out_now", "OUT NOW"],
-                ["date", "Дата"],
-                ["none", "Без"]
-              ]}
-            />
-            {tagKind === "date" ? (
-              <input
-                className={cn(WIZARD_INPUT_CLASS, "mt-2")}
-                value={tagDate}
-                inputMode="decimal"
-                placeholder="ДД.ММ, например 12.12"
-                maxLength={5}
-                onChange={(e) => setTagDate(e.target.value.replace(/[^\d.]/g, ""))}
-              />
-            ) : null}
-          </div>
-
-          <div>
-            <FieldLabel>Что сверху</FieldLabel>
-            <Segmented
-              label="Порядок ника и названия"
-              value={artistBelow}
-              onChange={setArtistBelow}
-              options={[
-                [false, "Ник"],
-                [true, "Название"]
-              ]}
-            />
-          </div>
-
-          {showComment ? (
-            <label>
-              <FieldLabel aside={`${comment.length} / ${PROMO_LIMITS.maxComment}`}>Комментарий</FieldLabel>
-              <textarea
-                className={cn(WIZARD_INPUT_CLASS, "min-h-[96px] resize-none py-3")}
-                value={comment}
-                maxLength={PROMO_LIMITS.maxComment}
-                placeholder="Что важно на обложке, где в треке главный момент"
-                onChange={(e) => setComment(e.target.value)}
-              />
-            </label>
-          ) : (
-            <button
-              type="button"
-              className="omf-focus -mt-1 flex w-fit items-center gap-1 text-[14px] text-omf-ultra-text"
-              onClick={() => setShowComment(true)}
-            >
-              <Plus className="h-4 w-4" aria-hidden /> Комментарий для монтажёра
-            </button>
-          )}
-        </section>
+        <PromoLookStep
+          preview={mockProps}
+          exampleUrl={exampleFor(style, mood)?.video_url}
+          tagKind={tagKind}
+          tagDate={tagDate}
+          artistBelow={artistBelow}
+          comment={comment}
+          showComment={showComment}
+          setStyle={setStyle}
+          setMood={setMood}
+          setArtist={setArtist}
+          setTitle={setTitle}
+          setTagKind={setTagKind}
+          setTagDate={setTagDate}
+          setArtistBelow={setArtistBelow}
+          setComment={setComment}
+          setShowComment={setShowComment}
+        />
       ) : (
-        <section className="flex flex-col items-center">
-          <div className="relative flex w-full justify-center py-2">
-            <div
-              aria-hidden
-              className="absolute inset-x-10 top-10 bottom-4 rounded-full opacity-40 blur-3xl"
-              style={{
-                background: coverSrc ? `center / cover url(${JSON.stringify(coverSrc)})` : "var(--omf-accent-soft)"
-              }}
-            />
-            {snippets.length > 1 ? (
-              <PromoMock {...mockProps} className="absolute top-2 w-[44%] max-w-[200px] translate-x-[22%] rotate-[6deg] opacity-70" />
-            ) : null}
-            <PromoMock {...mockProps} className="relative w-[48%] max-w-[210px] -rotate-[2deg]" />
-          </div>
-
-          <p className="mt-6 text-center text-[13px] text-omf-graphite">
-            {style ? STYLE_INFO[style].title : ""} · {mood ? MOOD_INFO[mood].title : ""} · {validSnippetCount}{" "}
-            {validSnippetCount === 1 ? "ролик" : validSnippetCount < 5 ? "ролика" : "роликов"}
-          </p>
-          <div className="mt-3 flex flex-wrap justify-center gap-1.5">
-            {parsedSnippets.map((p, i) => (
-              <span key={i} className="glass rounded-full px-3 py-1 text-[13px] tabular-nums">
-                {formatMinSec(p.startSec ?? 0)}–{formatMinSec(p.endSec ?? 0)}
-              </span>
-            ))}
-          </div>
-          {comment.trim() ? (
-            <p className="mt-3 max-w-full break-words text-center text-[13px] text-omf-graphite">«{comment.trim()}»</p>
-          ) : null}
-
-          {settings && settings.price_rub > 0 ? (
-            <div className="glass-card mt-6 w-full px-4 py-3.5">
-              <div className="flex items-baseline justify-between">
-                <span className="text-[14px] text-omf-graphite">
-                  {settings.price_mode === "per_video" ? `${validSnippetCount} × ${formatRub(settings.price_rub)}` : "За заказ"}
-                </span>
-                <span className="text-[26px] font-bold tracking-[-0.03em]">
-                  {formatRub(promoOrderPrice(settings.price_rub, settings.price_mode, validSnippetCount))}
-                </span>
-              </div>
-              <p className="mt-1 text-[12.5px] text-omf-graphite">Оплата лично у менеджера после оформления.</p>
-            </div>
-          ) : null}
-        </section>
+        <PromoReviewStep preview={mockProps} snippets={parsedSnippets} comment={comment} settings={settings} />
       )}
 
       {error ? (
@@ -775,28 +414,6 @@ function PromoWizard() {
       ) : null}
     </div>
   );
-}
-
-/** Ответ загрузки обложки и трека приходит целым заказом; при параллельной загрузке берём только своё. */
-function pickCover(o: PromoOrder): Partial<PromoOrder> {
-  return {
-    cover_url: o.cover_url,
-    cover_filename: o.cover_filename,
-    cover_mime: o.cover_mime,
-    cover_bytes: o.cover_bytes,
-    cover_width: o.cover_width,
-    cover_height: o.cover_height
-  };
-}
-
-function pickTrack(o: PromoOrder): Partial<PromoOrder> {
-  return {
-    track_url: o.track_url,
-    track_filename: o.track_filename,
-    track_mime: o.track_mime,
-    track_bytes: o.track_bytes,
-    track_duration_sec: o.track_duration_sec
-  };
 }
 
 export default function PromoNewPage() {

@@ -9,6 +9,7 @@ import { motion } from "framer-motion";
 import { AlertCircle, CheckCircle2, ChevronDown, ChevronUp, UserPlus, X } from "lucide-react";
 import { CreateShell } from "@/features/release/createRelease/components/CreateShell";
 import { WizardActionBar } from "@/features/release/createRelease/components/WizardActionBar";
+import { WizardToggleRow } from "@/features/release/createRelease/components/WizardToggleRow";
 import { StepGate } from "@/features/release/createRelease/components/StepGate";
 import { useStepGuard } from "@/features/release/createRelease/guards";
 import { tracksSchema } from "@/features/release/createRelease/schemas";
@@ -55,6 +56,7 @@ export default function CreateTracksPage() {
   const setTrackFile = useCreateReleaseDraftStore((s) => s.setTrackFile);
   const clearTrackFile = useCreateReleaseDraftStore((s) => s.clearTrackFile);
   const setTrackAudioUrlAt = useCreateReleaseDraftStore((s) => s.setTrackAudioUrlAt);
+  const removeTrackAt = useCreateReleaseDraftStore((s) => s.removeTrackAt);
   const syncTrackFilesLength = useCreateReleaseDraftStore((s) => s.syncTrackFilesLength);
   const submitError = useCreateReleaseDraftStore((s) => s.submitError);
   const setSubmitError = useCreateReleaseDraftStore((s) => s.setSubmitError);
@@ -243,6 +245,17 @@ export default function CreateTracksPage() {
     [tracksUploadInProgress, trackUploadProgress]
   );
 
+  /** Пометка релиза = есть ли мат хотя бы в одном треке. */
+  const setTrackExplicit = useCallback(
+    (index: number, next: boolean) => {
+      setValue(`tracks.${index}.explicit`, next, { shouldDirty: true });
+      const { metadata, setMetadata } = useCreateReleaseDraftStore.getState();
+      setMetadata({ ...metadata, explicit: getValues("tracks").some((t) => t.explicit) });
+      setSubmitError(null);
+    },
+    [getValues, setSubmitError, setValue]
+  );
+
   const handleNext = useCallback(
     async (data: CreateTracks) => {
       triggerHaptic("light");
@@ -252,10 +265,18 @@ export default function CreateTracksPage() {
       syncTrackFilesLength(data.tracks.length);
 
       // Re-read files from store at submit time (avoids stale closure).
-      const currentFiles = useCreateReleaseDraftStore.getState().trackFiles;
-      const missing = data.tracks.some((_t, idx) => !currentFiles[idx]);
+      const { trackFiles: currentFiles, trackAudioUrlsFromDb: uploaded } = useCreateReleaseDraftStore.getState();
+      const missing = data.tracks.some((_t, idx) => !currentFiles[idx] && !uploaded[idx]?.trim());
       if (missing) {
         const msg = "Загрузите WAV-файл для каждого трека.";
+        setSubmitError(msg);
+        toast.error(msg);
+        return;
+      }
+
+      const { metadata } = useCreateReleaseDraftStore.getState();
+      if (metadata.releaseType !== "single" && metadata.explicit && !data.tracks.some((t) => t.explicit)) {
+        const msg = "Отметь, в каких треках есть мат. Если его нет, выключи «Есть мат» в паспорте.";
         setSubmitError(msg);
         toast.error(msg);
         return;
@@ -352,9 +373,8 @@ export default function CreateTracksPage() {
         >
           {showResumeAudioBanner && (
             <div className="glass-card px-4 py-3.5 text-[14px] leading-relaxed text-omf-graphite">
-              <span className="font-bold text-omf-ink">Выбери WAV-файлы заново.</span> Мы сохранили
-              их в черновике, но после возврата из списка релизов приложение не видит файлы на
-              телефоне. Без этого отправить релиз на проверку не получится.
+              <span className="font-bold text-omf-ink">Аудио уже загружено.</span> Выбирать WAV заново
+              не нужно. Новый файл прикладывай, только если хочешь заменить трек.
             </div>
           )}
 
@@ -397,14 +417,15 @@ export default function CreateTracksPage() {
                       onClick={() => {
                         triggerHaptic("light");
                         remove(index);
-                        syncTrackFilesLength(fields.length - 1);
+                        removeTrackAt(index);
                         setExpandedTracks((prev) => {
                           const next = prev.filter((_, i) => i !== index);
                           if (next.length > 0 && !next.some(Boolean)) next[0] = true;
                           return next;
                         });
                       }}
-                      className="omf-focus shrink-0 rounded-control px-2 py-1.5 text-[13px] text-omf-graphite transition-colors hover:text-omf-red"
+                      disabled={isUploadingWav || tracksUploadInProgress}
+                      className="omf-focus shrink-0 rounded-control px-2 py-1.5 text-[13px] text-omf-graphite transition-colors hover:text-omf-red disabled:opacity-40"
                       aria-label={`Удалить трек ${index + 1}`}
                     >
                       Удалить
@@ -506,7 +527,7 @@ export default function CreateTracksPage() {
                           }
                         })();
                       }}
-                      invalid={submitAttempted && !storeTrackFiles[index]}
+                      invalid={submitAttempted && !storeTrackFiles[index] && !trackAudioUrlsFromDb[index]?.trim()}
                       uploadProgressPercent={
                         typeof trackUploadProgress[index] === "number"
                           ? trackUploadProgress[index]!
@@ -517,7 +538,7 @@ export default function CreateTracksPage() {
                     />
                     <FormFieldError
                       message={
-                        submitAttempted && !storeTrackFiles[index]
+                        submitAttempted && !storeTrackFiles[index] && !trackAudioUrlsFromDb[index]?.trim()
                           ? "Загрузите WAV-файл для этого трека."
                           : undefined
                       }
@@ -564,6 +585,15 @@ export default function CreateTracksPage() {
                       />
                       <FormFieldError message={errors.tracks?.[index]?.title?.message} />
                     </div>
+                  )}
+
+                  {!isSingle && (
+                    <WizardToggleRow
+                      id={`track-${field.id}-explicit`}
+                      label="Есть мат в этом треке"
+                      checked={Boolean(values.tracks[index]?.explicit)}
+                      onChange={(next) => setTrackExplicit(index, next)}
+                    />
                   )}
 
                   {isSingle ? (
@@ -630,7 +660,7 @@ export default function CreateTracksPage() {
                         </label>
                         <p className="text-[13px] leading-relaxed text-omf-graphite">
                           Если на треке есть фит или другой участник, кроме основного артиста, добавь
-                          его имя. Имена со всех треков попадут в данные релиза.
+                          его имя именно здесь: на других треках он не появится.
                         </p>
                       </div>
                       <ul className="space-y-2">

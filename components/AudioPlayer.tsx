@@ -154,7 +154,8 @@ export function AudioPlayer({ src, label, className = "", variant = "default" }:
             controls={false}
             controlsList="nodownload"
             preload="auto"
-            crossOrigin="anonymous"
+            // Путь прослушивания перенаправляет в приватное хранилище, CORS-заголовков там может не быть.
+            crossOrigin={src.startsWith("/") ? undefined : "anonymous"}
             playsInline
             className="sr-only"
             src={src}

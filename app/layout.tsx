@@ -7,10 +7,12 @@ import { AppErrorBoundary } from "@/components/ErrorBoundary";
 import { PageTransition } from "@/components/PageTransition";
 import { InputFocusScroll } from "@/components/InputFocusScroll";
 import { VisualViewportKeyboardBridge } from "@/components/VisualViewportKeyboardBridge";
+import { HydrationSlot } from "@/components/HydrationSlot";
 import { TelegramBootstrap } from "@/components/TelegramBootstrap";
 import { TelegramWebAppScript } from "@/components/TelegramWebAppScript";
 import { TelegramThemeSync, THEME_BOOT_SCRIPT } from "@/components/TelegramThemeSync";
 import { AdaptiveLayout } from "@/components/AdaptiveLayout";
+import { SessionExpiredScreen } from "@/components/SessionExpiredScreen";
 function supabasePreconnectOrigin(): string | null {
   const raw = process.env.NEXT_PUBLIC_SUPABASE_URL;
   if (!raw) return null;
@@ -75,15 +77,17 @@ export default function RootLayout({
   return (
     <html lang="ru" className="dark" suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
-        {/* Запуск из Telegram: скрипт WebApp начинаем качать сразу из HTML, не дожидаясь React. */}
-        <script dangerouslySetInnerHTML={{ __html: TELEGRAM_SDK_EARLY_SCRIPT }} />
-        {/**
-         * Было preconnect+TLS к Supabase: в части сетей (РФ, Safari) ранний preconnect
-         * к внешнему origin иногда конкурирует с критичным `/_next/*` и тянет тайминги.
-         * dns-prefetch — только подсказка резолву, без раннего TCP/TLS.
-         */}
-        {supabaseOrigin ? <link rel="dns-prefetch" href={supabaseOrigin} /> : null}
+        <HydrationSlot>
+          <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
+          {/* Запуск из Telegram: скрипт WebApp начинаем качать сразу из HTML, не дожидаясь React. */}
+          <script dangerouslySetInnerHTML={{ __html: TELEGRAM_SDK_EARLY_SCRIPT }} />
+          {/**
+           * Было preconnect+TLS к Supabase: в части сетей (РФ, Safari) ранний preconnect
+           * к внешнему origin иногда конкурирует с критичным `/_next/*` и тянет тайминги.
+           * dns-prefetch — только подсказка резолву, без раннего TCP/TLS.
+           */}
+          {supabaseOrigin ? <link rel="dns-prefetch" href={supabaseOrigin} /> : null}
+        </HydrationSlot>
       </head>
       <body
         className={`${geologica.variable} font-sans text-foreground antialiased`}
@@ -94,6 +98,7 @@ export default function RootLayout({
         <TelegramWebAppScript />
         <TelegramBootstrap />
         <TelegramThemeSync />
+        <SessionExpiredScreen />
         <InputFocusScroll />
         <VisualViewportKeyboardBridge />
         <Toaster richColors expand position="top-center" toastOptions={{ className: "omf-toast" }} />

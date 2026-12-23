@@ -50,6 +50,7 @@ type TelegramWebApp = {
   BackButton?: BackButton;
   HapticFeedback?: HapticFeedback;
   expand?: () => void;
+  close?: () => void;
   ready?: () => void;
   /** Ключ темы или (Bot API 6.9+) hex-цвет. */
   setHeaderColor?: (color: string) => void;
@@ -491,9 +492,10 @@ export function getTelegramUserDisplayName(): string | null {
 }
 
 export function getTelegramStartParam(): string | null {
-  const webApp = getTelegramWebApp();
-  if (!webApp) return null;
-  const raw = webApp.initDataUnsafe?.start_param;
+  const raw =
+    getTelegramWebApp()?.initDataUnsafe?.start_param ??
+    // Скрипт Telegram ещё не загрузился — тот же параметр есть в адресе запуска.
+    (typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("tgWebAppStartParam"));
   return raw && raw.trim().length > 0 ? raw : null;
 }
 

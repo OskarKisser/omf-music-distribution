@@ -5,7 +5,7 @@ import { requireAdminSupabaseClient } from "@/lib/admin-release-api-guard";
 import { getTelegramAuthContextFromRequest } from "@/lib/api/with-telegram-auth";
 import { buildColleagueReleaseForm, type AdminReleaseRow } from "@/lib/admin-release-metadata";
 import { COLLEAGUES_DOWNLOAD_TTL_SECONDS, createAdminDownloadPath } from "@/lib/admin-download-token";
-import { buildColleaguesMessage, colleaguesChatId } from "@/lib/colleagues-chat";
+import { buildColleaguesMessages, colleaguesChatId } from "@/lib/colleagues-chat";
 import { sendTelegramBotDocumentByUrl, sendTelegramBotMessage } from "@/lib/telegram-bot.server";
 import type { ReleaseTrackRow } from "@/repositories/releases/types";
 
@@ -53,7 +53,7 @@ export async function POST(
   }
   const { data: trackRows, error: trErr } = await guard.supabase
     .from("tracks")
-    .select("id, release_id, index, title, explicit, file_path, lyrics, duration")
+    .select("id, release_id, index, title, explicit, file_path, lyrics, duration, featuring_artists")
     .eq("release_id", releaseId)
     .order("index", { ascending: true });
   if (trErr) {
@@ -87,17 +87,19 @@ export async function POST(
     if (!r.ok) fileErrors.push(`текст «${t.title}»: ${r.error}`);
   }
 
-  const text = buildColleaguesMessage({
+  const messages = buildColleaguesMessages({
     form: buildColleagueReleaseForm(row, tracks),
     bundleUrl: signed(`${base}/bundle`)
   });
-  const sent = await sendTelegramBotMessage({ chatId, text });
-  if (!sent.ok) {
-    console.error("[admin/send-colleagues] form:", sent.error);
-    return NextResponse.json(
-      { ok: false, error: `Telegram не принял сообщение: ${sent.error}` },
-      { status: 502 }
-    );
+  for (const text of messages) {
+    const sent = await sendTelegramBotMessage({ chatId, text });
+    if (!sent.ok) {
+      console.error("[admin/send-colleagues] form:", sent.error);
+      return NextResponse.json(
+        { ok: false, error: `Telegram не принял сообщение: ${sent.error}` },
+        { status: 502 }
+      );
+    }
   }
   if (fileErrors.length > 0) console.warn("[admin/send-colleagues] files:", fileErrors);
 

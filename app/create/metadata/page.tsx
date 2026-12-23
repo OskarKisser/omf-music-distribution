@@ -4,10 +4,15 @@ import { useEffect, useRef, useMemo, useState, useCallback } from "react";
 import dynamic from "next/dynamic";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense } from "react";
-import { Controller, useForm, type FieldErrors } from "react-hook-form";
+import { useForm, type FieldErrors } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { AnimatePresence, motion } from "motion/react";
-import { FormFieldError } from "@/components/FormFieldError";
+import { borderForField } from "@/features/release/createRelease/components/metadata/field-borders";
+import { DraftOfferBanner } from "@/features/release/createRelease/components/metadata/DraftOfferBanner";
+import { GenreField } from "@/features/release/createRelease/components/metadata/GenreField";
+import { MetadataSkeleton } from "@/features/release/createRelease/components/metadata/MetadataSkeleton";
+import { MetadataTextField } from "@/features/release/createRelease/components/metadata/MetadataTextField";
+import { ReleaseDateField } from "@/features/release/createRelease/components/metadata/ReleaseDateField";
+import { ReleaseTypeField } from "@/features/release/createRelease/components/metadata/ReleaseTypeField";
 import { MetadataSelectField } from "@/features/release/createRelease/components/MetadataSelectField";
 import { CreateShell } from "@/features/release/createRelease/components/CreateShell";
 import { WizardActionBar } from "@/features/release/createRelease/components/WizardActionBar";
@@ -24,12 +29,12 @@ import {
   hydrateFromReleaseId,
   initUserContextInStore,
   saveDraftAction,
+  startReleaseFromPrevious,
   syncPassportFormToReleaseDraft
 } from "@/features/release/createRelease/actions";
 import { logClientError } from "@/lib/logger";
 import { firstRhfErrorMessage } from "@/lib/rhf-first-error";
 import { hapticMap } from "@/lib/haptic-map";
-import { WheelDatePicker } from "@/components/ui/WheelDatePicker";
 import { toast } from "sonner";
 import { getTelegramUserId } from "@/lib/telegram";
 import {
@@ -39,25 +44,10 @@ import {
 } from "@/lib/metadata-validator";
 import {
   PERFORMANCE_LANGUAGE_LABELS,
-  PERFORMANCE_LANGUAGE_VALUES
+  PERFORMANCE_LANGUAGE_OPTIONS
 } from "@/lib/performance-language";
-import {
-  GLASS_DATE_WRAP_BASE,
-  GLASS_DATE_WRAP_ERROR_SOFT,
-  GLASS_DATE_WRAP_ERROR_STRONG,
-  GLASS_FIELD_ERROR_SOFT,
-  GLASS_FIELD_ERROR_STRONG,
-  WIZARD_FIELD_LABEL_CLASS,
-  WIZARD_INPUT_CLASS
-} from "@/lib/glass-form-classes";
-import type { ReleaseType } from "@/lib/db-enums";
 import { BusyLabel } from "@/components/BusyLabel";
-import {
-  GENRE_OPTIONS,
-  LICENSE_TYPE_LABELS,
-  LICENSE_TYPE_VALUES,
-  normalizeGenre
-} from "@/lib/release-rights";
+import { LICENSE_TYPE_LABELS, LICENSE_TYPE_VALUES } from "@/lib/release-rights";
 
 const ArtistProfileLinksSection = dynamic(
   () =>
@@ -66,50 +56,6 @@ const ArtistProfileLinksSection = dynamic(
     ),
   { ssr: false }
 );
-
-const RELEASE_TYPE_SEGMENTS: { value: ReleaseType; label: string }[] = [
-  { value: "single", label: "Сингл" },
-  { value: "ep", label: "EP" },
-  { value: "album", label: "Альбом" }
-];
-
-/** Сколько жанров видно чипами сразу; остальные — по «Ещё N». */
-const GENRE_CHIPS_VISIBLE = 10;
-const SHORT_MONTHS = ["янв", "фев", "мар", "апр", "мая", "июн", "июл", "авг", "сен", "окт", "ноя", "дек"];
-/** «2026-12-18» → «18 дек». */
-function formatShortDay(ymd: string): string {
-  const [, m, d] = ymd.split("-").map(Number);
-  return `${d} ${SHORT_MONTHS[(m ?? 1) - 1] ?? ""}`.trim();
-}
-
-function borderForField(
-  hasError: boolean,
-  touched: boolean | undefined,
-  dirty: boolean | undefined,
-  hasGuidelineWarning?: boolean
-): string {
-  if (hasError) {
-    if (dirty) return GLASS_FIELD_ERROR_STRONG;
-    if (touched) return GLASS_FIELD_ERROR_SOFT;
-    return "";
-  }
-  if (hasGuidelineWarning) {
-    return "border-omf-yellow";
-  }
-  return "";
-}
-
-function borderForDateWrap(
-  hasError: boolean,
-  touched: boolean | undefined,
-  dirty: boolean | undefined
-): string {
-  if (!hasError) return "";
-  if (dirty) return GLASS_DATE_WRAP_ERROR_STRONG;
-  if (touched) return GLASS_DATE_WRAP_ERROR_SOFT;
-  return "";
-}
-
 
 function CreateMetadataPageInner() {
   const router = useRouter();
@@ -126,8 +72,6 @@ function CreateMetadataPageInner() {
   const [isHydrating, setIsHydrating] = useState(Boolean(releaseIdParam));
   const [hydrateError, setHydrateError] = useState<string | null>(null);
   const [draftOfferId, setDraftOfferId] = useState<string | null>(null);
-  const [isDraftBannerVisible, setIsDraftBannerVisible] = useState(true);
-  const continueDraftNavIdRef = useRef<string | null>(null);
 
   useEffect(() => {
     initUserContextInStore();
@@ -183,10 +127,6 @@ function CreateMetadataPageInner() {
       cancelled = true;
     };
   }, [releaseIdParam]);
-
-  useEffect(() => {
-    if (draftOfferId) setIsDraftBannerVisible(true);
-  }, [draftOfferId]);
 
   const defaultValues: CreateMetadata = useMemo(
     () => ({ ...storeMetadata, label: FIXED_RELEASE_LABEL }),
@@ -264,6 +204,26 @@ function CreateMetadataPageInner() {
     }
     router.replace("/create/metadata");
   }, [formatParam, releaseIdParam, hasHydrated, setValue, setMetadata, setTracks, router]);
+
+  // Кнопка бота «Начать новый релиз» (?from=<id прошлого>): имя, ФИО, жанр и профили уже заполнены.
+  const fromParam = searchParams.get("from");
+  const didPrefillRef = useRef(false);
+  useEffect(() => {
+    if (releaseIdParam || !fromParam || !hasHydrated || didPrefillRef.current) return;
+    didPrefillRef.current = true;
+    void (async () => {
+      try {
+        const metadata = { ...(await startReleaseFromPrevious(fromParam)), label: FIXED_RELEASE_LABEL };
+        reset(metadata, { keepDirty: false });
+        lastSyncedValuesRef.current = JSON.stringify(metadata);
+      } catch (error) {
+        // Не страшно: артист просто заполнит паспорт сам.
+        console.warn("[create/metadata] prefill failed", error);
+        toast.error("Не получилось подставить данные прошлого релиза. Заполни их сам.");
+      }
+      router.replace("/create/metadata");
+    })();
+  }, [fromParam, releaseIdParam, hasHydrated, reset, router]);
 
   // Single: keep store track list aligned with one WAV slot (avoid orphan trackFiles after EP → Single).
   useEffect(() => {
@@ -358,54 +318,6 @@ function CreateMetadataPageInner() {
     };
   }, [flushPassportToZustand, getValues]);
 
-  const minReleaseDate = useMemo(() => {
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const min = new Date(today);
-    min.setDate(min.getDate() + 5);
-    const year = min.getFullYear();
-    const month = String(min.getMonth() + 1).padStart(2, "0");
-    const day = String(min.getDate()).padStart(2, "0");
-    return `${year}-${month}-${day}`;
-  }, []);
-  const minReleaseDateLabel = useMemo(
-    () =>
-      new Date(`${minReleaseDate}T12:00:00`).toLocaleDateString("ru-RU", { day: "numeric", month: "long" }),
-    [minReleaseDate]
-  );
-
-  /** Три ближайшие пятницы не раньше минимальной даты: релизы на площадках выходят по пятницам. */
-  const fridayOptions = useMemo(() => {
-    const d = new Date(`${minReleaseDate}T12:00:00`);
-    d.setDate(d.getDate() + ((5 - d.getDay() + 7) % 7));
-    return [0, 7, 14].map((offset) => {
-      const x = new Date(d);
-      x.setDate(d.getDate() + offset);
-      return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`;
-    });
-  }, [minReleaseDate]);
-  const [dateOtherMode, setDateOtherMode] = useState(false);
-
-  const currentGenre = normalizeGenre(values.genre);
-  const [showAllGenres, setShowAllGenres] = useState(false);
-  /** Сохранённый жанр среди скрытых чипов — сразу показываем все, чтобы выбор был виден. */
-  useEffect(() => {
-    if (showAllGenres || !currentGenre) return;
-    const idx = GENRE_OPTIONS.findIndex((g) => g.value === currentGenre);
-    if (idx >= GENRE_CHIPS_VISIBLE) setShowAllGenres(true);
-  }, [currentGenre, showAllGenres]);
-
-  const isEarlyReleaseDate = useMemo(() => {
-    const d = values.releaseDate?.trim();
-    if (!d) return false;
-    const picked = new Date(`${d}T12:00:00`);
-    if (Number.isNaN(picked.getTime())) return false;
-    const threshold = new Date();
-    threshold.setHours(0, 0, 0, 0);
-    threshold.setDate(threshold.getDate() + 14);
-    return picked < threshold;
-  }, [values.releaseDate]);
-
   const onSubmit = useCallback(async (data: CreateMetadata) => {
     try {
       hapticMap.impactLight();
@@ -488,32 +400,7 @@ function CreateMetadataPageInner() {
     <CreateShell>
       <div>
         {isHydrating ? (
-          <div
-            className="pointer-events-none flex flex-col gap-4"
-            aria-busy
-            aria-label="Загрузка данных релиза"
-          >
-            <div className="h-3 w-40 skeleton-shimmer-bg rounded-md" />
-            <div className="space-y-2">
-              <div className="h-2.5 w-16 skeleton-shimmer-bg rounded" />
-              <div className="h-12 w-full skeleton-shimmer-bg rounded-[14px]" />
-            </div>
-            <div className="space-y-2">
-              <div className="h-2.5 w-28 skeleton-shimmer-bg rounded" />
-              <div className="h-12 w-full skeleton-shimmer-bg rounded-[14px]" />
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div className="h-14 skeleton-shimmer-bg rounded-[14px]" />
-              <div className="h-14 skeleton-shimmer-bg rounded-[14px]" />
-              <div className="h-14 skeleton-shimmer-bg rounded-[14px]" />
-              <div className="h-14 skeleton-shimmer-bg rounded-[14px]" />
-            </div>
-            <div className="space-y-2">
-              <div className="h-2.5 w-36 skeleton-shimmer-bg rounded" />
-              <div className="h-12 w-full skeleton-shimmer-bg rounded-[14px]" />
-            </div>
-            <div className="h-14 skeleton-shimmer-bg rounded-[20px]" />
-          </div>
+          <MetadataSkeleton />
         ) : (
           <form
             id="create-metadata-form"
@@ -529,63 +416,14 @@ function CreateMetadataPageInner() {
                 {hydrateError}
               </p>
             )}
-            <AnimatePresence
-              mode="popLayout"
-              onExitComplete={() => {
-                const id = continueDraftNavIdRef.current;
-                continueDraftNavIdRef.current = null;
-                if (id) {
-                  router.push(`/create/metadata?releaseId=${id}`);
-                }
+            <DraftOfferBanner
+              draftId={draftOfferId}
+              onContinue={(id) => {
                 setDraftOfferId(null);
-                setIsDraftBannerVisible(true);
+                router.push(`/create/metadata?releaseId=${id}`);
               }}
-            >
-              {draftOfferId && isDraftBannerVisible && (
-                <motion.div
-                  key="draft-offer-banner"
-                  layout
-                  initial={{ opacity: 0, y: -10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -8 }}
-                  transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-                  className="glass-card px-4 py-4 text-[14px] leading-relaxed"
-                >
-                  <p className="text-[16px] font-bold tracking-tight text-omf-ink">У тебя есть незавершённый релиз</p>
-                  <p className="mt-1 text-omf-graphite">
-                    Продолжить с того места, где остановился, или начать новый?
-                  </p>
-                  <div className="mt-3 flex flex-wrap gap-2">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        if (!draftOfferId) return;
-                        continueDraftNavIdRef.current = draftOfferId;
-                        setIsDraftBannerVisible(false);
-                      }}
-                      className="omf-btn-primary min-h-[44px] px-4 text-[14px]"
-                    >
-                      Продолжить
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        try {
-                          sessionStorage.setItem("omf_skip_draft_prompt", "1");
-                        } catch {
-                          /* ignore */
-                        }
-                        continueDraftNavIdRef.current = null;
-                        setIsDraftBannerVisible(false);
-                      }}
-                      className="omf-btn-secondary min-h-[44px] px-4 text-[14px]"
-                    >
-                      Начать новый
-                    </button>
-                  </div>
-                </motion.div>
-              )}
-            </AnimatePresence>
+              onDismiss={() => setDraftOfferId(null)}
+            />
             <section aria-labelledby="meta-about" className="flex flex-col gap-4">
               <div className="flex items-center gap-4">
                 {/* Живое превью: имя и название сразу видны так, как на обложке. */}
@@ -609,136 +447,37 @@ function CreateMetadataPageInner() {
                 </span>
               </div>
 
-              <div className="min-w-0">
-                <div className="grid grid-cols-3 gap-1 rounded-full bg-omf-surface p-1" role="group" aria-label="Тип релиза">
-                  {RELEASE_TYPE_SEGMENTS.map(({ value: rt, label }) => {
-                    const active = values.releaseType === rt;
-                    return (
-                      <motion.button
-                        key={rt}
-                        type="button"
-                        onClick={() => {
-                          hapticMap.impactLight();
-                          setValue("releaseType", rt, {
-                            shouldValidate: true,
-                            shouldDirty: true,
-                            shouldTouch: true
-                          });
-                        }}
-                        whileTap={{ scale: 0.96 }}
-                        aria-pressed={active}
-                        className={`omf-focus relative min-h-[40px] rounded-full text-[15px] font-semibold transition-colors duration-150 ${
-                          active ? "text-omf-ink" : "text-omf-graphite hover:text-omf-ink"
-                        }`}
-                      >
-                        {active ? (
-                          <motion.span
-                            layoutId="meta-release-type"
-                            className="absolute inset-0 rounded-full bg-omf-surface-2"
-                            transition={{ type: "spring", stiffness: 500, damping: 40 }}
-                          />
-                        ) : null}
-                        <span className="relative">{label}</span>
-                      </motion.button>
-                    );
-                  })}
-                </div>
-                {values.releaseType === "ep" ? (
-                  <p className="mt-2 text-[13px] text-omf-graphite">Мультисингл из двух треков тоже выпускаем как EP.</p>
-                ) : null}
-                <FormFieldError message={errors.releaseType?.message} />
-              </div>
+              <ReleaseTypeField
+                value={values.releaseType}
+                errorMessage={errors.releaseType?.message}
+                onSelect={(releaseType) =>
+                  setValue("releaseType", releaseType, { shouldValidate: true, shouldDirty: true, shouldTouch: true })
+                }
+              />
 
-              <div className="min-w-0 space-y-1.5">
-                <label className={`block ${WIZARD_FIELD_LABEL_CLASS}`}>Артист на обложке</label>
-                <Controller
-                  name="primaryArtist"
-                  control={control}
-                  render={({ field }) => (
-                    <input
-                      name={field.name}
-                      ref={field.ref}
-                      value={typeof field.value === "string" ? field.value : ""}
-                      onChange={(e) => field.onChange(e.target.value)}
-                      onBlur={field.onBlur}
-                      className={`${WIZARD_INPUT_CLASS} ${borderForField(
-                        Boolean(errors.primaryArtist),
-                        touchedFields.primaryArtist,
-                        dirtyFields.primaryArtist,
-                      guidelineFieldFlags.primaryArtist
-                      )}`}
-                      placeholder="Имя на обложке"
-                      autoComplete="off"
-                    />
-                  )}
-                />
-                <FormFieldError message={errors.primaryArtist?.message} />
-              </div>
+              <MetadataTextField
+                name="primaryArtist"
+                control={control}
+                label="Артист на обложке"
+                placeholder="Имя на обложке"
+                warning={guidelineFieldFlags.primaryArtist}
+              />
 
-              <div className="min-w-0 space-y-1.5">
-                <label className={`block ${WIZARD_FIELD_LABEL_CLASS}`}>Название</label>
-                <Controller
-                  name="releaseTitle"
-                  control={control}
-                  render={({ field }) => (
-                    <input
-                      name={field.name}
-                      ref={field.ref}
-                      value={typeof field.value === "string" ? field.value : ""}
-                      onChange={(e) => field.onChange(e.target.value)}
-                      onBlur={field.onBlur}
-                      className={`${WIZARD_INPUT_CLASS} ${borderForField(
-                        Boolean(errors.releaseTitle),
-                        touchedFields.releaseTitle,
-                        dirtyFields.releaseTitle,
-                      guidelineFieldFlags.releaseTitle
-                      )}`}
-                      placeholder="Основное название релиза"
-                      autoComplete="off"
-                    />
-                  )}
-                />
-                <FormFieldError message={errors.releaseTitle?.message} />
-              </div>
+              <MetadataTextField
+                name="releaseTitle"
+                control={control}
+                label="Название"
+                placeholder="Основное название релиза"
+                warning={guidelineFieldFlags.releaseTitle}
+              />
 
-              <div className="min-w-0 space-y-2">
-                <span id="meta-genre-label" className={`block ${WIZARD_FIELD_LABEL_CLASS}`}>
-                  Жанр
-                </span>
-                <div role="group" aria-labelledby="meta-genre-label" className="flex flex-wrap gap-2">
-                  {(showAllGenres ? GENRE_OPTIONS : GENRE_OPTIONS.slice(0, GENRE_CHIPS_VISIBLE)).map((g) => {
-                    const on = currentGenre === g.value;
-                    return (
-                      <motion.button
-                        key={g.value}
-                        type="button"
-                        whileTap={{ scale: 0.95 }}
-                        aria-pressed={on}
-                        onClick={() => {
-                          hapticMap.impactLight();
-                          setValue("genre", g.value, { shouldValidate: true, shouldDirty: true, shouldTouch: true });
-                        }}
-                        className={`omf-focus h-9 rounded-full px-3.5 text-[14px] font-medium transition-colors ${
-                          on ? "text-omf-on-accent" : "bg-omf-surface text-omf-ink"
-                        }`}
-                        style={on ? { background: "var(--omf-accent-gradient)" } : undefined}
-                      >
-                        {g.label}
-                      </motion.button>
-                    );
-                  })}
-                  {!showAllGenres ? (
-                    <button
-                      type="button"
-                      onClick={() => setShowAllGenres(true)}
-                      className="omf-focus h-9 rounded-full border border-[var(--omf-line-strong)] px-3.5 text-[14px] text-omf-graphite"
-                    >
-                      Ещё {GENRE_OPTIONS.length - GENRE_CHIPS_VISIBLE}
-                    </button>
-                  ) : null}
-                </div>
-                <FormFieldError message={errors.genre?.message} />
-              </div>
+              <GenreField
+                value={values.genre}
+                errorMessage={errors.genre?.message}
+                onSelect={(genre) =>
+                  setValue("genre", genre, { shouldValidate: true, shouldDirty: true, shouldTouch: true })
+                }
+              />
 
               <MetadataSelectField
                 label="Язык"
@@ -746,101 +485,23 @@ function CreateMetadataPageInner() {
                 {...register("language")}
                 selectClassName={borderForField(Boolean(errors.language), touchedFields.language, dirtyFields.language)}
               >
-                {PERFORMANCE_LANGUAGE_VALUES.map((code) => (
+                {PERFORMANCE_LANGUAGE_OPTIONS.map((code) => (
                   <option key={code} value={code}>
                     {PERFORMANCE_LANGUAGE_LABELS[code]}
                   </option>
                 ))}
               </MetadataSelectField>
 
-              <div className="min-w-0 space-y-1.5">
-                <label htmlFor="meta-release-date" className={`block ${WIZARD_FIELD_LABEL_CLASS}`}>
-                  Дата выхода
-                </label>
-                <p className="text-[13px] leading-snug text-omf-graphite">
-                  Площадкам нужно время, поэтому не раньше {minReleaseDateLabel}
-                </p>
-                <Controller
-                  name="releaseDate"
-                  control={control}
-                  render={({ field }) => {
-                    const pickedFriday = fridayOptions.includes(field.value ?? "");
-                    const otherOn = dateOtherMode || (Boolean(field.value) && !pickedFriday);
-                    return (
-                    <>
-                    <div className="grid grid-cols-4 gap-2" role="group" aria-label="Дата выхода">
-                      {fridayOptions.map((ymd) => {
-                        const on = field.value === ymd && !dateOtherMode;
-                        return (
-                          <motion.button
-                            key={ymd}
-                            type="button"
-                            whileTap={{ scale: 0.95 }}
-                            aria-pressed={on}
-                            onClick={() => {
-                              hapticMap.impactLight();
-                              setDateOtherMode(false);
-                              field.onChange(ymd);
-                              field.onBlur();
-                            }}
-                            className={`omf-focus h-12 rounded-[14px] text-[14px] font-semibold transition-colors ${
-                              on ? "text-omf-on-accent" : "bg-omf-surface text-omf-ink"
-                            }`}
-                            style={on ? { background: "var(--omf-accent-gradient)" } : undefined}
-                          >
-                            {formatShortDay(ymd)}
-                          </motion.button>
-                        );
-                      })}
-                      <motion.button
-                        type="button"
-                        whileTap={{ scale: 0.95 }}
-                        aria-pressed={otherOn}
-                        onClick={() => {
-                          setDateOtherMode(true);
-                          // Колесо с датами открывается тем же листом, что и раньше.
-                          document.getElementById("meta-release-date")?.click();
-                        }}
-                        className={`omf-focus h-12 rounded-[14px] text-[14px] font-semibold transition-colors ${
-                          otherOn ? "text-omf-on-accent" : "bg-omf-surface text-omf-ink"
-                        }`}
-                        style={otherOn ? { background: "var(--omf-accent-gradient)" } : undefined}
-                      >
-                        Другая
-                      </motion.button>
-                    </div>
-                    <div className={otherOn ? "pt-1" : "hidden"}>
-                    <WheelDatePicker
-                      id="meta-release-date"
-                      title="Дата выхода"
-                      hint={`Не раньше ${minReleaseDateLabel}: площадкам нужно время на модерацию`}
-                      value={field.value}
-                      min={minReleaseDate}
-                      onChange={(v) => field.onChange(v)}
-                      onBlur={field.onBlur}
-                      className={`${GLASS_DATE_WRAP_BASE} ${borderForDateWrap(
-                        Boolean(errors.releaseDate),
-                        touchedFields.releaseDate,
-                        dirtyFields.releaseDate
-                      )}`}
-                    />
-                    </div>
-                    </>
-                    );
-                  }}
-                />
-                <FormFieldError message={errors.releaseDate?.message} />
-              </div>
-              {isEarlyReleaseDate && (
-                <p className="text-[12.5px] leading-snug text-omf-yellow">
-                  Раньше чем через 2 недели меньше шансов попасть в редакционные плейлисты.
-                </p>
-              )}
+              <ReleaseDateField control={control} />
 
               <WizardToggleRow
                 id="meta-explicit"
                 label="Есть мат"
-                hint="Площадки поставят пометку E"
+                hint={
+                  values.releaseType === "single"
+                    ? "Площадки поставят пометку E"
+                    : "На шаге «Треки» отметишь, в каких именно"
+                }
                 checked={Boolean(values.explicit)}
                 onChange={(next) =>
                   setValue("explicit", next, { shouldValidate: true, shouldDirty: true, shouldTouch: true })
@@ -853,56 +514,21 @@ function CreateMetadataPageInner() {
               <h2 id="meta-rights" className="text-[15px] font-semibold tracking-[-0.01em] text-omf-ink">
                 Авторство и права
               </h2>
-              <div className="min-w-0 space-y-1.5">
-                <label className={`block ${WIZARD_FIELD_LABEL_CLASS}`}>ФИО артиста, как в паспорте</label>
-                <Controller
-                  name="authorFullName"
-                  control={control}
-                  render={({ field }) => (
-                    <input
-                      name={field.name}
-                      ref={field.ref}
-                      value={typeof field.value === "string" ? field.value : ""}
-                      onChange={(e) => field.onChange(e.target.value)}
-                      onBlur={field.onBlur}
-                      className={`${WIZARD_INPUT_CLASS} ${borderForField(
-                        Boolean(errors.authorFullName),
-                        touchedFields.authorFullName,
-                        dirtyFields.authorFullName
-                      )}`}
-                      placeholder="Иванов Иван Иванович"
-                      autoComplete="off"
-                    />
-                  )}
-                />
-                <FormFieldError message={errors.authorFullName?.message} />
-                <p className="text-[12px] leading-snug text-omf-faint">Если артистов несколько, через запятую</p>
-              </div>
+              <MetadataTextField
+                name="authorFullName"
+                control={control}
+                label="ФИО артиста, как в паспорте"
+                placeholder="Иванов Иван Иванович"
+                hint="Если артистов несколько, через запятую"
+              />
 
-              <div className="min-w-0 space-y-1.5">
-                <label className={`block ${WIZARD_FIELD_LABEL_CLASS}`}>Автор бита</label>
-                <Controller
-                  name="musicAuthor"
-                  control={control}
-                  render={({ field }) => (
-                    <input
-                      name={field.name}
-                      ref={field.ref}
-                      value={typeof field.value === "string" ? field.value : ""}
-                      onChange={(e) => field.onChange(e.target.value)}
-                      onBlur={field.onBlur}
-                      className={`${WIZARD_INPUT_CLASS} ${borderForField(
-                        Boolean(errors.musicAuthor),
-                        touchedFields.musicAuthor,
-                        dirtyFields.musicAuthor
-                      )}`}
-                      placeholder="Ник или ФИО битмейкера"
-                      autoComplete="off"
-                    />
-                  )}
-                />
-                <FormFieldError message={errors.musicAuthor?.message} />
-              </div>
+              <MetadataTextField
+                name="musicAuthor"
+                control={control}
+                label="Автор бита"
+                placeholder="Петров Пётр Петрович"
+                hint="ФИО битмейкера. Если знаешь только ник, напиши ник"
+              />
 
               <MetadataSelectField
                 label="Бит"
@@ -920,31 +546,12 @@ function CreateMetadataPageInner() {
                 ))}
               </MetadataSelectField>
 
-              <div className="min-w-0 space-y-1.5">
-                <label className={`block ${WIZARD_FIELD_LABEL_CLASS}`}>Отрывок для TikTok и Reels начинается с</label>
-                <Controller
-                  name="tiktokStart"
-                  control={control}
-                  render={({ field }) => (
-                    <input
-                      name={field.name}
-                      ref={field.ref}
-                      value={typeof field.value === "string" ? field.value : ""}
-                      onChange={(e) => field.onChange(e.target.value)}
-                      onBlur={field.onBlur}
-                    inputMode="text"
-                      className={`${WIZARD_INPUT_CLASS} ${borderForField(
-                        Boolean(errors.tiktokStart),
-                        touchedFields.tiktokStart,
-                        dirtyFields.tiktokStart
-                      )}`}
-                      placeholder="0:45"
-                      autoComplete="off"
-                    />
-                  )}
-                />
-                <FormFieldError message={errors.tiktokStart?.message} />
-              </div>
+              <MetadataTextField
+                name="tiktokStart"
+                control={control}
+                label="Отрывок для TikTok и Reels начинается с"
+                placeholder="0:45"
+              />
 
               <ArtistProfileLinksSection />
             </section>

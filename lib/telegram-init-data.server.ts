@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import { z } from "zod";
+import { TELEGRAM_SESSION_MAX_AGE_SECONDS } from "@/lib/telegram-session-age";
 
 /** Поля WebAppUser после проверки подписи (без доверия к структуре до валидации). */
 const webAppUserSchema = z
@@ -32,7 +33,7 @@ export type VerifyTelegramInitDataOptions = {
   maxAuthAgeSeconds?: number;
 };
 
-const DEFAULT_MAX_AUTH_AGE_SECONDS = 86400;
+const DEFAULT_MAX_AUTH_AGE_SECONDS = TELEGRAM_SESSION_MAX_AGE_SECONDS;
 
 function isAuthDateFresh(authDateSeconds: number | null, maxAge: number): boolean {
   if (authDateSeconds == null || !Number.isFinite(authDateSeconds)) {

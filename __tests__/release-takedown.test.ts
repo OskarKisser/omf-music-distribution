@@ -15,7 +15,6 @@ vi.mock("../lib/admin-release-api-guard", () => ({
 }));
 vi.mock("../lib/api/with-telegram-auth", () => ({ getTelegramAuthContextFromRequest: () => null }));
 vi.mock("../lib/server/artist-notify", () => ({ notifyArtist: (...a: unknown[]) => notifyArtist(...a) }));
-vi.mock("../lib/server/release-list-cache", () => ({ invalidateMyReleasesCache: async () => {} }));
 vi.mock("../lib/admin-notify.server", () => ({
   notifyAdminTakedownRequested: (...a: unknown[]) => notifyAdminTakedownRequested(...a)
 }));

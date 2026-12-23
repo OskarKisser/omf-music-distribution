@@ -1,9 +1,10 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { ReleaseRecord, ReleaseTrackRow } from "@/repositories/releases.repo";
+import { withListenPaths } from "@/lib/server/private-audio";
 import type { ModerationQueueApiRow } from "@/types/admin";
 
 const ADMIN_TRACKS_SELECT =
-  "id, release_id, user_id, index, position, title, explicit, file_path, lyrics, duration";
+  "id, release_id, user_id, index, position, title, explicit, file_path, lyrics, duration, featuring_artists";
 
 /** Раскладывает треки по релизам (сортировка по `index`) и собирает строки очереди/истории. */
 export function attachTracksToReleases(
@@ -42,5 +43,5 @@ export async function loadTracksForReleases(
     console.error("[admin-release-rows] tracks:", error.message);
     return null;
   }
-  return (data ?? []) as unknown as ReleaseTrackRow[];
+  return withListenPaths((data ?? []) as unknown as ReleaseTrackRow[]);
 }

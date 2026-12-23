@@ -29,8 +29,39 @@ export const GENRE_OPTIONS: { value: string; label: string }[] = [
   { value: "Techno", label: "Techno" },
   { value: "Dance", label: "Dance" },
   { value: "Lo-Fi", label: "Lo-Fi" },
-  { value: "Other", label: "Другое" }
+  { value: "Soul", label: "Soul" },
+  { value: "Funk", label: "Funk" },
+  { value: "Disco", label: "Disco" },
+  { value: "Deep House", label: "Deep House" },
+  { value: "Trance", label: "Trance" },
+  { value: "Ambient", label: "Ambient" },
+  { value: "Experimental", label: "Experimental" },
+  { value: "Indie Rock", label: "Indie Rock" },
+  { value: "Punk", label: "Punk" },
+  { value: "Metal", label: "Metal" },
+  { value: "Folk", label: "Folk" },
+  { value: "Jazz", label: "Jazz" },
+  { value: "Blues", label: "Blues" },
+  { value: "Singer/Songwriter", label: "Авторская песня" },
+  { value: "Chanson", label: "Шансон" },
+  { value: "Classical", label: "Классика" },
+  { value: "Soundtrack", label: "Саундтрек" },
+  { value: "Instrumental", label: "Инструментальная" }
 ];
+
+/** Жанр из списка мастера. «Другое» у старых релизов кабинет дистрибьютора не принимает. */
+export function isKnownGenre(v: string | null | undefined): boolean {
+  const g = normalizeGenre(v);
+  return GENRE_OPTIONS.some((o) => o.value === g);
+}
+
+const NOT_A_NAME = /^(нет|не знаю|незнаю|неизвестно|неизвестен|no|none|n\/a|unknown)$/i;
+
+/** Имя или ник автора: минимум две буквы, а не прочерк или «не знаю». */
+export function isAuthorName(v: string | null | undefined): boolean {
+  const t = String(v ?? "").trim();
+  return /\p{L}.*\p{L}/u.test(t) && !NOT_A_NAME.test(t);
+}
 
 /** Старое значение из БД → актуальное (раньше в списке был `Hip-hop`). */
 export function normalizeGenre(v: string | null | undefined): string {

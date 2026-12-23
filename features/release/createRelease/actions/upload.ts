@@ -7,9 +7,47 @@ import { addReleaseTrack, uploadReleaseTrackAudio } from "@/repositories/release
 import { tracksSchema } from "../schemas";
 import { useCreateReleaseDraftStore } from "../store";
 import { toast } from "sonner";
+import { pickTrackUploadSlot } from "@/lib/track-upload-slot";
 import { ensureDraftRelease, postDraftUploadState, saveDraftAction } from "./draft";
 import { persistCombinedReleaseLyricsFromStore } from "./resume";
 import { SUPABASE_DB_OP_TIMEOUT_MS, initUserContextInStore, parseStoreUserId, syncWebUserIntoStore, verifyStoredReleaseExistsOrClearReleaseId } from "./session";
+
+/** Номера файлов, в которые сейчас идёт загрузка: два трека сразу не должны писать в один файл. */
+const busySlots = new Set<number>();
+
+/**
+ * Загрузить WAV трека и запомнить его URL в сторе. Сбой не меняет статус релиза и не трогает
+ * уже загруженные треки: при повторе догружается только этот файл.
+ */
+export async function uploadTrackFile(args: {
+  userId: number;
+  releaseId: string;
+  index: number;
+  file: File;
+  onProgress?: (percent: number) => void;
+}): Promise<string> {
+  const slot = pickTrackUploadSlot({
+    index: args.index,
+    urls: useCreateReleaseDraftStore.getState().trackAudioUrlsFromDb,
+    busy: busySlots
+  });
+  busySlots.add(slot);
+  try {
+    const audioUrl = await uploadReleaseTrackAudio({
+      userId: args.userId,
+      releaseId: args.releaseId,
+      trackIndex: slot,
+      file: args.file,
+      options: { onProgress: args.onProgress }
+    });
+    // Пока файл грузился, артист мог выбрать другой: старый URL не должен затереть новый.
+    const state = useCreateReleaseDraftStore.getState();
+    if (state.trackFiles[args.index] === args.file) state.setTrackAudioUrlAt(args.index, audioUrl);
+    return audioUrl;
+  } finally {
+    busySlots.delete(slot);
+  }
+}
 
 export async function uploadTrackWavAtIndex(options: {
   index: number;
@@ -64,15 +102,12 @@ export async function uploadTrackWavAtIndex(options: {
 
     let audioUrl: string;
     try {
-      audioUrl = await uploadReleaseTrackAudio({
+      audioUrl = await uploadTrackFile({
         userId,
         releaseId,
-        trackIndex: options.index,
+        index: options.index,
         file: options.file,
-        options: {
-          markReleaseFailedOnError: { releaseId },
-          onProgress: options.onProgress
-        }
+        onProgress: options.onProgress
       });
     } catch (e: unknown) {
       console.error("[uploadTrackWavAtIndex] Storage (WAV) upload failed", { error: e });
@@ -91,6 +126,7 @@ export async function uploadTrackWavAtIndex(options: {
           explicit: Boolean(track.explicit),
           audioUrl,
           lyrics: track.lyrics,
+          featuringArtists: track.featuringArtistNames,
           originalFilename: options.file.name
         }),
         SUPABASE_DB_OP_TIMEOUT_MS,
@@ -106,7 +142,6 @@ export async function uploadTrackWavAtIndex(options: {
       return false;
     }
 
-    useCreateReleaseDraftStore.getState().setTrackAudioUrlAt(options.index, audioUrl);
     try {
       hapticMap.notificationSuccess();
     } catch {
@@ -151,7 +186,8 @@ export async function uploadTracksForDraftStep(options: {
   }
   const { tracks } = parsedTracks.data;
   const { trackFiles } = store;
-  if (trackFiles.length !== tracks.length || tracks.some((_t, i) => !trackFiles[i])) {
+  const uploadedUrls = store.trackAudioUrlsFromDb;
+  if (tracks.some((_t, i) => !trackFiles[i] && !uploadedUrls[i]?.trim())) {
     store.setSubmitError("Загрузите WAV для каждого трека.");
     return false;
   }
@@ -174,24 +210,21 @@ export async function uploadTracksForDraftStep(options: {
 
     try {
       for (let index = 0; index < tracks.length; index += 1) {
-        const file = trackFiles[index]!;
+        const file = trackFiles[index] ?? null;
         const track = tracks[index];
         let audioUrl = (
           useCreateReleaseDraftStore.getState().trackAudioUrlsFromDb[index] ?? ""
         ).trim();
 
-        if (!audioUrl) {
+        if (!audioUrl && file) {
           options.onTrackProgress(index, 0);
           try {
-            audioUrl = await uploadReleaseTrackAudio({
+            audioUrl = await uploadTrackFile({
               userId,
               releaseId,
-              trackIndex: index,
+              index,
               file,
-              options: {
-                markReleaseFailedOnError: { releaseId },
-                onProgress: (pct) => options.onTrackProgress(index, pct)
-              }
+              onProgress: (pct) => options.onTrackProgress(index, pct)
             });
           } catch (e: unknown) {
             void postDraftUploadState(releaseId, "failed");
@@ -207,7 +240,6 @@ export async function uploadTracksForDraftStep(options: {
             toast.error(`Трек ${index + 1}: ${msg}`);
             return false;
           }
-          useCreateReleaseDraftStore.getState().setTrackAudioUrlAt(index, audioUrl);
         } else {
           options.onTrackProgress(index, 100);
         }
@@ -221,7 +253,8 @@ export async function uploadTracksForDraftStep(options: {
               explicit: Boolean(track.explicit),
               audioUrl,
               lyrics: track.lyrics,
-              originalFilename: file.name
+              featuringArtists: track.featuringArtistNames,
+              originalFilename: file?.name
             }),
             SUPABASE_DB_OP_TIMEOUT_MS,
             USER_REQUEST_TIMEOUT_MESSAGE

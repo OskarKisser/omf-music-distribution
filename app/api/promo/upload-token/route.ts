@@ -9,6 +9,7 @@ import {
   promoUploadPathname
 } from "@/lib/promo/order";
 import { loadOwnedPromoOrder, requirePromoActor } from "@/lib/promo/owner.server";
+import { isActorWithinLimit, TOO_MANY_REQUESTS } from "@/lib/api/actor-rate-limit";
 
 export const runtime = "nodejs";
 
@@ -37,6 +38,7 @@ export async function POST(request: NextRequest): Promise<Response> {
       onBeforeGenerateToken: async (pathname, clientPayload) => {
         const ctx = await requirePromoActor(request);
         if (!ctx.ok) throw new Error("Unauthorized");
+        if (!(await isActorWithinLimit(ctx.actor, "file-upload"))) throw new Error(TOO_MANY_REQUESTS);
 
         let raw: unknown = null;
         try {

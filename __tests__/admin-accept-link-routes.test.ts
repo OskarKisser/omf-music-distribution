@@ -18,9 +18,6 @@ vi.mock("../lib/server/artist-notify", () => ({
 vi.mock("../lib/release-audio-cleanup.server", () => ({
   deleteApprovedReleaseAudio: (...a: unknown[]) => deleteAudio(...a)
 }));
-vi.mock("../lib/server/release-list-cache", () => ({
-  invalidateMyReleasesCache: async () => {}
-}));
 
 const ID = "11111111-1111-4111-8111-111111111111";
 

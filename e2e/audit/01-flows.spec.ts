@@ -83,6 +83,36 @@ test.describe("Создание релиза: выбор формата", () => 
   }
 });
 
+// `tgWebAppStartParam` в адресе — так Telegram передаёт `startapp`, пока его скрипт ещё грузится.
+test("кнопка бота «Начать новый релиз» → паспорт с данными прошлого, без названия и даты", async ({ page }) => {
+  const id = "1a2b3c4d-0000-4000-8000-000000000001";
+  const previous = release({
+    id,
+    genre: "Pop",
+    performance_language: "EN",
+    author_full_name: "Аудитов Тест Тестович",
+    artist_links: { spotify: "https://open.spotify.com/artist/4gzpq5DPGxSnKTe4SA8HAU" }
+  });
+  await mockUserApi(page, [previous]);
+  await page.route(`**/api/releases/${id}**`, (r) => json(r, { ok: true, record: previous, tracks: [] }));
+  await page.goto(`/${Q}&tgWebAppStartParam=n_${id}#tgWebAppVersion=8.0`);
+  // Dev-сервер собирает страницу при первом открытии.
+  await page.waitForURL(/\/create\/metadata/, { timeout: 45_000 });
+  await expect(page.getByPlaceholder("Имя на обложке")).toHaveValue("Audit Artist");
+  await expect(page.getByPlaceholder("Иванов Иван Иванович")).toHaveValue("Аудитов Тест Тестович");
+  await expect(page.getByPlaceholder("Основное название релиза")).toHaveValue("");
+  await expect(page.getByRole("button", { name: "Pop", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(page).toHaveURL(/\/create\/metadata(#|$)/);
+});
+
+test("ссылка из бота открывает нужный экран, а не список релизов", async ({ page }) => {
+  await mockUserApi(page, []);
+  await page.route("**/api/promo/catalog**", (r) => json(r, { ok: true, examples: [], settings: null }));
+  await page.route("**/api/promo/orders**", (r) => json(r, { ok: true, draft: null, orders: [] }));
+  await page.goto(`/${Q}&tgWebAppStartParam=promo#tgWebAppVersion=8.0`);
+  await page.waitForURL(/\/promo/, { timeout: 45_000 });
+});
+
 test.describe("Создание релиза: поля и текст песни", () => {
   test("паспорт: пустая форма не пускает дальше и показывает ошибки", async ({ page }) => {
     await page.goto(`/create/metadata${Q}`);
@@ -132,6 +162,72 @@ test.describe("Создание релиза: поля и текст песни"
     await lyrics.scrollIntoViewIfNeeded();
     await lyrics.fill("Первая строка\nВторая строка");
     await expect(lyrics).toHaveValue(/Вторая строка/);
+  });
+
+  test("EP: мат и гость сохраняются у своего трека, язык — у релиза", async ({ page }) => {
+    const id = "rel-draft-ep";
+    await page.addInitScript((releaseId) => {
+      const track = (title: string) => ({ title, explicit: false, lyrics: "", featuringArtistNames: [] });
+      const url = (i: number) => `https://e2e.supabase.co/storage/v1/object/public/releases/1/${releaseId}/${i}.wav`;
+      const state = {
+        userId: "1",
+        releaseId,
+        clientRequestId: "audit-req",
+        metadata: {
+          primaryArtist: "Audit Artist",
+          releaseTitle: "Audit EP",
+          language: "EN",
+          explicit: true,
+          genre: "Pop",
+          releaseType: "ep",
+          releaseDate: "2099-12-25",
+          label: "OMF",
+          authorFullName: "Аудитов Тест Тестович",
+          musicAuthor: "Audit Beatmaker",
+          licenseType: "own",
+          tiktokStart: "0:45"
+        },
+        artworkUrl: "https://e2e.supabase.co/storage/v1/object/public/artwork/1/e2e/cover.png",
+        tracks: [track("Первый"), track("Второй")],
+        trackAudioUrlsFromDb: [url(0), url(1)],
+        releaseArtistLinks: {},
+        lastModified: Date.now(),
+        successSummary: null,
+        hasHydrated: true
+      };
+      if (!localStorage.getItem("omf_create_release_draft_v2")) {
+        localStorage.setItem("omf_create_release_draft_v2", JSON.stringify({ state, version: 0 }));
+      }
+    }, id);
+    const record = release({ id, status: "draft", release_type: "ep", collaborators: [] });
+    const patches: Row[] = [];
+    const saved: Row[] = [];
+    await page.route("**/api/releases/**", async (r) => {
+      const { pathname } = new URL(r.request().url());
+      const body = (r.request().method() === "POST" ? r.request().postDataJSON() : null) as Row | null;
+      if (pathname.endsWith("/save-draft-patch")) patches.push((body?.patch ?? {}) as Row);
+      if (pathname.endsWith("/releases/tracks") && body) saved.push(body);
+      await json(r, { ok: true, record, tracks: [] });
+    });
+    allowed.push(/_next\/image → 500/, /status of 500/);
+    await page.goto(`/create/tracks${Q}`);
+
+    const next = page.getByRole("button", { name: "Дальше: проверка" });
+    await next.click();
+    await expect(page.getByText(/Отметь, в каких треках есть мат/).first()).toBeVisible();
+
+    await page.getByText("Второй").first().click();
+    await page.getByRole("switch", { name: "Есть мат в этом треке" }).last().click();
+    await page.getByRole("button", { name: "Добавить артиста" }).last().click();
+    await page.getByPlaceholder("Имя артиста").last().fill("Guest");
+    await next.click();
+    await page.waitForURL(/\/create\/review/);
+
+    expect(saved.slice(-2).map((t) => [t.index, t.explicit, t.featuringArtists])).toEqual([
+      [0, false, []],
+      [1, true, ["Guest"]]
+    ]);
+    expect(patches.some((p) => p.performance_language === "EN" && p.explicit === true)).toBe(true);
   });
 });
 
@@ -203,7 +299,7 @@ test.describe("Модерация (админ)", () => {
       json(r, { ok: true, rows: queue.map((release) => ({ release, tracks: [] })) })
     );
     await page.route("**/api/admin/awaiting-link**", (r) => json(r, { ok: true, rows: [] }));
-    await page.route("**/api/admin/stats**", (r) => json(r, { ok: true, pending_queue: 1, ready_today: 0, oldest_wait_hours: 1, ready_30d: 0, failed_30d: 0, top_reject_reasons: [], funnel_30d: [], stuck: [] }));
+    await page.route("**/api/admin/stats**", (r) => json(r, { ok: true, stuck: [] }));
   }
 
   test("очередь модерации показывает релиз", async ({ page }) => {

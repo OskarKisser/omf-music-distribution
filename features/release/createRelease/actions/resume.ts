@@ -74,7 +74,8 @@ export async function syncTrackRowsAndReleaseLyrics(args: {
         title: tracks[index].title,
         explicit: Boolean(tracks[index].explicit),
         audioUrl,
-        lyrics: tracks[index].lyrics
+        lyrics: tracks[index].lyrics,
+        featuringArtists: tracks[index].featuringArtistNames
       }),
       SUPABASE_DB_OP_TIMEOUT_MS,
       USER_REQUEST_TIMEOUT_MESSAGE
@@ -94,7 +95,7 @@ function buildTracksForResume(release: ReleaseRecord, rows: ReleaseTrackRow[]): 
       title: r.title,
       explicit: Boolean(r.explicit),
       lyrics: r.lyrics?.trim() ? r.lyrics : "",
-      featuringArtistNames: []
+      featuringArtistNames: r.featuring_artists ?? []
     }));
   }
   if (release.release_type === "single") {
@@ -187,10 +188,11 @@ export async function resumeDraftFromRelease(releaseId: string): Promise<string 
     const metadata = createMetadataFromReleaseRecord(existing);
     metadataHydrateSchema.parse(metadata);
     const featFromDb = featuringNamesFromCollaboratorsJson(existing.collaborators);
-    const tracks = buildTracksForResume(existing, trackRows).map((t, i) => ({
-      ...t,
-      featuringArtistNames: i === 0 ? featFromDb : []
-    }));
+    // У старых черновиков фиты есть только общим списком — показываем их у первого трека.
+    const hasTrackFeats = trackRows.some((r) => r.featuring_artists != null);
+    const tracks = buildTracksForResume(existing, trackRows).map((t, i) =>
+      hasTrackFeats ? t : { ...t, featuringArtistNames: i === 0 ? featFromDb : [] }
+    );
     const trackAudioUrlsFromDb = buildTrackAudioUrlsFromDb(existing, trackRows, tracks);
 
     store.resumeFromDraft({
@@ -281,11 +283,13 @@ export async function hydrateFromReleaseId(releaseId: string): Promise<void> {
     store.setReleaseArtistLinks(parseArtistLinksFromJson(existing.artist_links));
     const featFromDb = featuringNamesFromCollaboratorsJson(existing.collaborators);
     const tr = store.tracks;
+    // Тот же черновик на этом устройстве: фиты уже расставлены по трекам, общий список их не перетирает.
+    const keepFeats = store.releaseId === existing.id && tr.some((t) => (t.featuringArtistNames ?? []).length > 0);
     const nextTracks =
       tr.length > 0
         ? tr.map((t, i) => ({
             ...t,
-            featuringArtistNames: i === 0 ? featFromDb : (t.featuringArtistNames ?? [])
+            featuringArtistNames: i === 0 && !keepFeats ? featFromDb : (t.featuringArtistNames ?? [])
           }))
         : [
             {

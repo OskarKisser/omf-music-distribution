@@ -10,6 +10,7 @@ import useSWR from "swr";
 import { toast } from "sonner";
 import { AudioPlayerLazy } from "@/components/AudioPlayerLazy";
 import { openSmartLink } from "@/lib/open-smart-link";
+import { AdminCabinetSend } from "@/components/admin/AdminCabinetSend";
 import { AdminColleagueFormCopy } from "@/components/admin/AdminColleagueFormCopy";
 import { AdminReleaseDownloads } from "@/components/admin/AdminReleaseDownloads";
 import { AdminReleaseMetadataCard } from "@/components/admin/AdminReleaseMetadataCard";
@@ -592,7 +593,8 @@ export default function AdminReleaseDetailPage() {
             <h2 id="admin-files" className="mb-2.5 text-[14px] font-semibold text-omf-graphite">
               Коллегам и файлы
             </h2>
-            <div className="mb-3">
+            <div className="mb-3 space-y-4">
+              {release.status === "ready" ? <AdminCabinetSend releaseId={release.id} /> : null}
               <AdminColleagueFormCopy release={release} tracks={tracks} />
             </div>
             <AdminReleaseDownloads

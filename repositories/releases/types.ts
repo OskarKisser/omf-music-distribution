@@ -113,12 +113,6 @@ export type ReleaseRecord = {
 export type UploadAssetOptions = {
   /** 0–100, вызывается при XMLHttpRequest upload progress */
   onProgress?: (percent: number) => void;
-  /**
-   * При ошибке загрузки: перевести релиз в failed и записать error_message (и лог в release_logs).
-   */
-  markReleaseFailedOnError?: {
-    releaseId: string;
-  };
 };
 
 /** Строка таблицы `public.tracks` (см. миграцию 20260330120000_tracks_table.sql). */
@@ -134,6 +128,8 @@ export type ReleaseTrackRow = {
   file_path: string | null;
   /** Имя WAV на устройстве клиента; у старых треков null. */
   original_filename?: string | null;
+  /** Гости этого трека; null у старых треков — тогда есть только общий список релиза. */
+  featuring_artists?: string[] | null;
   /** Текст песни (из шага «Треки»). */
   lyrics?: string | null;
   duration?: number | null;

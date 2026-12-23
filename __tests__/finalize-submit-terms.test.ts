@@ -1,4 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
+
+vi.mock("../lib/server/rate-limit", () => ({ rateLimitHit: async () => true }));
 import { NextRequest } from "next/server";
 import { createSupabaseMock, type MockCall, type MockResult } from "./helpers/supabase-mock";
 
@@ -19,16 +21,11 @@ vi.mock("../lib/supabase-admin", () => ({
   createSupabaseAdmin: () => dbMock.client
 }));
 vi.mock("../lib/release-ownership.server", () => ({
-  isReleaseActorOwner: async () => true,
-  numericUserIdForReleaseAiLogs: () => 123
-}));
-vi.mock("../lib/release-ai-moderation.server", () => ({
-  runAiMetadataPrecheckForRelease: async () => ({ allow: true })
+  isReleaseActorOwner: async () => true
 }));
 vi.mock("../lib/admin-notify.server", () => ({ notifyAdminReleaseSubmitted: async () => {} }));
 vi.mock("../lib/server/artist-notify", () => ({ notifyArtist: async () => true, artistTelegramId: () => null }));
 vi.mock("../lib/widgets/service", () => ({ sendWidgetCard: async () => ({ ok: true, messageId: 1 }) }));
-vi.mock("../lib/server/release-list-cache", () => ({ invalidateMyReleasesCache: async () => {} }));
 vi.mock("../lib/server/payment-confirm", () => ({
   requestPaymentConfirmationOnSubmit: (...a: unknown[]) => requestPayment(...a)
 }));

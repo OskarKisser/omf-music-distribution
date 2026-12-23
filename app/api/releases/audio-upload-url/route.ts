@@ -7,6 +7,7 @@ import { isReleaseActorOwner } from "@/lib/release-ownership.server";
 import { createS3UploadUrls, getS3Config } from "@/lib/s3-config.server";
 import { createSupabaseAdmin } from "@/lib/supabase-admin";
 import { getReleaseTrackAudioPath } from "@/lib/storagePaths";
+import { rejectIfTooMany } from "@/lib/api/actor-rate-limit";
 
 export const runtime = "nodejs";
 
@@ -26,6 +27,8 @@ export async function POST(request: NextRequest): Promise<Response> {
   if (!actor) {
     return NextResponse.json({ ok: false, error: "Unauthorized" }, { status: 401 });
   }
+  const limited = await rejectIfTooMany(actor, "file-upload");
+  if (limited) return limited;
 
   const cfg = getS3Config();
   if (!cfg) {

@@ -4,7 +4,6 @@ import { z } from "zod";
 import { resolveReleaseActor } from "@/lib/api/resolve-submit-actor";
 import { createSupabaseAdmin } from "@/lib/supabase-admin";
 import { isReleaseActorOwner } from "@/lib/release-ownership.server";
-import { invalidateMyReleasesCache } from "@/lib/server/release-list-cache";
 import { notifyAdminTakedownRequested } from "@/lib/admin-notify.server";
 import { canRequestTakedown } from "@/lib/release-takedown";
 import { getReleaseDisplayTitle, type ReleaseRecord } from "@/repositories/releases.repo";
@@ -74,7 +73,6 @@ async function handleRequestTakedown(request: NextRequest): Promise<Response> {
     return NextResponse.json({ ok: false, error: "Не удалось отправить запрос." }, { status: 500 });
   }
 
-  await invalidateMyReleasesCache(row as Record<string, unknown>);
   await notifyAdminTakedownRequested({
     releaseId,
     title: getReleaseDisplayTitle(record),

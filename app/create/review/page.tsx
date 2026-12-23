@@ -96,8 +96,8 @@ export default function CreateReviewPage() {
 
   const missingFiles = useMemo(() => {
     if (tracksWavSyncedToDb) return false;
-    return tracks.some((_t, i) => !trackFiles[i]);
-  }, [tracksWavSyncedToDb, trackFiles, tracks]);
+    return tracks.some((_t, i) => !trackFiles[i] && !trackAudioUrlsFromDb[i]?.trim());
+  }, [tracksWavSyncedToDb, trackFiles, trackAudioUrlsFromDb, tracks]);
   const submitBlocked =
     missingFiles ||
     tracksUploadInProgress ||
@@ -164,7 +164,7 @@ export default function CreateReviewPage() {
     setProgressDismissed(false);
     if (missingFiles) {
       const msg =
-        "Не хватает WAV-файлов в этой сессии. Загрузите их на шаге «Треки» — даже если в базе уже есть старые файлы.";
+        "Не хватает WAV-файлов. Загрузи их на шаге «Треки».";
       setSubmitError(msg);
       hapticMap.notificationError();
       toast.error(msg);
@@ -177,7 +177,7 @@ export default function CreateReviewPage() {
       return;
     }
     hapticMap.notificationSuccess();
-    const files = trackFiles.filter(Boolean) as File[];
+    const files = tracks.map((_t, i) => trackFiles[i] ?? null);
     setIsSubmitting(true);
     let ok = false;
     try {
@@ -241,7 +241,7 @@ export default function CreateReviewPage() {
       return;
     }
     router.replace("/create/success");
-  }, [missingFiles, setSubmitError, trackFiles, router, termsAccepted, contentAccepted]);
+  }, [missingFiles, setSubmitError, trackFiles, tracks, router, termsAccepted, contentAccepted]);
 
   if (submitStatus === "success" && successSummary) {
     return (
@@ -302,8 +302,8 @@ export default function CreateReviewPage() {
   const trackStates = tracks.map((t, i) => {
     const hasFile = Boolean(trackFiles[i]);
     const dbUrl = trackAudioUrlsFromDb[i] ?? null;
-    const ok = tracksWavSyncedToDb || hasFile;
-    const note = tracksWavSyncedToDb ? "аудио на сервере" : hasFile ? "файл выбран" : dbUrl ? "выбери файл заново" : "нет аудио";
+    const ok = tracksWavSyncedToDb || hasFile || Boolean(dbUrl);
+    const note = dbUrl ? "аудио на сервере" : hasFile ? "файл выбран" : "нет аудио";
     return { title: t.title || "Без названия", ok, note };
   });
   const tracksHaveProblem = trackStates.some((t) => !t.ok);

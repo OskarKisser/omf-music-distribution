@@ -8,7 +8,6 @@ import { approveRelease } from "@/lib/server/release-approve";
 import { escapeHtml } from "@/lib/telegram-bot.server";
 import { notifyArtist } from "@/lib/server/artist-notify";
 import { isMissingReleasesColumnError } from "@/lib/errors";
-import { invalidateMyReleasesCache } from "@/lib/server/release-list-cache";
 
 const bodySchema = z.object({
   releaseId: z.string().uuid(),
@@ -124,7 +123,6 @@ async function handleUpdateReleaseStatus(
     return NextResponse.json({ ok: false, error: "Не удалось обновить релиз." }, { status: 500 });
   }
 
-  await invalidateMyReleasesCache(updated as Record<string, unknown>);
   await notifyArtistOnReject(updated as ReleaseRecord, msg);
   return NextResponse.json({ ok: true, record: updated as ReleaseRecord });
 }
