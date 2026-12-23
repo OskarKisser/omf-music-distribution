@@ -55,7 +55,7 @@ async function handleGetAdminRelease(
 
   const { data: tracks, error: trErr } = await guard.supabase
     .from("tracks")
-    .select("id, release_id, user_id, index, position, title, explicit, file_path, lyrics, duration, featuring_artists")
+    .select("id, release_id, user_id, index, position, title, explicit, file_path, lyrics, duration, featuring_artists, credits")
     .eq("release_id", releaseId)
     .order("index", { ascending: true });
 

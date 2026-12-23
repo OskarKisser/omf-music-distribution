@@ -1,4 +1,5 @@
 import { releaseApiRequest } from "../../lib/api/release-client";
+import type { TrackCredits } from "../../lib/track-credits";
 import { sanitizeTrackFilename } from "../../lib/track-filename";
 
 /**
@@ -16,6 +17,8 @@ export async function addReleaseTrack(params: {
   lyrics?: string | null;
   /** Гости именно этого трека; пустой список — точно без гостей. */
   featuringArtists?: string[];
+  /** ФИО, бит и отрывок этого трека; {} — всё как в паспорте. */
+  credits?: TrackCredits;
   /** `File.name` загруженного WAV; без файла не передаётся. */
   originalFilename?: string;
 }): Promise<void> {

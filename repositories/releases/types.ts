@@ -130,6 +130,8 @@ export type ReleaseTrackRow = {
   original_filename?: string | null;
   /** Гости этого трека; null у старых треков — тогда есть только общий список релиза. */
   featuring_artists?: string[] | null;
+  /** Чем трек отличается от паспорта (см. lib/track-credits.ts); null у старых треков. */
+  credits?: unknown;
   /** Текст песни (из шага «Треки»). */
   lyrics?: string | null;
   duration?: number | null;

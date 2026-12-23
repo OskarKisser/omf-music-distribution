@@ -1,5 +1,6 @@
 import { parsePerformanceLanguage } from "@/lib/performance-language";
 import { formatSecondsAsTimecode } from "@/lib/release-rights";
+import { parseTrackCredits } from "@/lib/track-credits";
 import type { WavStats } from "@/lib/server/wav-analysis";
 import type { ReleaseRecord, ReleaseTrackRow } from "@/repositories/releases/types";
 
@@ -53,12 +54,14 @@ export function buildMaterialNotes(
     else if (s.clippedSpots / Math.max(s.durationSec / 60, 0.5) >= CLIPPED_SPOTS_PER_MIN) {
       say("похоже на перегруз: волна часто срезана, послушай");
     }
+    const own = parseTrackCredits(t.credits)?.tiktok_start_sec;
+    if (own != null && own >= s.durationSec) say(`отрывок TikTok с ${formatSecondsAsTimecode(own)}, а трек короче`);
     if (s.rmsDb != null && s.rmsDb < QUIET_RMS_DB) say(`тихий, средняя громкость ${Math.round(s.rmsDb)} дБ`);
   });
 
   const durations = checks.flatMap((c) => ("stats" in c ? [c.stats.durationSec] : []));
   const start = release.tiktok_start_sec;
-  // В альбоме отрывок один на релиз и трек не указан: ошибка точна, только если он длиннее всех треков.
+  // Отрывок из паспорта общий на альбом: ошибка точна, только если он дальше конца всех треков.
   if (typeof start === "number" && durations.length === sorted.length && durations.length > 0 && start >= Math.max(...durations)) {
     notes.push(`Отрывок TikTok с ${formatSecondsAsTimecode(start) || seconds(start)}, а ${single ? "трек короче" : "все треки короче"}`);
   }

@@ -300,6 +300,7 @@ export type Database = {
           created_at: string | null
           duration: number | null
           explicit: boolean | null
+          credits: Json | null
           featuring_artists: string[] | null
           file_path: string | null
           id: string
@@ -317,6 +318,7 @@ export type Database = {
           created_at?: string | null
           duration?: number | null
           explicit?: boolean | null
+          credits?: Json | null
           featuring_artists?: string[] | null
           file_path?: string | null
           id?: string
@@ -334,6 +336,7 @@ export type Database = {
           created_at?: string | null
           duration?: number | null
           explicit?: boolean | null
+          credits?: Json | null
           featuring_artists?: string[] | null
           file_path?: string | null
           id?: string

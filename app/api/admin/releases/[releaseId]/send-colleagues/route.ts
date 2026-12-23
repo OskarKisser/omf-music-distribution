@@ -53,7 +53,7 @@ export async function POST(
   }
   const { data: trackRows, error: trErr } = await guard.supabase
     .from("tracks")
-    .select("id, release_id, index, title, explicit, file_path, lyrics, duration, featuring_artists")
+    .select("id, release_id, index, title, explicit, file_path, lyrics, duration, featuring_artists, credits")
     .eq("release_id", releaseId)
     .order("index", { ascending: true });
   if (trErr) {

@@ -1,3 +1,4 @@
+import { trackCreditsFromForm, trackCreditsToForm } from "@/lib/track-credits";
 import { formatErrorMessage, USER_REQUEST_TIMEOUT_MESSAGE } from "@/lib/errors";
 import { withRequestTimeout } from "@/lib/withRequestTimeout";
 import { getAdminTelegramIdForUi, telegramIdsEqual } from "@/lib/admin";
@@ -75,7 +76,8 @@ export async function syncTrackRowsAndReleaseLyrics(args: {
         explicit: Boolean(tracks[index].explicit),
         audioUrl,
         lyrics: tracks[index].lyrics,
-        featuringArtists: tracks[index].featuringArtistNames
+        featuringArtists: tracks[index].featuringArtistNames,
+        credits: trackCreditsFromForm(tracks[index].credits)
       }),
       SUPABASE_DB_OP_TIMEOUT_MS,
       USER_REQUEST_TIMEOUT_MESSAGE
@@ -95,7 +97,8 @@ function buildTracksForResume(release: ReleaseRecord, rows: ReleaseTrackRow[]): 
       title: r.title,
       explicit: Boolean(r.explicit),
       lyrics: r.lyrics?.trim() ? r.lyrics : "",
-      featuringArtistNames: r.featuring_artists ?? []
+      featuringArtistNames: r.featuring_artists ?? [],
+      credits: trackCreditsToForm(r.credits)
     }));
   }
   if (release.release_type === "single") {
