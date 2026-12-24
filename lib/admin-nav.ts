@@ -1,12 +1,13 @@
 /** Откуда открыли карточку релиза в админке: туда же и ведёт «назад». */
-export type AdminReleaseFrom = "queue" | "links" | "pitching" | "history" | "catalog";
+export type AdminReleaseFrom = "queue" | "links" | "pitching" | "history" | "catalog" | "taf";
 
 const BACK: Record<AdminReleaseFrom, { href: string; label: string }> = {
   queue: { href: "/admin", label: "Новые" },
   links: { href: "/admin", label: "Новые" },
   pitching: { href: "/admin/pitching", label: "Питчинг" },
   history: { href: "/admin/history", label: "Все" },
-  catalog: { href: "/admin/catalog", label: "Каталог" }
+  catalog: { href: "/admin/catalog", label: "Каталог" },
+  taf: { href: "/admin/taf", label: "Релизы в TAF" }
 };
 
 export function parseAdminReleaseFrom(raw: string | null | undefined): AdminReleaseFrom {

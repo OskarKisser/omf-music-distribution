@@ -376,4 +376,29 @@ test.describe("Модерация (админ)", () => {
     await expect(page.getByRole("checkbox", { name: "Выбрать «Второй»" })).toBeChecked();
     expect(sent).toEqual(["w-1", "w-2"]);
   });
+
+  test("релизы TAF: наш открывается, чужой просто в списке, фильтр работает", async ({ page }) => {
+    await mockAdmin(page);
+    await page.route("**/api/admin/moderation-history**", (r) => json(r, { ok: true, rows: [], truncated: false }));
+    const row = (key: string, title: string, over: object) => ({
+      key, title, artist: "Артист", releaseDate: "2027-01-15", upc: "4660285218642", isrcs: [], trackCount: 1,
+      stage: "live", statusLabel: "на площадках", note: null, coverUrl: null, ourReleaseId: null, smartLink: null, ...over
+    });
+    await page.route("**/api/admin/taf-releases", (r) =>
+      json(r, {
+        ok: true,
+        rows: [
+          row("published-1", "Вышедший", { ourReleaseId: "rel-q-1", smartLink: "https://band.link/x" }),
+          row("releases-2", "Возвращённый", { stage: "problem", statusLabel: "возвращён", note: "Нет автора музыки", upc: null })
+        ]
+      })
+    );
+    await page.goto(`/admin/history${Q}`);
+    await page.getByRole("link", { name: "Релизы в TAF" }).click();
+    await expect(page.getByRole("link", { name: /Вышедший/ })).toHaveAttribute("href", "/admin/release/rel-q-1?from=taf");
+    await expect(page.getByText("Нет автора музыки")).toBeVisible();
+    await expect(page.getByRole("link", { name: /Возвращённый/ })).toHaveCount(0);
+    await page.getByRole("tab", { name: /В работе/ }).click();
+    await expect(page.getByText("Вышедший")).toHaveCount(0);
+  });
 });
