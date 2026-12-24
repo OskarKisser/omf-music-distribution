@@ -45,6 +45,19 @@ describe("список релизов TAF", () => {
     expect(row.ourReleaseId).toBeNull();
   });
 
+  it("незакрытую заявку вышедшего релиза прячет, а перевыпуск с далёкой датой оставляет", () => {
+    const live = [{ id: "7", title: "VSILE", artists: "NAPNIZE", release_date: "2026-09-04" }];
+    const request = (release_date: string) => ({ id: 4, title: "VSILE", status: "submitted", primary_artists: ["NAPNIZE"], release_date });
+    expect(buildTafReleases([request("2026-09-11")], live, [], () => null).map((r) => r.key)).toEqual(["published-7"]);
+    expect(buildTafReleases([request("2027-01-15")], live, [], () => null)).toHaveLength(2);
+  });
+
+  it("узнаёт наш сингл по названию трека", () => {
+    const ours = { ...OUR, title: "Stop staring (freestyle)" };
+    const p = { id: "8", title: "Stop staring", artists: "NAPNIZE", tracks: [{ title: "Stop staring (freestyle)" }] };
+    expect(buildTafReleases([], [p], [ours], () => null)[0].ourReleaseId).toBe(OUR.id);
+  });
+
   it("фильтр и поиск", () => {
     expect(filterTafReleases(rows, "live", "")).toHaveLength(2);
     expect(filterTafReleases(rows, "work", "")).toHaveLength(3);

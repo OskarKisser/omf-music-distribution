@@ -378,6 +378,8 @@ test.describe("Модерация (админ)", () => {
   });
 
   test("релизы TAF: наш открывается, чужой просто в списке, фильтр работает", async ({ page }) => {
+    allowed.push(/status of 502/, /_next\/image.* → 502/);
+    await page.route("**/_next/image**", (r) => r.fulfill({ status: 502, body: "" }));
     await mockAdmin(page);
     await page.route("**/api/admin/moderation-history**", (r) => json(r, { ok: true, rows: [], truncated: false }));
     const row = (key: string, title: string, over: object) => ({
@@ -389,7 +391,7 @@ test.describe("Модерация (админ)", () => {
         ok: true,
         rows: [
           row("published-1", "Вышедший", { ourReleaseId: "rel-q-1", smartLink: "https://band.link/x" }),
-          row("releases-2", "Возвращённый", { stage: "problem", statusLabel: "возвращён", note: "Нет автора музыки", upc: null })
+          row("releases-2", "Возвращённый", { stage: "problem", statusLabel: "возвращён", note: "Нет автора музыки", upc: null, coverUrl: "/api/admin/taf-releases/cover?id=2&kind=releases" })
         ]
       })
     );
@@ -398,6 +400,9 @@ test.describe("Модерация (админ)", () => {
     await expect(page.getByRole("link", { name: /Вышедший/ })).toHaveAttribute("href", "/admin/release/rel-q-1?from=taf");
     await expect(page.getByText("Нет автора музыки")).toBeVisible();
     await expect(page.getByRole("link", { name: /Возвращённый/ })).toHaveCount(0);
+    // Обложка не открылась: вместо битой картинки плитка с буквой.
+    await expect(page.locator("li", { hasText: "Возвращённый" }).getByText("В", { exact: true })).toBeVisible();
+    await expect(page.locator("li img")).toHaveCount(0);
     await page.getByRole("tab", { name: /В работе/ }).click();
     await expect(page.getByText("Вышедший")).toHaveCount(0);
   });
