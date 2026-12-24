@@ -17,7 +17,6 @@ export type TafRelease = {
   coverUrl: string | null;
   /** Наш релиз, если он пришёл через бота. */
   ourReleaseId: string | null;
-  smartLink: string | null;
 };
 
 export type TafCoverKind = "published" | "releases";
@@ -26,7 +25,6 @@ export type OurRelease = {
   title: string | null;
   track_name: string | null;
   artist_name: string | null;
-  smart_link: string | null;
 };
 type Raw = Record<string, unknown>;
 
@@ -111,8 +109,7 @@ export function buildTafReleases(
       statusLabel: stage === "live" ? "на площадках" : (LABELS[key] ?? (text(r.cabinet_status_label) || LABELS[status] || "в работе")),
       note: stage === "problem" ? text(r.error) || null : null,
       coverUrl: kind === "published" || r.has_cover === true ? coverUrl(kind, id) : null,
-      ourReleaseId: own?.id ?? null,
-      smartLink: own?.smart_link?.trim() || null
+      ourReleaseId: own?.id ?? null
     };
   };
 

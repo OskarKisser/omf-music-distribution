@@ -19,7 +19,7 @@ import { getTelegramUserId, initTelegramWebApp } from "@/lib/telegram";
 import { errorToUserString, USER_REQUEST_TIMEOUT_MESSAGE } from "@/lib/errors";
 import { SWR_LIST_OPTIONS } from "@/lib/swr-config";
 import { withRequestTimeout } from "@/lib/withRequestTimeout";
-import { countHistoryByStatus, filterHistory, type HistoryStatusFilter } from "@/lib/admin-history-filter";
+import { countHistoryByStatus, filterHistory, sortByReleaseDate, type HistoryStatusFilter } from "@/lib/admin-history-filter";
 import { hapticMap } from "@/lib/haptic-map";
 import { adminReleaseHref } from "@/lib/admin-nav";
 import { cn } from "@/lib/utils";
@@ -84,7 +84,7 @@ export default function AdminModerationHistoryPage() {
     }
   );
 
-  const allRows = useMemo(() => data?.rows ?? [], [data?.rows]);
+  const allRows = useMemo(() => sortByReleaseDate(data?.rows ?? []), [data?.rows]);
   const counts = useMemo(() => countHistoryByStatus(allRows), [allRows]);
   const rows = useMemo(() => filterHistory(allRows, statusFilter, query), [allRows, statusFilter, query]);
   const visibleRows = useMemo(

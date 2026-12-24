@@ -10,6 +10,7 @@ import { PullRefreshBrand } from "@/components/PullRefreshBrand";
 import { AdminTabs } from "@/components/admin/AdminTabs";
 import { ReleaseSleeve } from "@/components/ReleaseSleeve";
 import { AdminModerationQueueSkeleton } from "@/components/ui/LibrarySkeleton";
+import { ScreenBack } from "@/components/ui/ScreenBack";
 import { fetchAdminCatalog } from "@/features/admin/catalog";
 import { isAdminUi, isAdminUiByWebSession, peekWebAdminUi } from "@/lib/admin";
 import {
@@ -104,6 +105,7 @@ export default function AdminCatalogPage() {
     <div className="mx-auto min-h-app max-w-lg px-1 pb-40 pt-6 text-omf-ink lg:max-w-3xl">
       <PullRefreshBrand onRefresh={() => void mutate(undefined, { revalidate: true })} />
 
+      <ScreenBack label="Все релизы" onBack={() => router.push("/admin/history")} className="mb-3" />
       <header className="mb-5">
         <h1 className="text-[40px] font-bold leading-none tracking-[-0.05em]">Модерация</h1>
         

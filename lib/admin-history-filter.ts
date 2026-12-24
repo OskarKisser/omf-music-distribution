@@ -17,6 +17,16 @@ function matchesHistoryQuery(release: ReleaseRecord, query: string): boolean {
   return hay.includes(q);
 }
 
+/** Сначала поздние даты выхода; без даты — по дню создания. */
+export function sortByReleaseDate<T extends { release: ReleaseRecord }>(rows: readonly T[]): T[] {
+  const day = (r: ReleaseRecord) => (r.release_date || r.created_at || "").slice(0, 10);
+  return [...rows].sort(
+    (a, b) =>
+      day(b.release).localeCompare(day(a.release)) ||
+      (b.release.created_at ?? "").localeCompare(a.release.created_at ?? "")
+  );
+}
+
 export function filterHistory<T extends { release: ReleaseRecord }>(
   rows: readonly T[],
   status: HistoryStatusFilter,

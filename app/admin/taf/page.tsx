@@ -9,6 +9,7 @@ import { AdminTabs } from "@/components/admin/AdminTabs";
 import { PullRefreshBrand } from "@/components/PullRefreshBrand";
 import { ReleaseSleeve } from "@/components/ReleaseSleeve";
 import { AdminModerationQueueSkeleton } from "@/components/ui/LibrarySkeleton";
+import { ScreenBack } from "@/components/ui/ScreenBack";
 import { fetchTafReleases } from "@/features/admin/taf-releases";
 import { isAdminUi, isAdminUiByWebSession, peekWebAdminUi } from "@/lib/admin";
 import { adminReleaseHref } from "@/lib/admin-nav";
@@ -68,9 +69,6 @@ function TafReleaseRow({ row }: { row: TafRelease }) {
         </p>
         {row.upc ? <p className="mt-0.5 select-text text-[12px] tabular-nums text-omf-faint">UPC {row.upc}</p> : null}
         {row.note ? <p className="mt-1 break-words text-[13px] leading-snug text-omf-red">{row.note}</p> : null}
-        {row.smartLink ? (
-          <p className="mt-0.5 truncate text-[12px] text-omf-graphite">{row.smartLink.replace(/^https?:\/\//, "")}</p>
-        ) : null}
       </div>
     </>
   );
@@ -158,6 +156,7 @@ export default function AdminTafPage() {
   return (
     <div className="mx-auto min-h-app max-w-lg px-1 pb-40 pt-6 text-omf-ink lg:max-w-3xl">
       <PullRefreshBrand onRefresh={() => void refresh()} />
+      <ScreenBack label="Все релизы" onBack={() => router.push("/admin/history")} className="mb-3" />
       <header className="mb-5">
         <h1 className="text-[40px] font-bold leading-none tracking-[-0.05em]">Модерация</h1>
       </header>

@@ -171,7 +171,7 @@ export function describePreviousRejection(release: {
   return { count, summary };
 }
 
-/** Для истории модерации: что получил артист — причины возврата или ссылку. */
+/** Для истории модерации: причины возврата или что ссылки ещё нет. Сама ссылка — в карточке релиза. */
 export function describeHistoryDecision(release: {
   status?: string | null;
   smart_link?: string | null;
@@ -180,8 +180,7 @@ export function describeHistoryDecision(release: {
   error_message?: string | null;
 }): string | null {
   if (release.status === "ready") {
-    const link = release.smart_link?.trim();
-    return link ? `Ссылка: ${link.replace(/^https?:\/\//, "")}` : "Принят, ждёт ссылку";
+    return release.smart_link?.trim() ? null : "Принят, ждёт ссылку";
   }
   if (release.status === "failed") {
     const labels = (release.rejection_reasons ?? [])

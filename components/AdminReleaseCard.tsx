@@ -137,18 +137,14 @@ function AdminReleaseCardInner({
     [release.collaborators]
   );
   const featuringLabel = useMemo(() => featuringNames.join(", "), [featuringNames]);
-  const createdAtLabel = useMemo(
-    () =>
-      new Date(release.created_at).toLocaleString("ru-RU", {
-        day: "numeric",
-        month: "short"
-      }),
-    [release.created_at]
-  );
+  const releaseDay = /^\d{4}-\d{2}-\d{2}/.exec(release.release_date ?? "")?.[0];
+  const releaseDateLabel = releaseDay
+    ? `Выход ${new Date(`${releaseDay}T00:00:00`).toLocaleDateString("ru-RU", { day: "numeric", month: "short", year: "numeric" })}`
+    : "Дата выхода не указана";
   const hasError = (release.error_message ?? "").trim().length > 0;
   const payment = describePayment(release.payment_status);
   const previousRejection = showModerationActions ? describePreviousRejection(release) : null;
-  /** В истории: почему вернули / какая ссылка ушла артисту. */
+  /** В истории: почему вернули или что ссылки ещё нет. */
   const decisionLine = showModerationActions ? null : describeHistoryDecision(release);
   const trackCount = tracks.length;
   const wait = showModerationActions
@@ -156,8 +152,7 @@ function AdminReleaseCardInner({
     : null;
   const metaLine = [
     releaseTypeLabel(release.release_type),
-    trackCount > 1 ? `${trackCount} ${pluralRu(trackCount, ["трек", "трека", "треков"])}` : null,
-    showModerationActions ? null : `создан ${createdAtLabel}`
+    trackCount > 1 ? `${trackCount} ${pluralRu(trackCount, ["трек", "трека", "треков"])}` : null
   ]
     .filter(Boolean)
     .join(" · ");
@@ -196,6 +191,7 @@ function AdminReleaseCardInner({
           </p>
         ) : null}
         <p className="mt-0.5 text-[13px] text-omf-faint">{metaLine}</p>
+        {showModerationActions ? null : <p className="mt-0.5 text-[13px] text-omf-ink">{releaseDateLabel}</p>}
         {decisionLine ? (
           <p className="mt-1.5 line-clamp-2 break-words text-[13px] leading-snug text-omf-graphite">
             {decisionLine}

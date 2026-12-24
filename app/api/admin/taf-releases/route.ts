@@ -24,7 +24,7 @@ async function handle(request: NextRequest, refresh: boolean): Promise<Response>
 
     const ours = await guard.supabase
       .from("releases")
-      .select("id, title, track_name, artist_name, smart_link")
+      .select("id, title, track_name, artist_name")
       .in("status", ["ready", "processing"])
       .order("created_at", { ascending: false })
       .limit(1000);

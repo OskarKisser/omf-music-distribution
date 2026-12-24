@@ -379,10 +379,18 @@ test.describe("Модерация (админ)", () => {
 
   test("релизы TAF: наш открывается, чужой просто в списке, фильтр работает", async ({ page }) => {
     await mockAdmin(page);
-    await page.route("**/api/admin/moderation-history**", (r) => json(r, { ok: true, rows: [], truncated: false }));
+    await page.route("**/api/admin/moderation-history**", (r) => json(r, {
+        ok: true,
+        rows: [
+          { release: release({ id: "h-old", title: "Осенний", release_date: "2026-10-30" }), tracks: [] },
+          { release: release({ id: "h-new", title: "Январский", release_date: "2027-01-15" }), tracks: [] }
+        ],
+        truncated: false
+      })
+    );
     const row = (key: string, title: string, over: object) => ({
       key, title, artist: "Артист", releaseDate: "2027-01-15", upc: "4660285218642", isrcs: [], trackCount: 1,
-      stage: "live", statusLabel: "на площадках", note: null, coverUrl: null, ourReleaseId: null, smartLink: null, ...over
+      stage: "live", statusLabel: "на площадках", note: null, coverUrl: null, ourReleaseId: null, ...over
     });
     // Сохранённый список старый: экран показывает его и сам просит свежий, а TAF не отвечает.
     let refreshes = 0;
@@ -394,12 +402,16 @@ test.describe("Модерация (админ)", () => {
         syncedAt: "2026-12-01T10:00:00Z",
         syncError: post ? "Кабинет TAF не отвечает. Попробуй позже." : null,
         rows: [
-          row("published-1", "Вышедший", { ourReleaseId: "rel-q-1", smartLink: "https://band.link/x" }),
+          row("published-1", "Вышедший", { ourReleaseId: "rel-q-1" }),
           row("releases-2", "Возвращённый", { stage: "problem", statusLabel: "возвращён", note: "Нет автора музыки", upc: null, coverUrl: "data:image/webp;base64,AAAA" })
         ]
       });
     });
     await page.goto(`/admin/history${Q}`);
+    // «Все»: по дате выхода, поздние сверху; дата видна, ссылка — только внутри карточки.
+    await expect(page.getByRole("article").first()).toContainText("Январский");
+    await expect(page.getByRole("article").first()).toContainText(/Выход 15 янв\.? 2027/);
+    await expect(page.getByText("band.link")).toHaveCount(0);
     await page.getByRole("link", { name: "Релизы в TAF" }).click();
     await expect(page.getByRole("link", { name: /Вышедший/ })).toHaveAttribute("href", "/admin/release/rel-q-1?from=taf");
     await expect(page.getByText("Нет автора музыки")).toBeVisible();
@@ -411,5 +423,7 @@ test.describe("Модерация (админ)", () => {
     await expect(page.locator("li img")).toHaveCount(0);
     await page.getByRole("tab", { name: /В работе/ }).click();
     await expect(page.getByText("Вышедший")).toHaveCount(0);
+    await page.getByRole("button", { name: "Все релизы" }).click();
+    await expect(page).toHaveURL(/\/admin\/history/);
   });
 });
