@@ -5,7 +5,7 @@ import fs from "node:fs";
 const PAGES = [
   "/", "/create", "/create/metadata", "/create/tracks", "/create/assets", "/create/review", "/create/success",
   "/library", "/release", "/multi-links", "/pitching", "/promo", "/promo/new", "/settings", "/requirements",
-  "/dashboard", "/admin", "/admin/catalog", "/admin/history", "/admin/pitching", "/admin/promo", "/admin/promo/settings",
+  "/dashboard", "/admin", "/admin/catalog", "/admin/history", "/admin/taf", "/admin/pitching", "/admin/promo", "/admin/promo/settings",
   "/login", "/auth/signup"
 ];
 

@@ -151,6 +151,14 @@ export default function AdminModerationHistoryPage() {
         <span>Каталог: треки и артисты</span>
         <ChevronRight className="h-4 w-4 text-omf-graphite" aria-hidden />
       </Link>
+      <Link
+        href="/admin/taf"
+        onClick={() => hapticMap.impactLight()}
+        className="omf-focus omf-card mb-4 flex items-center justify-between gap-3 px-4 py-3 text-[15px] font-medium"
+      >
+        <span>Релизы в TAF</span>
+        <ChevronRight className="h-4 w-4 text-omf-graphite" aria-hidden />
+      </Link>
 
       {listTruncated && allRows.length > 0 && (
         <p className="mb-4 text-[14px] text-omf-yellow">
