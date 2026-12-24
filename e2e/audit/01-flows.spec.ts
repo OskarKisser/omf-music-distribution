@@ -384,20 +384,31 @@ test.describe("Модерация (админ)", () => {
       key, title, artist: "Артист", releaseDate: "2027-01-15", upc: "4660285218642", isrcs: [], trackCount: 1,
       stage: "live", statusLabel: "на площадках", note: null, coverUrl: null, ourReleaseId: null, smartLink: null, ...over
     });
-    await page.route("**/api/admin/taf-releases", (r) =>
-      json(r, {
+    // Сохранённый список старый: экран показывает его и сам просит свежий, а TAF не отвечает.
+    let refreshes = 0;
+    await page.route("**/api/admin/taf-releases", (r) => {
+      const post = r.request().method() === "POST";
+      if (post) refreshes += 1;
+      return json(r, {
         ok: true,
+        syncedAt: "2026-12-01T10:00:00Z",
+        syncError: post ? "Кабинет TAF не отвечает. Попробуй позже." : null,
         rows: [
           row("published-1", "Вышедший", { ourReleaseId: "rel-q-1", smartLink: "https://band.link/x" }),
-          row("releases-2", "Возвращённый", { stage: "problem", statusLabel: "возвращён", note: "Нет автора музыки", upc: null })
+          row("releases-2", "Возвращённый", { stage: "problem", statusLabel: "возвращён", note: "Нет автора музыки", upc: null, coverUrl: "data:image/webp;base64,AAAA" })
         ]
-      })
-    );
+      });
+    });
     await page.goto(`/admin/history${Q}`);
     await page.getByRole("link", { name: "Релизы в TAF" }).click();
     await expect(page.getByRole("link", { name: /Вышедший/ })).toHaveAttribute("href", "/admin/release/rel-q-1?from=taf");
     await expect(page.getByText("Нет автора музыки")).toBeVisible();
+    await expect(page.getByText("Кабинет TAF не отвечает. Попробуй позже.")).toBeVisible();
+    expect(refreshes).toBe(1);
     await expect(page.getByRole("link", { name: /Возвращённый/ })).toHaveCount(0);
+    // Обложка не открылась: вместо битой картинки плитка с буквой.
+    await expect(page.locator("li", { hasText: "Возвращённый" }).getByText("В", { exact: true })).toBeVisible();
+    await expect(page.locator("li img")).toHaveCount(0);
     await page.getByRole("tab", { name: /В работе/ }).click();
     await expect(page.getByText("Вышедший")).toHaveCount(0);
   });

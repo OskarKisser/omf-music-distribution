@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import type { CSSProperties } from "react";
+import { useState, type CSSProperties } from "react";
 import type { CanonicalReleaseStatus } from "@/lib/release-status";
 import { cn } from "@/lib/utils";
 
@@ -71,13 +71,16 @@ type ReleaseSleeveProps = {
 export function ReleaseSleeve({
   title,
   artist,
-  coverUrl,
+  coverUrl: coverSrc,
   status,
   seed,
   size = "tile",
   priority = false,
   className
 }: ReleaseSleeveProps) {
+  // Картинка не открылась — показываем цветную плитку, как у релиза без обложки.
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const coverUrl = coverSrc && coverSrc !== failedSrc ? coverSrc : null;
   const h = hashSeed(seed);
   const blank = BLANK_SLEEVES[h % BLANK_SLEEVES.length];
   const sticker = status ? STICKERS[status] : null;
@@ -98,6 +101,7 @@ export function ReleaseSleeve({
           fill
           sizes={sizes}
           priority={priority}
+          onError={() => setFailedSrc(coverUrl)}
           unoptimized={coverUrl.startsWith("blob:") || coverUrl.startsWith("data:")}
           className="rounded-sleeve object-cover"
         />

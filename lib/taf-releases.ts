@@ -40,6 +40,7 @@ const rawTracks = (r: Raw): Raw[] =>
 const upcKey = (v: unknown): string => text(v).replace(/\D/g, "").replace(/^0+/, "");
 const fold = (v: unknown): string => text(v).toLocaleLowerCase("ru-RU").replace(/ё/g, "е").replace(/[^\p{L}\p{N}]+/gu, "");
 
+const STALE_REQUEST_DAYS = 30;
 const LIVE = new Set(["delivered", "platforms", "manual_delivered"]);
 const LABELS: Record<string, string> = {
   draft: "черновик",
@@ -82,7 +83,10 @@ export function buildTafReleases(
     const marked = note ? ours.find((o) => note.includes(cabinetMarker(o.id))) : undefined;
     if (marked) return marked;
     const artist = fold(names(r.artists ?? r.primary_artists));
-    return byTitle.get(fold(r.title))?.find((o) => {
+    // У сингла название релиза и трека бывают разными: «Stop staring» и «Stop staring (freestyle)».
+    const tracks = rawTracks(r);
+    const titles = [r.title, ...(tracks.length === 1 ? [tracks[0].title] : [])].map(fold);
+    return titles.flatMap((t) => byTitle.get(t) ?? []).find((o) => {
       const a = fold(o.artist_name);
       return a !== "" && artist.includes(a);
     });
@@ -112,6 +116,17 @@ export function buildTafReleases(
     };
   };
 
+  /** Заявка, которую TAF не закрыл после выхода: та же песня того же артиста, дата рядом. */
+  const isStale = (r: Raw, p: Raw): boolean => {
+    const days = Math.abs(Date.parse(text(r.release_date)) - Date.parse(text(p.release_date))) / 86_400_000;
+    return (
+      stageOf(text(r.status), text(r.cabinet_status_key)) === "work" &&
+      days <= STALE_REQUEST_DAYS &&
+      fold(r.title) === fold(p.title) &&
+      fold(names(r.primary_artists)) === fold(names(p.artists))
+    );
+  };
+
   const claimed = new Set<Raw>();
   const live = published.map((p) => {
     const id = text(p.id);
@@ -123,7 +138,9 @@ export function buildTafReleases(
     );
     // Снятый релиз и заявка в работе важнее строки каталога — их кабинет тоже показывает отдельно.
     same.filter((r) => ["live", "removed"].includes(stageOf(text(r.status), text(r.cabinet_status_key)))).forEach((r) => claimed.add(r));
-    return toRow(p, same[0], "published");
+    const stale = requests.filter((r) => isStale(r, p));
+    stale.forEach((r) => claimed.add(r));
+    return toRow(p, same[0] ?? stale[0], "published");
   });
   const active = requests.filter((r) => !claimed.has(r)).map((r) => toRow(r, r, "releases"));
 

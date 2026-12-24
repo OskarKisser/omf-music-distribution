@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import useSWR from "swr";
@@ -21,8 +21,11 @@ import { getTelegramUserId, initTelegramWebApp } from "@/lib/telegram";
 import { cn } from "@/lib/utils";
 import { withRequestTimeout } from "@/lib/withRequestTimeout";
 
+const LOAD_TIMEOUT_MS = 20_000;
 /** Кабинет временами отвечает не с первого раза, сервер повторяет запрос сам. */
-const TAF_TIMEOUT_MS = 60_000;
+const REFRESH_TIMEOUT_MS = 120_000;
+/** Список старше этого обновляем сами при открытии экрана. */
+const FRESH_MS = 30 * 60 * 1000;
 
 const FILTERS: { key: TafFilter; label: string }[] = [
   { key: "all", label: "Все" },
@@ -40,6 +43,10 @@ const STAGE_CLASS: Record<TafRelease["stage"], string> = {
 
 function formatDate(iso: string): string {
   return new Date(`${iso}T00:00:00`).toLocaleDateString("ru-RU", { day: "numeric", month: "short", year: "numeric" });
+}
+
+function formatSyncedAt(iso: string): string {
+  return new Date(iso).toLocaleString("ru-RU", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 }
 
 function TafReleaseRow({ row }: { row: TafRelease }) {
@@ -104,14 +111,38 @@ export default function AdminTafPage() {
     if (adminResolved && !isAdmin) router.replace("/");
   }, [adminResolved, isAdmin, router]);
 
-  const { data, error, isLoading, isValidating, mutate } = useSWR(
+  const { data, error, mutate } = useSWR(
     isAdmin ? (["admin-taf-releases"] as const) : null,
-    () => withRequestTimeout(fetchTafReleases(), TAF_TIMEOUT_MS, USER_REQUEST_TIMEOUT_MESSAGE),
+    () => withRequestTimeout(fetchTafReleases(), LOAD_TIMEOUT_MS, USER_REQUEST_TIMEOUT_MESSAGE),
     { ...SWR_LIST_OPTIONS, keepPreviousData: true }
   );
-  const all = useMemo(() => data ?? [], [data]);
+  const [refreshing, setRefreshing] = useState(false);
+  const [refreshError, setRefreshError] = useState<string | null>(null);
+  const refresh = useCallback(async () => {
+    setRefreshing(true);
+    setRefreshError(null);
+    try {
+      const next = await withRequestTimeout(fetchTafReleases(true), REFRESH_TIMEOUT_MS, USER_REQUEST_TIMEOUT_MESSAGE);
+      setRefreshError(next.syncError);
+      await mutate(next, { revalidate: false });
+    } catch (e) {
+      setRefreshError(errorToUserString(e));
+    } finally {
+      setRefreshing(false);
+    }
+  }, [mutate]);
+
+  const autoRefreshed = useRef(false);
+  useEffect(() => {
+    if (!data || autoRefreshed.current) return;
+    autoRefreshed.current = true;
+    if (!data.syncedAt || Date.now() - Date.parse(data.syncedAt) > FRESH_MS) void refresh();
+  }, [data, refresh]);
+
+  const all = useMemo(() => data?.rows ?? [], [data]);
   const rows = useMemo(() => filterTafReleases(all, filter, query), [all, filter, query]);
-  const errorMessage = errorToUserString(error);
+  const errorMessage = refreshError ?? errorToUserString(error);
+  const firstLoad = !errorMessage && all.length === 0 && (data === undefined || refreshing);
 
   if (adminResolved && !isAdmin) return null;
 
@@ -126,22 +157,33 @@ export default function AdminTafPage() {
 
   return (
     <div className="mx-auto min-h-app max-w-lg px-1 pb-40 pt-6 text-omf-ink lg:max-w-3xl">
-      <PullRefreshBrand onRefresh={() => void mutate()} />
+      <PullRefreshBrand onRefresh={() => void refresh()} />
       <header className="mb-5">
         <h1 className="text-[40px] font-bold leading-none tracking-[-0.05em]">Модерация</h1>
       </header>
       <AdminTabs active="history" />
-      <h2 className="mb-3 text-[20px] font-bold tracking-[-0.02em]">Релизы в TAF</h2>
-
-      {errorMessage ? (
-        <div className="mb-4">
-          <p className="text-[14px] text-omf-red">{errorMessage}</p>
-          <button type="button" disabled={isValidating} onClick={() => void mutate()} className="omf-btn-secondary mt-3">
-            {isValidating ? "Загружаю…" : "Повторить"}
-          </button>
+      <div className="mb-3 flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h2 className="text-[20px] font-bold tracking-[-0.02em]">Релизы в TAF</h2>
+          {data?.syncedAt ? (
+            <p className="mt-0.5 text-[13px] text-omf-graphite">Обновлено {formatSyncedAt(data.syncedAt)}</p>
+          ) : null}
         </div>
-      ) : null}
-      {isLoading && data === undefined ? <AdminModerationQueueSkeleton rows={4} /> : null}
+        <button
+          type="button"
+          disabled={refreshing}
+          onClick={() => {
+            hapticMap.impactLight();
+            void refresh();
+          }}
+          className="omf-focus min-h-[36px] shrink-0 rounded-full bg-omf-surface-2 px-3.5 text-[14px] font-medium disabled:opacity-60"
+        >
+          {refreshing ? "Обновляю…" : "Обновить"}
+        </button>
+      </div>
+
+      {errorMessage ? <p className="mb-4 text-[14px] text-omf-red">{errorMessage}</p> : null}
+      {firstLoad ? <AdminModerationQueueSkeleton rows={4} /> : null}
 
       {all.length > 0 ? (
         <>
@@ -177,7 +219,7 @@ export default function AdminTafPage() {
         </>
       ) : null}
 
-      {data && all.length === 0 ? <AdminEmpty title="Пока пусто" text="В кабинете TAF нет релизов." /> : null}
+      {data?.syncedAt && !refreshing && all.length === 0 ? <AdminEmpty title="Пока пусто" text="В кабинете TAF нет релизов." /> : null}
       {all.length > 0 && rows.length === 0 ? (
         <p className="glass-card px-4 py-3.5 text-[14px] text-omf-graphite">Ничего не нашлось. Поменяй фильтр или запрос.</p>
       ) : null}

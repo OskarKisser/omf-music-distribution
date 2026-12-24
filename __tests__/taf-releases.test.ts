@@ -1,13 +1,18 @@
 import { NextRequest } from "next/server";
+import sharp from "sharp";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createSupabaseMock } from "./helpers/supabase-mock";
-import { verifyAdminDownloadUrl } from "@/lib/admin-download-token";
 import { buildTafReleases, filterTafReleases } from "@/lib/taf-releases";
 
 const db = vi.hoisted(() => ({ client: null as unknown }));
 vi.mock("../lib/admin-release-api-guard", () => ({
   requireAdminSupabaseClient: async () => ({ ok: true, supabase: db.client })
 }));
+
+const blob = vi.hoisted(() => ({ get: vi.fn(), put: vi.fn() }));
+vi.mock("@vercel/blob", async (orig) => ({ ...(await orig<typeof import("@vercel/blob")>()), ...blob }));
+
+const route = await import("@/app/api/admin/taf-releases/route");
 
 const OUR = { id: "1a2b3c4d-0000-4000-8000-000000000001", title: "GRIT", track_name: null, artist_name: "NAPNIZE", smart_link: "https://band.link/grit" };
 const requests = [
@@ -45,6 +50,19 @@ describe("список релизов TAF", () => {
     expect(row.ourReleaseId).toBeNull();
   });
 
+  it("незакрытую заявку вышедшего релиза прячет, а перевыпуск с далёкой датой оставляет", () => {
+    const live = [{ id: "7", title: "VSILE", artists: "NAPNIZE", release_date: "2026-09-04" }];
+    const request = (release_date: string) => ({ id: 4, title: "VSILE", status: "submitted", primary_artists: ["NAPNIZE"], release_date });
+    expect(buildTafReleases([request("2026-09-11")], live, [], () => null).map((r) => r.key)).toEqual(["published-7"]);
+    expect(buildTafReleases([request("2027-01-15")], live, [], () => null)).toHaveLength(2);
+  });
+
+  it("узнаёт наш сингл по названию трека", () => {
+    const ours = { ...OUR, title: "Stop staring (freestyle)" };
+    const p = { id: "8", title: "Stop staring", artists: "NAPNIZE", tracks: [{ title: "Stop staring (freestyle)" }] };
+    expect(buildTafReleases([], [p], [ours], () => null)[0].ourReleaseId).toBe(OUR.id);
+  });
+
   it("фильтр и поиск", () => {
     expect(filterTafReleases(rows, "live", "")).toHaveLength(2);
     expect(filterTafReleases(rows, "work", "")).toHaveLength(3);
@@ -52,27 +70,43 @@ describe("список релизов TAF", () => {
   });
 });
 
-describe("GET /api/admin/taf-releases", () => {
+describe("/api/admin/taf-releases", () => {
   let calls: string[];
-  let expired: boolean;
-  beforeEach(() => {
-    vi.resetModules();
+  let down: boolean;
+  let stored: string | null;
+  const snapshot = () => JSON.parse(stored!);
+  const age = (ms: number) => {
+    stored = JSON.stringify({ ...snapshot(), triedAt: new Date(Date.now() - ms).toISOString() });
+  };
+  const call = async (method: "GET" | "POST") => {
+    const res = await route[method](new NextRequest("http://localhost/api/admin/taf-releases", { method }));
+    return res.json();
+  };
+
+  beforeEach(async () => {
     calls = [];
-    expired = false;
+    down = false;
+    stored = null;
+    blob.get.mockReset().mockImplementation(async () => (stored ? { statusCode: 200, stream: new Response(stored).body } : null));
+    blob.put.mockReset().mockImplementation(async (_p: string, body: string) => {
+      stored = body;
+    });
     vi.stubEnv("TAF_CABINET_EMAIL", "test@example.com");
     vi.stubEnv("TAF_CABINET_PASSWORD", "test-only");
-    vi.stubEnv("TELEGRAM_BOT_TOKEN", "123:test-token");
+    vi.stubEnv("AUDIO_BLOB_READ_WRITE_TOKEN", "blob-test");
     vi.spyOn(console, "error").mockImplementation(() => {});
     db.client = createSupabaseMock(() => ({ data: [OUR], error: null })).client;
+    const png = await sharp({ create: { width: 300, height: 300, channels: 3, background: "red" } }).png().toBuffer();
     vi.stubGlobal("fetch", async (url: string, init: RequestInit = {}) => {
       const u = new URL(url);
       calls.push(`${init.method ?? "GET"} ${u.pathname.replace("/api/sublabels/omf", "")}`);
       if (u.pathname === "/api/auth/login") {
-        expired = false;
+        if (down) return Response.json({ detail: "Слишком много попыток входа" }, { status: 429 });
         return new Response("{}", { headers: { "Set-Cookie": "sid=abc" } });
       }
-      if (expired) return Response.json({ detail: "сессия" }, { status: 401 });
-      if (u.pathname.endsWith("/cover")) return new Response("img", { headers: { "Content-Type": "image/png" } });
+      if (/cover$|file$/.test(u.pathname)) {
+        return u.pathname.includes("501") ? new Response(null, { status: 404 }) : new Response(new Uint8Array(png));
+      }
       return Response.json({ releases: u.pathname.endsWith("/published") ? published : requests });
     });
   });
@@ -82,28 +116,43 @@ describe("GET /api/admin/taf-releases", () => {
     vi.restoreAllMocks();
   });
 
-  it("только читает, обложки по подписи, вход один на всё", async () => {
-    const list = await import("@/app/api/admin/taf-releases/route");
-    const cover = await import("@/app/api/admin/taf-releases/cover/route");
-    const json = await (await list.GET(new NextRequest("http://localhost/api/admin/taf-releases"))).json();
-    expect(json.rows).toHaveLength(5);
-    const src = `http://localhost${json.rows.find((r: { key: string }) => r.key === "published-500").coverUrl}`;
-    expect(verifyAdminDownloadUrl(src)).toBe(true);
-    expect(verifyAdminDownloadUrl(src.replace("id=500", "id=501"))).toBe(false);
-    const res = await cover.GET(new NextRequest(src));
-    expect([res.status, res.headers.get("content-type")]).toEqual([200, "image/png"]);
-    expect(calls).toEqual(["POST /api/auth/login", "GET /releases", "GET /published", "GET /published/500/cover"]);
+  it("чтение не ходит в кабинет, обновление входит один раз и сохраняет маленькие обложки", async () => {
+    expect(await call("GET")).toMatchObject({ ok: true, rows: [], syncedAt: null });
+    expect(calls).toEqual([]);
+
+    const fresh = await call("POST");
+    expect(fresh).toMatchObject({ syncError: null, coversLeft: 0 });
+    expect(fresh.rows).toHaveLength(5);
+    expect(fresh.rows.find((r: { key: string }) => r.key === "published-500").coverUrl).toMatch(/^data:image\/webp;base64,/);
+    expect(calls.filter((c) => c.includes("login"))).toHaveLength(1);
+    expect(blob.put.mock.calls[0][2]).toMatchObject({ access: "private", token: "blob-test" });
+
+    calls = [];
+    expect((await call("GET")).rows).toHaveLength(5);
+    // Сразу ещё раз — в кабинет не идём; позже — обложки второй раз не качаем.
+    await call("POST");
+    expect(calls).toEqual([]);
+    age(10 * 60_000);
+    await call("POST");
+    expect(calls).toEqual(["POST /api/auth/login", "GET /releases", "GET /published"]);
   });
 
-  it("сессия истекла — входит заново; кривой id обложки не пускает", async () => {
-    const list = await import("@/app/api/admin/taf-releases/route");
-    const cover = await import("@/app/api/admin/taf-releases/cover/route");
-    const req = () => new NextRequest("http://localhost/api/admin/taf-releases");
-    await list.GET(req());
-    expired = true;
-    expect((await list.GET(req())).status).toBe(200);
-    expect(calls.filter((c) => c.includes("login"))).toHaveLength(2);
-    const bad = await cover.GET(new NextRequest("http://localhost/api/admin/taf-releases/cover?kind=releases&id=..%2F1"));
-    expect(bad.status).toBe(404);
+  it("кабинет не пускает — остаётся прежний список, повтор не раньше чем через 2 минуты", async () => {
+    await call("POST");
+    age(10 * 60_000);
+    down = true;
+    calls = [];
+    const res = await call("POST");
+    expect(res.syncError).toContain("Слишком много попыток");
+    expect(res.rows).toHaveLength(5);
+    await call("POST");
+    expect(calls).toEqual(["POST /api/auth/login"]);
+  });
+
+  it("лишнего из кабинета не хранит", async () => {
+    published.push({ id: "502", title: "X", artists: "A", submitted_by: "mail@example.com" } as never);
+    await call("POST");
+    published.pop();
+    expect(stored).not.toContain("mail@example.com");
   });
 });
