@@ -93,11 +93,13 @@ export async function openCabinet(credentials: { email: string; password: string
     list: () => listOf("список релизов", "/releases"),
     /** Релизы OMF, которые уже у площадок, — и отправленные до кабинета тоже. */
     published: () => listOf("вышедшие релизы", "/published"),
-    /** Обложка потоком; null — обложки нет или сессия истекла. */
-    async cover(kind: "published" | "releases", id: string): Promise<Response | null> {
+    /** Обложка; null — её нет. Без повторов: недостающие догрузит следующее обновление. */
+    async cover(kind: "published" | "releases", id: string): Promise<Buffer | null> {
       const path = kind === "published" ? `/published/${id}/cover` : `/releases/${id}/file?kind=cover`;
-      const res = await request(`${API}${path}`, { headers: { cookie } }, 30_000, true);
-      return res.ok && res.headers.get("content-type")?.startsWith("image/") ? res : null;
+      const res = await request(`${API}${path}`, { headers: { cookie } }, 15_000, false);
+      if (res.status === 404) return null;
+      if (!res.ok) throw new CabinetError(`Кабинет TAF: обложка — ошибка ${res.status}`);
+      return Buffer.from(await res.arrayBuffer());
     },
     async createDraft(payload: CabinetPayload): Promise<CabinetRelease> {
       // Без автоповтора: 502 мог прийти уже после создания. Следующее нажатие найдёт черновик по метке.
@@ -114,24 +116,6 @@ export async function openCabinet(credentials: { email: string; password: string
     uploadAudio: (id: number, trackId: number, file: Blob, name: string) =>
       upload(`трек «${name}» не загрузился`, `/releases/${id}/tracks/${trackId}/audio`, file, name)
   };
-}
-
-const READ_SESSION_MS = 45 * 60 * 1000;
-let readSession: { at: number; cabinet: ReturnType<typeof openCabinet> } | null = null;
-
-/** Одна сессия на все чтения: иначе каждая обложка списка входила бы в кабинет заново. */
-export function openCabinetForReading(
-  credentials: { email: string; password: string },
-  fresh = false
-): ReturnType<typeof openCabinet> {
-  if (!fresh && readSession && Date.now() - readSession.at < READ_SESSION_MS) return readSession.cabinet;
-  const cabinet = openCabinet(credentials);
-  const session = { at: Date.now(), cabinet };
-  readSession = session;
-  cabinet.catch(() => {
-    if (readSession === session) readSession = null;
-  });
-  return cabinet;
 }
 
 export function findCabinetRelease(

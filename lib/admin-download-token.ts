@@ -4,9 +4,9 @@ import crypto from "crypto";
 const ADMIN_DOWNLOAD_TTL_SECONDS = 120;
 const ADMIN_DOWNLOAD_PARAM = "dl";
 
-/** Разрешённые пути: скачивание и прослушивание файлов релиза, архив заказа промо, обложка из кабинета TAF (GET). */
+/** Разрешённые пути: скачивание и прослушивание файлов релиза, архив заказа промо (GET) из админ API. */
 const ALLOWED_PATH =
-  /^\/api\/admin\/(releases\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/(bundle|download|listen)|promo\/orders\/\d{1,12}\/bundle|taf-releases\/cover)$/i;
+  /^\/api\/admin\/(releases\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/(bundle|download|listen)|promo\/orders\/\d{1,12}\/bundle)$/i;
 
 function secret(): string | null {
   const base = process.env.TELEGRAM_BOT_TOKEN?.trim();

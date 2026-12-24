@@ -1,53 +1,48 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
-import { createAdminDownloadPath } from "@/lib/admin-download-token";
 import { requireAdminSupabaseClient } from "@/lib/admin-release-api-guard";
 import { getTelegramAuthContextFromRequest } from "@/lib/api/with-telegram-auth";
-import { CabinetError, cabinetCredentials, openCabinetForReading } from "@/lib/server/taf-cabinet";
+import { cabinetCredentials } from "@/lib/server/taf-cabinet";
+import { readTafSnapshot, syncTafSnapshot, type TafSnapshot } from "@/lib/server/taf-snapshot";
 import { buildTafReleases, type OurRelease } from "@/lib/taf-releases";
 
 export const dynamic = "force-dynamic";
-export const maxDuration = 60;
+export const maxDuration = 120;
 
-/** Ссылка на обложку одинакова всю неделю, иначе картинка каждый раз грузилась бы заново. */
-const COVER_STEP_MS = 7 * 24 * 60 * 60 * 1000;
-
-/** Релизы OMF из кабинета TAF: заявки и вышедшие. Только чтение, у нас ничего не сохраняется. */
-export async function GET(request: NextRequest): Promise<Response> {
+/** GET — сохранённый список сразу; POST — сначала обновить его из кабинета. Артистам не пишет. */
+async function handle(request: NextRequest, refresh: boolean): Promise<Response> {
   const guard = await requireAdminSupabaseClient(request, getTelegramAuthContextFromRequest(request));
   if (!guard.ok) return guard.response;
   const credentials = cabinetCredentials();
   if (!credentials) return NextResponse.json({ ok: false, error: "Кабинет TAF не подключён." }, { status: 503 });
 
-  const readBoth = async (fresh: boolean) => {
-    const cabinet = await openCabinetForReading(credentials, fresh);
-    return Promise.all([cabinet.list(), cabinet.published()]);
-  };
   try {
-    const [[requests, published], ours] = await Promise.all([
-      // Сессию кабинет мог закрыть раньше срока — тогда входим заново.
-      readBoth(false).catch(() => readBoth(true)),
-      guard.supabase
-        .from("releases")
-        .select("id, title, track_name, artist_name, smart_link")
-        .in("status", ["ready", "processing"])
-        .order("created_at", { ascending: false })
-        .limit(1000)
-    ]);
+    let snapshot: TafSnapshot | null = await readTafSnapshot();
+    let syncError: string | null = null;
+    let coversLeft = 0;
+    if (refresh) ({ snapshot, error: syncError, coversLeft } = await syncTafSnapshot(credentials, snapshot));
+
+    const ours = await guard.supabase
+      .from("releases")
+      .select("id, title, track_name, artist_name, smart_link")
+      .in("status", ["ready", "processing"])
+      .order("created_at", { ascending: false })
+      .limit(1000);
     if (ours.error) console.error("[admin/taf-releases] releases:", ours.error.message);
 
-    const step = Math.floor(Date.now() / COVER_STEP_MS) * COVER_STEP_MS;
-    const rows = buildTafReleases(requests, published, (ours.data ?? []) as OurRelease[], (kind, id) =>
-      createAdminDownloadPath(
-        `/api/admin/taf-releases/cover?id=${encodeURIComponent(id)}&kind=${kind}`,
-        step,
-        (2 * COVER_STEP_MS) / 1000
-      )
+    const covers = snapshot?.covers ?? {};
+    const rows = buildTafReleases(
+      snapshot?.requests ?? [],
+      snapshot?.published ?? [],
+      (ours.data ?? []) as OurRelease[],
+      (kind, id) => covers[`${kind}-${id}`] || null
     );
-    return NextResponse.json({ ok: true, rows });
+    return NextResponse.json({ ok: true, rows, syncedAt: snapshot?.syncedAt ?? null, syncError, coversLeft });
   } catch (e: unknown) {
     console.error("[admin/taf-releases]", e instanceof Error ? e.message : "failed");
-    const error = e instanceof CabinetError ? e.message : "Не удалось загрузить релизы из TAF.";
-    return NextResponse.json({ ok: false, error }, { status: 502 });
+    return NextResponse.json({ ok: false, error: "Не удалось загрузить релизы из TAF." }, { status: 502 });
   }
 }
+
+export const GET = (request: NextRequest): Promise<Response> => handle(request, false);
+export const POST = (request: NextRequest): Promise<Response> => handle(request, true);
