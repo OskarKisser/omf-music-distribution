@@ -14,7 +14,7 @@ vi.mock("@vercel/blob", async (orig) => ({ ...(await orig<typeof import("@vercel
 
 const route = await import("@/app/api/admin/taf-releases/route");
 
-const OUR = { id: "1a2b3c4d-0000-4000-8000-000000000001", title: "GRIT", track_name: null, artist_name: "NAPNIZE", smart_link: "https://band.link/grit" };
+const OUR = { id: "1a2b3c4d-0000-4000-8000-000000000001", title: "GRIT", track_name: null, artist_name: "NAPNIZE" };
 const requests = [
   { id: 1, title: "Вышел", status: "delivered", koala_release_id: "500", primary_artists: ["A"], release_date: "2026-10-01", has_cover: true },
   { id: 2, title: "По UPC", status: "delivered", upc: "0466", primary_artists: ["A"], release_date: "2026-10-02" },
@@ -40,7 +40,7 @@ describe("список релизов TAF", () => {
 
   it("узнаёт наш релиз, статус и причину возврата", () => {
     expect(get("Grit!")[0]).toMatchObject({
-      ourReleaseId: OUR.id, smartLink: OUR.smart_link, stage: "work", statusLabel: "на модерации", trackCount: 2
+      ourReleaseId: OUR.id, stage: "work", statusLabel: "на модерации", trackCount: 2
     });
     expect(get("Назад")[0]).toMatchObject({ stage: "problem", note: "нет автора", ourReleaseId: null });
   });

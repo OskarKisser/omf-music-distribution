@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { countHistoryByStatus, filterHistory } from "@/lib/admin-history-filter";
+import { countHistoryByStatus, filterHistory, sortByReleaseDate } from "@/lib/admin-history-filter";
 import type { ReleaseRecord } from "@/repositories/releases/types";
 
 const row = (id: string, status: string, artist: string, title: string, smart_link: string | null = null) => ({
@@ -26,6 +26,22 @@ describe("filterHistory", () => {
     expect(filterHistory(rows, "all", "елка").map((r) => r.release.id)).toEqual(["c3"]);
     expect(filterHistory(rows, "all", "ffm.to/leto").map((r) => r.release.id)).toEqual(["a1"]);
     expect(filterHistory(rows, "ready", "kosh")).toEqual([]);
+  });
+});
+
+describe("sortByReleaseDate", () => {
+  it("поздние выходы сверху, без даты — по дню создания, исходный список не меняет", () => {
+    const r = (id: string, release_date: string | null, created_at: string) => ({
+      release: { id, release_date, created_at } as unknown as ReleaseRecord
+    });
+    const list = [
+      r("old", "2026-10-30", "2026-12-20T10:00:00Z"),
+      r("nodate", null, "2026-12-01T10:00:00Z"),
+      r("next", "2027-01-15", "2026-11-01T10:00:00Z"),
+      r("same-later", "2026-10-30", "2026-12-21T10:00:00Z")
+    ];
+    expect(sortByReleaseDate(list).map((x) => x.release.id)).toEqual(["next", "nodate", "same-later", "old"]);
+    expect(list[0].release.id).toBe("old");
   });
 });
 

@@ -103,8 +103,8 @@ describe("describePreviousRejection", () => {
 });
 
 describe("describeHistoryDecision", () => {
-  it("одобренный — ссылка без протокола", () => {
-    expect(describeHistoryDecision({ status: "ready", smart_link: "https://ffm.to/x" })).toBe("Ссылка: ffm.to/x");
+  it("одобренный — пишем, только если ссылки ещё нет", () => {
+    expect(describeHistoryDecision({ status: "ready", smart_link: "https://ffm.to/x" })).toBeNull();
     expect(describeHistoryDecision({ status: "ready" })).toBe("Принят, ждёт ссылку");
   });
   it("возвращённый — пресеты, иначе текст", () => {
